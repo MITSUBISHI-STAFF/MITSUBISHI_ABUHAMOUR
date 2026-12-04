@@ -1328,7 +1328,9 @@
   .prod-day{min-width:30px}
   .prod-day span{display:block;font-size:10px;color:#e4e4e7}
   .prod-day small{display:block;font-size:8px;color:#71717a}
-  .prod-cell{text-align:center;font-weight:700;font-size:10px;min-width:30px}
+  .prod-cell{text-align:left;font-weight:700;font-size:9.5px;min-width:46px;padding:3px 4px;vertical-align:top;font-variant-numeric:tabular-nums}
+  .prod-cell .pc-line{display:flex;justify-content:space-between;gap:7px;line-height:1.35}
+  .prod-cell .pc-line i{font-style:normal;font-weight:800;font-size:7.5px;color:#71717a;letter-spacing:.02em}
   .prod-cell.p-great{background:rgba(16,185,129,.20);color:#6ee7b7}
   .prod-cell.p-good{background:rgba(132,204,22,.16);color:#bef264}
   .prod-cell.p-warn{background:rgba(245,158,11,.18);color:#fcd34d}
@@ -1696,11 +1698,12 @@
     <button type="button" class="btn icon-only" id="prodCsv" title="Export productivity CSV" aria-label="Export productivity CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
   </div>
   <div class="prod-legend">
+    <span><b>A</b> attended</span><span><b>W</b> worked</span><span><b>I</b> idle</span>
     <span><i style="background:rgba(16,185,129,.65)"></i>Full 8.25 h</span>
     <span><i style="background:rgba(132,204,22,.65)"></i>≥ 7.25 h</span>
     <span><i style="background:rgba(245,158,11,.65)"></i>≥ 6.25 h</span>
     <span><i style="background:rgba(230,0,18,.65)"></i>Below 6.25 h</span>
-    <span><i style="background:rgba(100,116,139,.65)"></i>L = leave</span>
+    <span><i style="background:rgba(100,116,139,.65)"></i>L / — = leave</span>
   </div>
   <div class="prod-scroll">
     <div id="prodTable"></div>
@@ -4066,11 +4069,16 @@
     var d = c.data;
     var ws = weekStart ? " prod-week-start" : "";
     if (d.future) return '<td class="prod-cell prod-future' + ws + '"></td>';
-    if (d.leave) return '<td class="prod-cell prod-leave' + ws + '" title="' + esc(leaveTypeLabel(d.leave.type)) + '">L</td>';
+    if (d.leave) return '<td class="prod-cell prod-leave' + ws + '" title="' + esc(leaveTypeLabel(d.leave.type)) + '">' +
+      '<span class="pc-line"><i>A</i>—</span><span class="pc-line"><i>W</i>—</span><span class="pc-line"><i>I</i>—</span></td>';
     if (d.off) return '<td class="prod-cell prod-off' + ws + '" title="Off"></td>';
-    var tip = "Worked " + fmtHours(d.worked) + " h · Idle " + fmtHours(d.idle) + " h" +
+    var tip = "Attended " + fmtHours(d.attended) + " h · Worked " + fmtHours(d.worked) + " h · Idle " + fmtHours(d.idle) + " h" +
       (d.raw > PROD_STANDARD ? " · jobs " + fmtHours(d.raw) + " h" : "");
-    return '<td class="prod-cell ' + prodWorkClass(d.worked) + ws + '" title="' + esc(tip) + '">' + fmtHours(d.worked) + '</td>';
+    return '<td class="prod-cell ' + prodWorkClass(d.worked) + ws + '" title="' + esc(tip) + '">' +
+      '<span class="pc-line"><i>A</i>' + fmtHours(d.attended) + '</span>' +
+      '<span class="pc-line"><i>W</i>' + fmtHours(d.worked) + '</span>' +
+      '<span class="pc-line"><i>I</i>' + fmtHours(d.idle) + '</span>' +
+    '</td>';
   }
   function renderProductivity(){
     if (!el.productivityPage || el.productivityPage.hidden) return;
@@ -4080,14 +4088,15 @@
     var data = prodData(y, m, prodWeek);
     var t = data.totals;
 
+    var scope = prodWeek === 0 ? "MTD" : ("Week " + prodWeek);
     el.prodStats.innerHTML =
-      '<div class="prod-stat"><b>' + (t.attended ? prodPct(t.productivity) : "—") + '</b><span>Overall</span></div>' +
-      '<div class="prod-stat"><b>' + prodPct(data.mechTotals.productivity) + '</b><span>Mechanics</span></div>' +
-      '<div class="prod-stat"><b>' + prodPct(data.qcTotals.productivity) + '</b><span>Quality testers</span></div>' +
-      '<div class="prod-stat"><b>' + fmtHours(t.attended) + '</b><span>Attended h</span></div>' +
-      '<div class="prod-stat"><b>' + fmtHours(t.worked) + '</b><span>Worked h</span></div>' +
-      '<div class="prod-stat"><b>' + fmtHours(t.idle) + '</b><span>Idle h</span></div>' +
-      '<div class="prod-stat"><b>' + t.leaveDays + '</b><span>Leave days</span></div>';
+      '<div class="prod-stat"><b>' + (t.attended ? prodPct(t.productivity) : "—") + '</b><span>' + scope + ' overall</span></div>' +
+      '<div class="prod-stat"><b>' + prodPct(data.mechTotals.productivity) + '</b><span>' + scope + ' mechanics</span></div>' +
+      '<div class="prod-stat"><b>' + prodPct(data.qcTotals.productivity) + '</b><span>' + scope + ' QC</span></div>' +
+      '<div class="prod-stat"><b>' + fmtHours(t.attended) + '</b><span>' + scope + ' attended h</span></div>' +
+      '<div class="prod-stat"><b>' + fmtHours(t.worked) + '</b><span>' + scope + ' worked h</span></div>' +
+      '<div class="prod-stat"><b>' + fmtHours(t.idle) + '</b><span>' + scope + ' idle h</span></div>' +
+      '<div class="prod-stat"><b>' + t.leaveDays + '</b><span>' + scope + ' leave days</span></div>';
 
     var weeksHtml = '<button type="button" data-prod-week="0" class="' + (prodWeek === 0 ? "on" : "") + '">Monthly</button>';
     data.weeks.forEach(function(w, i){
