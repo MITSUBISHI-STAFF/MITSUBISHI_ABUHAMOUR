@@ -667,6 +667,10 @@
   .gh-setup .gh-note b{color:#334155}
 
   /* ---------- login gate ---------- */
+  .user-box{display:flex;align-items:center;gap:8px;background:#151517;border:1px solid #2a2a2e;border-radius:10px;padding:4px 5px 4px 11px}
+  .user-box[hidden]{display:none}
+  .user-box .auth-who{font-size:11px;font-weight:700;color:#e4e4e7;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-box .btn{padding:6px 10px;font-size:11.5px}
   .auth-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;border-top:1px dashed #e2e8f0;padding-top:9px}
   .auth-row[hidden]{display:none}
   .auth-who{font-size:11.5px;font-weight:700;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1000,6 +1004,7 @@
 <style>
   /* ============ Mitsubishi black & red theme (screen only) ============ */
   @media screen{
+    [hidden]{display:none!important}
     :root{
       --bg:#0a0a0b;
       --card:#151517;
@@ -1283,6 +1288,7 @@
   .lp-stat span{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:750}
   .lp-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
   .lp-form-card{position:sticky;top:84px}
+  .role-mechanic .lp-grid{grid-template-columns:1fr}
   .lp-tables{min-width:0}
   .leave-page .leave-panel,.leave-page .cover-panel{width:100%;max-width:none;margin:0 0 16px}
   .lt-name-wrap{display:flex;flex-direction:column;line-height:1.15;min-width:0}
@@ -1310,6 +1316,10 @@
   </div>
 
   <div class="actions">
+    <div class="user-box" id="authRow" hidden>
+      <span class="auth-who" id="authWho"></span>
+      <button type="button" class="btn" id="authOut" title="Sign out" aria-label="Sign out">Sign out</button>
+    </div>
     <button type="button" class="btn icon-only" id="csvBtn" title="Export CSV" aria-label="Export CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
     <button type="button" class="btn primary icon-only" id="printBtn" title="Print / PDF" aria-label="Print or save as PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button>
   </div>
@@ -1449,10 +1459,6 @@
           <button type="button" class="btn danger" id="syncOff" hidden>Disconnect</button>
         </div>
         <p class="sync-status" id="syncStatus">Not connected — this browser keeps its own copy.</p>
-        <div class="auth-row" id="authRow" hidden>
-          <span class="auth-who" id="authWho"></span>
-          <button type="button" class="btn" id="authOut">Sign out</button>
-        </div>
         <div class="gh-setup" id="ghSetup" hidden>
           <div class="gh-row">
             <label>GitHub owner<input id="ghOwner" placeholder="username" autocomplete="off" spellcheck="false"/></label>
@@ -3085,6 +3091,28 @@
     if (el.authGate) el.authGate.hidden = true;
     if (!openDateKey) document.body.style.overflow = "";
   }
+  function currentRole(){
+    if (!supaUser) return "";
+    var role = supaUser.app_metadata && supaUser.app_metadata.role;
+    return role === "supervisor" ? "supervisor" : "mechanic";
+  }
+  function isReadOnly(){ return currentRole() === "mechanic"; }
+  function applyRoleUI(){
+    var ro = isReadOnly();
+    document.body.classList.toggle("role-mechanic", ro);
+    if (el.tabTimesheet) el.tabTimesheet.hidden = ro;
+    if (el.tabInventory) el.tabInventory.hidden = ro;
+    if (el.csvBtn) el.csvBtn.hidden = ro;
+    if (el.printBtn) el.printBtn.hidden = ro;
+    var side = document.querySelector(".side");
+    if (side) side.hidden = ro;
+    var formCard = el.leaveForm ? el.leaveForm.closest(".lp-form-card") : null;
+    if (formCard) formCard.hidden = ro;
+    if (el.authWho) el.authWho.textContent = supaDisplayName(supaUser) + (ro ? " · Read-only" : " · Supervisor");
+    if (ro && (currentView === "timesheet" || currentView === "inventory")) setView("schedule");
+    renderLeaveSection();
+    renderCoverage();
+  }
   function supabaseDetail(){
     var parts = ["Shared database"];
     if (syncLastSavedAt) parts.push("saved " + relTime(syncLastSavedAt));
@@ -3124,6 +3152,7 @@
   }
   function supaPush(forceInsert){
     if (!supabaseReady()) return Promise.resolve(false);
+    if (isReadOnly()) return Promise.resolve(false);
     var nextRev = (syncCfg.rev || 0) + 1;
     var savedAt = new Date().toISOString();
     var row = { rev: nextRev, saved_at: savedAt, state: state, updated_by: supaUser.id };
@@ -3173,9 +3202,9 @@
   function afterSupaLogin(user){
     supaUser = user;
     if (el.authRow) el.authRow.hidden = false;
-    if (el.authWho) el.authWho.textContent = "Signed in as " + supaDisplayName(user);
     if (el.authPass) el.authPass.value = "";
     hideAuthGate();
+    applyRoleUI();
     setSyncState("busy", "Loading shared data…");
     supaPull().then(function(){ startSyncLoop(); });
   }
@@ -4739,6 +4768,7 @@
 
   function renderLeaveSection(){
     if (!el.leaveRows) return;
+    var ro = isReadOnly();
     var todayKey = iso(TODAY);
     var items = state.leaves.filter(function(l){ return !!staffById(l.mechId); }).sort(function(a, b){
       if (a.start !== b.start) return a.start < b.start ? -1 : 1;
@@ -4796,16 +4826,18 @@
             '<span class="lt-name-wrap"><b>' + esc(staff.name) + '</b><span class="lt-role">' + esc(staff.role) + '</span></span>' +
             (marked ? '<span class="lt-warn" title="This leave overlaps another person">⚠ overlap</span>' : "") +
           "</span></td>" +
-          '<td><select class="leave-type-select leave-type ' + l.type + '" data-leave-type="' + l.id + '" title="Change leave type" aria-label="Leave type for ' + esc(staff.name) + '">' +
-            Object.keys(LEAVE_TYPES).map(function(t){
-              return '<option value="' + t + '"' + (t === l.type ? " selected" : "") + '>' + esc(LEAVE_TYPES[t]) + "</option>";
-            }).join("") +
-          "</select></td>" +
+          (ro
+            ? '<td><span class="leave-type ' + l.type + '">' + esc(leaveTypeLabel(l.type)) + "</span></td>"
+            : '<td><select class="leave-type-select leave-type ' + l.type + '" data-leave-type="' + l.id + '" title="Change leave type" aria-label="Leave type for ' + esc(staff.name) + '">' +
+                Object.keys(LEAVE_TYPES).map(function(t){
+                  return '<option value="' + t + '"' + (t === l.type ? " selected" : "") + '>' + esc(LEAVE_TYPES[t]) + "</option>";
+                }).join("") +
+              "</select></td>") +
           '<td class="lt-dates">' + esc(fmtFullDate(l.start)) + "</td>" +
           '<td class="lt-dates">' + esc(fmtFullDate(l.end)) + "</td>" +
           '<td class="lt-days">' + leaveDays(l) + "</td>" +
           '<td class="lt-status"><span class="leave-status ' + status[0] + '">' + status[1] + "</span></td>" +
-          '<td><button type="button" class="leave-del" data-leave-del="' + l.id + '" title="Remove leave" aria-label="Remove leave for ' + esc(staff.name) + '">✕</button></td>' +
+          (ro ? "<td></td>" : '<td><button type="button" class="leave-del" data-leave-del="' + l.id + '" title="Remove leave" aria-label="Remove leave for ' + esc(staff.name) + '">✕</button></td>') +
         "</tr>";
     }).join("");
   }
@@ -5038,6 +5070,12 @@
 
   function renderCoverage(){
     if (!el.coverPanel) return;
+    if (isReadOnly()){
+      el.coverPanel.hidden = true;
+      if (el.coverCount) el.coverCount.textContent = "0";
+      if (el.coverList) el.coverList.innerHTML = "";
+      return;
+    }
     coverPlanCache = {};
     var used = {};
     var items = [];
@@ -5206,6 +5244,7 @@
   }
 
   function commit(){
+    if (isReadOnly()) return;
     saveState();
     lubeCache = {};
     renderAll();
@@ -5214,6 +5253,7 @@
 
   /* ============================== modal actions ============================== */
   function openDay(key){
+    if (isReadOnly()){ toast("Read-only access — ask a supervisor to make changes."); return; }
     openDateKey = key;
     renderModal();
     el.overlay.classList.add("open");
@@ -5345,6 +5385,7 @@
 
   /* ---------------------------- page tabs ---------------------------- */
   function setView(view){
+    if (isReadOnly() && (view === "timesheet" || view === "inventory")) view = "schedule";
     currentView = view;
     var schedule = view === "schedule";
     var timesheet = view === "timesheet";
