@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="color-scheme" content="dark"/>
-<title>Branch Mechanic Scheduler &amp; Timesheet</title>
+<title>Branch Fleet Master</title>
 <style>
   :root{
     --bg:#eef2f7;
@@ -727,7 +727,7 @@
   .ts-toolbar .ts-note{font-size:11px;color:var(--muted);margin-left:auto}
   .ts-grid-head,.ts-row{
     display:grid;
-    grid-template-columns:130px 104px 104px 64px 56px 64px 180px 28px;
+    grid-template-columns:130px 104px 104px 64px 56px 64px 320px 28px;
     gap:6px;align-items:center;
   }
   .ts-grid-head{
@@ -808,7 +808,7 @@
   .ts-del:hover{background:#fee2e2}
   .ts-empty{font-size:11px;color:var(--muted);padding:5px 2px}
   .ts-scroll{overflow-x:auto}
-  .ts-scroll .ts-grid-head,.ts-scroll .ts-row{min-width:780px}
+  .ts-scroll .ts-grid-head,.ts-scroll .ts-row{min-width:920px}
 
   /* ---------- inventory page ---------- */
   .inv-page{max-width:1640px;margin:0 auto;padding:18px 22px 48px}
@@ -1374,7 +1374,7 @@
     <div class="logo" aria-hidden="true"><svg class="mm-mark" viewBox="0 0 100 100"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
     <div>
       <h1 id="branchTitle">Service Center Branch</h1>
-      <p>Mechanic shifts, lube, quality testing, leave &amp; timesheet</p>
+      <p>BRANCH FLEET MASTER</p>
     </div>
   </div>
 
@@ -1750,7 +1750,7 @@
 <div class="auth-gate" id="authGate">
   <form class="auth-card" id="authForm">
     <div class="auth-logo" aria-hidden="true"><svg class="mm-mark" viewBox="0 0 100 100"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
-    <h2>Mechanic Scheduler</h2>
+    <h2>Branch Fleet Master</h2>
     <p class="hint">Sign in to view and edit the Abu Hamour schedule.</p>
     <label>Username<input id="authUser" autocomplete="username" autocapitalize="characters" required/></label>
     <label>Password<input id="authPass" type="password" autocomplete="current-password" required/></label>
@@ -2272,7 +2272,7 @@
                 out: cleanTime(r.out),
                 brk: cleanNumber(r.brk),
                 rate: cleanNumber(r.rate),
-                type: cleanText(r.type, 60),
+                type: cleanText(r.type, 120),
                 desc: cleanText(r.desc, 200)
               });
             });
@@ -4610,7 +4610,7 @@
         '<input type="number" step="0.25" min="0" data-job-field="brk" placeholder="0" value="' + esc(job.brk) + '" aria-label="Break hours for ' + esc(mech.name) + '"/>' +
         '<span class="ts-hrs" data-job-hrs="' + esc(job.id) + '">' + fmtHours(jobHours(job)) + "</span>" +
         '<input type="number" step="0.01" min="0" data-job-field="rate" placeholder="0.00" value="' + esc(job.rate) + '" aria-label="Flat rate for ' + esc(mech.name) + '"/>' +
-        '<input list="tsWorkTypes" data-job-field="type" maxlength="60" placeholder="e.g. 10KM" value="' + esc(job.type) + '" aria-label="Type of work for ' + esc(mech.name) + '"/>' +
+        '<input list="tsWorkTypes" data-job-field="type" maxlength="120" placeholder="e.g. 10KM" value="' + esc(job.type) + '" aria-label="Type of work for ' + esc(mech.name) + '"/>' +
         '<button type="button" class="ts-del" data-ts-del title="Remove this job" aria-label="Remove this job">×</button>' +
       "</div>";
   }
@@ -5990,7 +5990,7 @@
       if (!job) return;
       if (field === "brk" || field === "rate") job[field] = cleanNumber(input.value);
       else if (field === "in" || field === "out") job[field] = cleanTime(input.value);
-      else job[field] = cleanText(input.value, field === "desc" ? 200 : 60);
+      else job[field] = cleanText(input.value, field === "type" ? 120 : (field === "desc" ? 200 : 60));
       var hoursEl = rowEl.querySelector("[data-job-hrs]");
       if (hoursEl) hoursEl.textContent = fmtHours(jobHours(job));
     }
