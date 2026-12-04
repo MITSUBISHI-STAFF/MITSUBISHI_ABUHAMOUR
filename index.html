@@ -1294,7 +1294,58 @@
   .lt-name-wrap{display:flex;flex-direction:column;line-height:1.15;min-width:0}
   .lt-role{font-size:9.5px;color:var(--muted);font-weight:600}
   @media (max-width:1000px){ .lp-grid{grid-template-columns:1fr} .lp-form-card{position:static} }
-  @media print{ .leave-page{display:none!important} }
+
+  /* ---------- productivity page ---------- */
+  .prod-page{max-width:1640px;margin:0 auto;padding:18px 22px 48px}
+  .prod-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+  .prod-top h2{font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .prod-top .hint{max-width:880px;margin-top:4px}
+  .prod-stats{display:flex;gap:8px;flex-wrap:wrap}
+  .prod-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 12px;min-width:96px;box-shadow:var(--shadow)}
+  .prod-stat b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#fff}
+  .prod-stat span{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:750}
+  .prod-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .prod-weeks{display:inline-flex;flex-wrap:wrap;gap:3px;background:#151517;border:1px solid var(--line);border-radius:10px;padding:3px}
+  .prod-weeks button{border:0;background:transparent;border-radius:7px;padding:6px 11px;font-size:11.5px;font-weight:750;color:#a1a1aa}
+  .prod-weeks button:hover{background:#26262a;color:#fff}
+  .prod-weeks button.on{background:var(--brand);color:#fff}
+  .prod-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-bottom:8px}
+  .prod-legend span{display:inline-flex;align-items:center;gap:5px}
+  .prod-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .prod-scroll{overflow:auto;max-height:calc(100vh - 250px);border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+  .prod-table{border-collapse:separate;border-spacing:0;font-size:10.5px;width:max-content;min-width:100%}
+  .prod-table th,.prod-table td{border-bottom:1px solid #26262a;border-right:1px solid #222225;padding:4px 5px;white-space:nowrap}
+  .prod-table thead th{position:sticky;top:0;z-index:3;background:#1c1c1f;color:#a1a1aa;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;text-align:center}
+  .prod-table .prod-col-name,.prod-table .prod-col-pos{position:sticky;z-index:2;background:var(--card);text-align:left}
+  .prod-table thead .prod-col-name,.prod-table thead .prod-col-pos{z-index:4;background:#1c1c1f}
+  .prod-col-name{left:0;min-width:172px}
+  .prod-col-pos{left:172px;min-width:140px}
+  .prod-table .prod-col-name{font-weight:700;color:#f4f4f5}
+  .prod-col-name .dot{width:7px;height:7px;margin-right:5px}
+  .prod-col-pos{color:#a1a1aa;font-size:10px}
+  .prod-day{min-width:30px}
+  .prod-day span{display:block;font-size:10px;color:#e4e4e7}
+  .prod-day small{display:block;font-size:8px;color:#71717a}
+  .prod-cell{text-align:center;font-weight:700;font-size:10px;min-width:30px}
+  .prod-cell.p-great{background:rgba(16,185,129,.20);color:#6ee7b7}
+  .prod-cell.p-good{background:rgba(132,204,22,.16);color:#bef264}
+  .prod-cell.p-warn{background:rgba(245,158,11,.18);color:#fcd34d}
+  .prod-cell.p-bad{background:rgba(230,0,18,.18);color:#ff8a93}
+  .prod-cell.prod-leave{background:rgba(100,116,139,.22);color:#cbd5e1}
+  .prod-cell.prod-off{background:#111113;color:#3f3f46}
+  .prod-cell.prod-future{background:#0f0f10}
+  .prod-table .prod-week-start{border-left:2px solid #3a3a40}
+  .prod-tot{text-align:right;font-weight:700;color:#e4e4e7;background:#17171a}
+  .prod-prod{text-align:right}
+  .prod-prod.p-great{color:#6ee7b7}.prod-prod.p-good{color:#bef264}.prod-prod.p-warn{color:#fcd34d}.prod-prod.p-bad{color:#ff8a93}
+  .prod-qc-row .prod-col-name{color:#93c5fd}
+  .prod-tag{font-size:8px;font-weight:800;background:rgba(59,130,246,.18);color:#93c5fd;border-radius:999px;padding:1px 5px}
+  .prod-table tfoot td{background:#151517;font-weight:800;color:#fff}
+  .prod-table tfoot .prod-col-name,.prod-table tfoot .prod-col-pos{background:#151517}
+  .prod-span{background:#151517}
+  .prod-grand td{background:#1f0a0d!important;color:#ff8a93!important;border-top:2px solid var(--brand)}
+  .prod-empty{padding:26px;text-align:center;color:var(--muted);font-size:12.5px}
+  @media print{ .prod-page{display:none!important} .leave-page{display:none!important} }
 </style>
 </head>
 <body>
@@ -1329,6 +1380,7 @@
   <button type="button" class="view-tab is-active" id="tabSchedule" aria-pressed="true">Schedule</button>
   <button type="button" class="view-tab" id="tabTimesheet" aria-pressed="false">Timesheet</button>
   <button type="button" class="view-tab" id="tabLeave" aria-pressed="false">Leave Plan</button>
+  <button type="button" class="view-tab" id="tabProductivity" aria-pressed="false">Productivity</button>
   <button type="button" class="view-tab" id="tabInventory" aria-pressed="false">Inventory</button>
 </nav>
 
@@ -1626,6 +1678,30 @@
         <div class="cover-list" id="coverList"></div>
       </section>
     </div>
+  </div>
+</div>
+
+<div class="prod-page" id="productivityPage" hidden>
+  <div class="prod-top">
+    <div>
+      <h2>Workshop productivity</h2>
+      <p class="hint">Standard day = <b>8.25 h</b>. Worked time is capped at 8.25 h even when jobs total more (overtime is shown in the cell tooltip). Quality testers count as full attendance. Leave and closed days are excluded.</p>
+    </div>
+    <div class="prod-stats" id="prodStats"></div>
+  </div>
+  <div class="prod-toolbar">
+    <div class="prod-weeks" id="prodWeeks" role="group" aria-label="Period"></div>
+    <button type="button" class="btn icon-only" id="prodCsv" title="Export productivity CSV" aria-label="Export productivity CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
+  </div>
+  <div class="prod-legend">
+    <span><i style="background:rgba(16,185,129,.65)"></i>Full 8.25 h</span>
+    <span><i style="background:rgba(132,204,22,.65)"></i>≥ 7.25 h</span>
+    <span><i style="background:rgba(245,158,11,.65)"></i>≥ 6.25 h</span>
+    <span><i style="background:rgba(230,0,18,.65)"></i>Below 6.25 h</span>
+    <span><i style="background:rgba(100,116,139,.65)"></i>L = leave</span>
+  </div>
+  <div class="prod-scroll">
+    <div id="prodTable"></div>
   </div>
 </div>
 
@@ -2745,6 +2821,12 @@
     tabLeave: document.getElementById("tabLeave"),
     leavePage: document.getElementById("leavePlanPage"),
     lpStats: document.getElementById("lpStats"),
+    tabProductivity: document.getElementById("tabProductivity"),
+    productivityPage: document.getElementById("productivityPage"),
+    prodStats: document.getElementById("prodStats"),
+    prodWeeks: document.getElementById("prodWeeks"),
+    prodTable: document.getElementById("prodTable"),
+    prodCsv: document.getElementById("prodCsv"),
     authGate: document.getElementById("authGate"),
     authForm: document.getElementById("authForm"),
     authUser: document.getElementById("authUser"),
@@ -3102,6 +3184,7 @@
     document.body.classList.toggle("role-mechanic", ro);
     if (el.tabTimesheet) el.tabTimesheet.hidden = ro;
     if (el.tabInventory) el.tabInventory.hidden = ro;
+    if (el.tabProductivity) el.tabProductivity.hidden = ro;
     if (el.csvBtn) el.csvBtn.hidden = ro;
     if (el.printBtn) el.printBtn.hidden = ro;
     var side = document.querySelector(".side");
@@ -3860,6 +3943,223 @@
     var csv = rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
     download("inventory-Abu-Hamour-" + key + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
     toast("Inventory CSV exported for " + invMonthLabel(key));
+  }
+
+  /* ============================== productivity report ============================== */
+  var PROD_STANDARD = 8.25;
+  var prodWeek = 0;
+
+  function prodRound(n){ return Math.round(n * 100) / 100; }
+  function prodPct(n){ return (Math.round(n * 10) / 10) + "%"; }
+  function prodClass(n){
+    if (n >= 95) return "p-great";
+    if (n >= 85) return "p-good";
+    if (n >= 70) return "p-warn";
+    return "p-bad";
+  }
+  function prodWorkClass(w){
+    if (w >= PROD_STANDARD - 0.01) return "p-great";
+    if (w >= 7.25) return "p-good";
+    if (w >= 6.25) return "p-warn";
+    return "p-bad";
+  }
+  function prodWorkDays(y, m){
+    var total = daysInMonth(y, m), out = [];
+    for (var d = 1; d <= total; d++){
+      var date = new Date(y, m, d);
+      if (state.closedDays.indexOf(date.getDay()) > -1) continue;
+      out.push(date);
+    }
+    return out;
+  }
+  function prodWeeks(y, m){
+    var map = {}, weeks = [];
+    prodWorkDays(y, m).forEach(function(date){
+      var ws = startOfWeek(date), key = iso(ws);
+      if (!map[key]){ map[key] = { key: key, days: [] }; weeks.push(map[key]); }
+      map[key].days.push(date);
+    });
+    return weeks;
+  }
+  function prodRawHours(dateKey, mechId){
+    var block = jobBlock(dateKey, mechId, false);
+    if (!block) return 0;
+    var total = 0;
+    block.rows.forEach(function(row){ total += jobHours(row); });
+    return total;
+  }
+  function prodCell(mech, date){
+    var leave = leaveFor(mech.id, date);
+    if (leave) return { leave: leave, off: false, future: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+    if (effectiveShift(mech, date) === "off") return { leave: null, off: true, future: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+    if (date > TODAY) return { leave: null, off: false, future: true, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+    var raw = prodRawHours(iso(date), mech.id);
+    var qc = isQcTeam(mech.id);
+    var attended = PROD_STANDARD;
+    var worked = prodRound(qc ? PROD_STANDARD : Math.min(raw, PROD_STANDARD));
+    var idle = prodRound(Math.max(0, attended - worked));
+    return {
+      leave: null, off: false, future: false, attended: attended, worked: worked, idle: idle,
+      productivity: attended ? Math.round((worked / attended) * 1000) / 10 : 0,
+      raw: prodRound(raw), qc: qc
+    };
+  }
+  function prodSum(rows){
+    var t = { attended: 0, worked: 0, idle: 0, leaveDays: 0, productivity: 0 };
+    rows.forEach(function(r){ t.attended += r.attended; t.worked += r.worked; t.idle += r.idle; t.leaveDays += r.leaveDays; });
+    t.attended = prodRound(t.attended);
+    t.worked = prodRound(t.worked);
+    t.idle = prodRound(t.idle);
+    t.productivity = t.attended ? Math.round((t.worked / t.attended) * 1000) / 10 : 0;
+    return t;
+  }
+  function prodData(y, m, weekIndex){
+    var weeks = prodWeeks(y, m);
+    var days = weekIndex > 0 && weeks[weekIndex - 1]
+      ? weeks[weekIndex - 1].days
+      : weeks.reduce(function(a, w){ return a.concat(w.days); }, []);
+    var staff = state.mechanics.filter(function(x){ return x.active; }).map(function(x){
+      return { mech: x, qc: isQcTeam(x.id), position: isQcTeam(x.id) ? "Quality Tester" : "Auto Mechanic" };
+    });
+    staff.sort(function(a, b){
+      if (a.qc !== b.qc) return a.qc ? 1 : -1;
+      return a.mech.name < b.mech.name ? -1 : 1;
+    });
+    var rows = staff.map(function(s){
+      var cells = days.map(function(date){ return { date: date, data: prodCell(s.mech, date) }; });
+      var attended = 0, worked = 0, idle = 0, leaveDays = 0;
+      cells.forEach(function(c){
+        attended += c.data.attended;
+        worked += c.data.worked;
+        idle += c.data.idle;
+        if (c.data.leave) leaveDays++;
+      });
+      return {
+        mech: s.mech, qc: s.qc, position: s.position, cells: cells,
+        attended: prodRound(attended), worked: prodRound(worked), idle: prodRound(idle),
+        leaveDays: leaveDays, productivity: attended ? Math.round((worked / attended) * 1000) / 10 : 0
+      };
+    });
+    var mechRows = rows.filter(function(r){ return !r.qc; });
+    var qcRows = rows.filter(function(r){ return r.qc; });
+    return {
+      weeks: weeks, days: days, rows: rows,
+      mechRows: mechRows, qcRows: qcRows,
+      mechTotals: prodSum(mechRows), qcTotals: prodSum(qcRows), totals: prodSum(rows)
+    };
+  }
+  function prodFooterRow(label, count, t, daysCount, cls){
+    return '<tr class="' + (cls || "") + '">' +
+      '<td class="prod-col-name">' + esc(label) + '</td>' +
+      '<td class="prod-col-pos">' + count + ' staff</td>' +
+      '<td colspan="' + daysCount + '" class="prod-span"></td>' +
+      '<td class="prod-tot">' + fmtHours(t.attended) + '</td>' +
+      '<td class="prod-tot">' + fmtHours(t.worked) + '</td>' +
+      '<td class="prod-tot">' + fmtHours(t.idle) + '</td>' +
+      '<td class="prod-tot">' + t.leaveDays + '</td>' +
+      '<td class="prod-tot prod-prod ' + prodClass(t.productivity) + '">' + prodPct(t.productivity) + '</td>' +
+    '</tr>';
+  }
+  function prodCellHtml(c, weekStart){
+    var d = c.data;
+    var ws = weekStart ? " prod-week-start" : "";
+    if (d.future) return '<td class="prod-cell prod-future' + ws + '"></td>';
+    if (d.leave) return '<td class="prod-cell prod-leave' + ws + '" title="' + esc(leaveTypeLabel(d.leave.type)) + '">L</td>';
+    if (d.off) return '<td class="prod-cell prod-off' + ws + '" title="Off"></td>';
+    var tip = "Worked " + fmtHours(d.worked) + " h · Idle " + fmtHours(d.idle) + " h" +
+      (d.raw > PROD_STANDARD ? " · jobs " + fmtHours(d.raw) + " h" : "");
+    return '<td class="prod-cell ' + prodWorkClass(d.worked) + ws + '" title="' + esc(tip) + '">' + fmtHours(d.worked) + '</td>';
+  }
+  function renderProductivity(){
+    if (!el.productivityPage || el.productivityPage.hidden) return;
+    var y = cursor.getFullYear(), m = cursor.getMonth();
+    var weeks = prodWeeks(y, m);
+    if (prodWeek > weeks.length) prodWeek = 0;
+    var data = prodData(y, m, prodWeek);
+    var t = data.totals;
+
+    el.prodStats.innerHTML =
+      '<div class="prod-stat"><b>' + (t.attended ? prodPct(t.productivity) : "—") + '</b><span>Overall</span></div>' +
+      '<div class="prod-stat"><b>' + prodPct(data.mechTotals.productivity) + '</b><span>Mechanics</span></div>' +
+      '<div class="prod-stat"><b>' + prodPct(data.qcTotals.productivity) + '</b><span>Quality testers</span></div>' +
+      '<div class="prod-stat"><b>' + fmtHours(t.attended) + '</b><span>Attended h</span></div>' +
+      '<div class="prod-stat"><b>' + fmtHours(t.worked) + '</b><span>Worked h</span></div>' +
+      '<div class="prod-stat"><b>' + fmtHours(t.idle) + '</b><span>Idle h</span></div>' +
+      '<div class="prod-stat"><b>' + t.leaveDays + '</b><span>Leave days</span></div>';
+
+    var weeksHtml = '<button type="button" data-prod-week="0" class="' + (prodWeek === 0 ? "on" : "") + '">Monthly</button>';
+    data.weeks.forEach(function(w, i){
+      weeksHtml += '<button type="button" data-prod-week="' + (i + 1) + '" class="' + (prodWeek === i + 1 ? "on" : "") + '">Week ' + (i + 1) + '</button>';
+    });
+    el.prodWeeks.innerHTML = weeksHtml;
+
+    if (!data.days.length || !data.rows.length){
+      el.prodTable.innerHTML = '<div class="prod-empty">No working days in this period.</div>';
+      return;
+    }
+
+    var weekStarts = {};
+    data.weeks.forEach(function(w){ if (w.days.length) weekStarts[iso(w.days[0])] = true; });
+
+    var html = '<table class="prod-table"><thead><tr>' +
+      '<th class="prod-col-name">Technician</th>' +
+      '<th class="prod-col-pos">Position</th>';
+    data.days.forEach(function(date){
+      var k = iso(date);
+      html += '<th class="prod-day' + (weekStarts[k] ? " prod-week-start" : "") + '"><span>' + date.getDate() +
+        '</span><small>' + DAY_SHORT[date.getDay()].charAt(0) + '</small></th>';
+    });
+    html += '<th class="prod-tot">Attended</th><th class="prod-tot">Worked</th><th class="prod-tot">Idle</th><th class="prod-tot">Leave</th><th class="prod-tot">Prod.</th>';
+    html += '</tr></thead><tbody>';
+
+    data.rows.forEach(function(r){
+      html += '<tr' + (r.qc ? ' class="prod-qc-row"' : '') + '>' +
+        '<td class="prod-col-name"><span class="dot" style="background:' + r.mech.color + '"></span>' + esc(r.mech.name) + '</td>' +
+        '<td class="prod-col-pos">' + esc(r.position) + (r.qc ? ' <span class="prod-tag">QC</span>' : '') + '</td>';
+      r.cells.forEach(function(c){ html += prodCellHtml(c, weekStarts[iso(c.date)]); });
+      html += '<td class="prod-tot">' + fmtHours(r.attended) + '</td>' +
+        '<td class="prod-tot">' + fmtHours(r.worked) + '</td>' +
+        '<td class="prod-tot">' + fmtHours(r.idle) + '</td>' +
+        '<td class="prod-tot">' + r.leaveDays + '</td>' +
+        '<td class="prod-tot prod-prod ' + prodClass(r.productivity) + '">' + prodPct(r.productivity) + '</td>' +
+      '</tr>';
+    });
+
+    html += '</tbody><tfoot>';
+    if (data.mechRows.length) html += prodFooterRow("Mechanics total", data.mechRows.length, data.mechTotals, data.days.length, "");
+    if (data.qcRows.length) html += prodFooterRow("Quality testers total", data.qcRows.length, data.qcTotals, data.days.length, "");
+    html += prodFooterRow("Workshop total", data.rows.length, data.totals, data.days.length, "prod-grand");
+    html += '</tfoot></table>';
+    el.prodTable.innerHTML = html;
+  }
+  function exportProductivityCSV(){
+    var y = cursor.getFullYear(), m = cursor.getMonth();
+    var data = prodData(y, m, prodWeek);
+    var head = ["No.", "Technician", "Position"];
+    data.days.forEach(function(date){ head.push(date.getDate() + "-" + DAY_SHORT[date.getDay()] + " worked (h)"); });
+    head.push("Attended h", "Worked h", "Idle h", "Leave days", "Productivity %");
+    var rows = [head];
+    data.rows.forEach(function(r, i){
+      var row = [i + 1, r.mech.name, r.position];
+      r.cells.forEach(function(c){
+        row.push(c.data.leave ? "Leave" : (c.data.future || c.data.off) ? "" : fmtHours(c.data.worked));
+      });
+      row.push(fmtHours(r.attended), fmtHours(r.worked), fmtHours(r.idle), r.leaveDays, prodPct(r.productivity));
+      rows.push(row);
+    });
+    function totalRow(label, t){
+      var row = ["", label, ""];
+      data.days.forEach(function(){ row.push(""); });
+      row.push(fmtHours(t.attended), fmtHours(t.worked), fmtHours(t.idle), t.leaveDays, prodPct(t.productivity));
+      return row;
+    }
+    if (data.mechRows.length) rows.push(totalRow("Mechanics total", data.mechTotals));
+    if (data.qcRows.length) rows.push(totalRow("Quality testers total", data.qcTotals));
+    rows.push(totalRow("Workshop total", data.totals));
+    var csv = rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+    var range = prodWeek > 0 ? ("week-" + prodWeek) : "month";
+    download("productivity-" + y + "-" + pad(m + 1) + "-" + range + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
+    toast("Productivity CSV exported");
   }
 
   function renderHeader(){
@@ -5241,6 +5541,7 @@
     renderSyncCard();
     if (!el.timesheetPage.hidden) renderTimesheet();
     if (!el.inventoryPage.hidden) renderInventory();
+    if (!el.productivityPage.hidden) renderProductivity();
   }
 
   function commit(){
@@ -5385,34 +5686,48 @@
 
   /* ---------------------------- page tabs ---------------------------- */
   function setView(view){
-    if (isReadOnly() && (view === "timesheet" || view === "inventory")) view = "schedule";
+    if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "productivity")) view = "schedule";
     currentView = view;
     var schedule = view === "schedule";
     var timesheet = view === "timesheet";
     var leave = view === "leave";
+    var productivity = view === "productivity";
     var inventory = view === "inventory";
     el.schedulePage.hidden = !schedule;
     el.timesheetPage.hidden = !timesheet;
     el.leavePage.hidden = !leave;
+    el.productivityPage.hidden = !productivity;
     el.inventoryPage.hidden = !inventory;
     el.tabSchedule.classList.toggle("is-active", schedule);
     el.tabTimesheet.classList.toggle("is-active", timesheet);
     el.tabLeave.classList.toggle("is-active", leave);
+    el.tabProductivity.classList.toggle("is-active", productivity);
     el.tabInventory.classList.toggle("is-active", inventory);
     el.tabSchedule.setAttribute("aria-pressed", schedule ? "true" : "false");
     el.tabTimesheet.setAttribute("aria-pressed", timesheet ? "true" : "false");
     el.tabLeave.setAttribute("aria-pressed", leave ? "true" : "false");
+    el.tabProductivity.setAttribute("aria-pressed", productivity ? "true" : "false");
     el.tabInventory.setAttribute("aria-pressed", inventory ? "true" : "false");
     renderHeader();
     if (timesheet) renderTimesheet();
     if (leave) renderLeaveSection();
+    if (productivity) renderProductivity();
     if (inventory) renderInventory();
     window.scrollTo(0, 0);
   }
   el.tabSchedule.addEventListener("click", function(){ setView("schedule"); });
   el.tabTimesheet.addEventListener("click", function(){ setView("timesheet"); });
   el.tabLeave.addEventListener("click", function(){ setView("leave"); });
+  el.tabProductivity.addEventListener("click", function(){ setView("productivity"); });
   el.tabInventory.addEventListener("click", function(){ setView("inventory"); });
+
+  el.prodWeeks.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-prod-week]") : null;
+    if (!btn) return;
+    prodWeek = Number(btn.getAttribute("data-prod-week")) || 0;
+    renderProductivity();
+  });
+  el.prodCsv.addEventListener("click", exportProductivityCSV);
 
   /* ---------------------------- inventory editing ---------------------------- */
   el.invSearch.addEventListener("input", function(){
