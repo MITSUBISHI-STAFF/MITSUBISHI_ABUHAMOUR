@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<meta name="color-scheme" content="light"/>
+<meta name="color-scheme" content="dark"/>
 <title>Branch Mechanic Scheduler &amp; Timesheet</title>
 <style>
   :root{
@@ -997,12 +997,284 @@
     .ts-print-note{font-size:7.6px;color:#64748b;margin-top:5px;line-height:1.4}
   }
 </style>
+<style>
+  /* ============ Mitsubishi black & red theme (screen only) ============ */
+  @media screen{
+    :root{
+      --bg:#0a0a0b;
+      --card:#151517;
+      --ink:#f4f4f5;
+      --muted:#a1a1aa;
+      --line:#2a2a2e;
+      --brand:#e60012;
+      --brand-dark:#b4000e;
+      --early:#f59e0b;
+      --morning:#3b82f6;
+      --mid:#14b8a6;
+      --evening:#a855f7;
+      --lube:#10b981;
+    }
+
+    body{
+      background:
+        radial-gradient(1100px 520px at 108% -10%, rgba(230,0,18,.20) 0%, rgba(230,0,18,0) 55%),
+        radial-gradient(900px 500px at -10% 0%, rgba(230,0,18,.10) 0%, rgba(230,0,18,0) 55%),
+        #0a0a0b !important;
+      color:var(--ink);
+    }
+    h1,h2,h3{color:var(--ink)}
+    .hint,.brand p,.stat .k,.stat .s,.shift-group-label span,.cover-when,.modal-hint,
+    .leave-dates,.week-day,.inv-sub{color:var(--muted)}
+
+    /* top bar */
+    .appbar{background:rgba(10,10,11,.9)!important;border-bottom-color:#2a2a2e}
+    .brand h1{color:#fff}
+    .brand p{color:#a1a1aa}
+    .logo,.auth-logo{background:#0b0b0b!important;border:1px solid #2a2a2e;box-shadow:0 8px 18px -12px rgba(230,0,18,.75)}
+    .mm-mark{width:30px;height:30px;display:block}
+    .auth-logo .mm-mark{width:36px;height:36px}
+    .month-nav{background:#151517;border-color:#2a2a2e}
+    .month-nav button{color:#d4d4d8}
+    .month-nav button:hover{background:#2a2a2e;color:#fff}
+    .month-nav .today-btn{color:#ff5a66}
+    .month-nav .today-btn:hover{background:rgba(230,0,18,.16)}
+    .month-label{color:#f4f4f5}
+
+    /* buttons */
+    .btn{background:#1c1c1f;border-color:#333338;color:#e4e4e7}
+    .btn:hover{background:#26262a;border-color:#45454c}
+    .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+    .btn.primary:hover{background:var(--brand-dark)}
+    .btn.ghost{background:transparent;color:#e4e4e7}
+    .btn.ghost:hover{background:#26262a}
+    .btn.danger{background:rgba(230,0,18,.12);border-color:rgba(230,0,18,.5);color:#ff8a93}
+    .btn.danger:hover{background:rgba(230,0,18,.22)}
+
+    /* surfaces */
+    .panel,.stat,.ts-day,.inv-table-wrap{background:var(--card);border-color:var(--line)}
+    .stat::after{background:radial-gradient(circle,rgba(230,0,18,.16),rgba(230,0,18,0))}
+    .stat .v{color:#fff}
+    .card h2{color:#f4f4f5}
+    .count-badge{background:rgba(230,0,18,.16);color:#ff7a84}
+
+    /* view tabs */
+    .view-tab{background:#151517;border-color:#2a2a2e;color:#a1a1aa}
+    .view-tab:hover{background:#1c1c1f;border-color:#3a3a40;color:#fff}
+    .view-tab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+
+    /* calendar */
+    .day{background:#141416;border-color:#2a2a2e}
+    .day:hover{border-color:#5a5a62;box-shadow:0 10px 22px -18px rgba(0,0,0,.8)}
+    .day:focus-visible{outline-color:var(--brand)}
+    .day.blank{border-color:#232327}
+    .day.closed{background:#0f0f10}
+    .day.today{border-color:var(--brand);box-shadow:0 0 0 2px rgba(230,0,18,.28)}
+    .daynum{color:#e4e4e7}
+    .day.today .daynum{background:var(--brand);color:#fff}
+    .weekday{color:#a1a1aa}
+    .weekday.weekend{color:#ff6b76}
+    .g-time.shift,.g-time.qc{background:#1c1c1f;color:#c7c7cc}
+    .g-time.shift.early{background:rgba(245,158,11,.16)}
+    .g-time.shift.morning{background:rgba(59,130,246,.16)}
+    .g-time.shift.mid{background:rgba(20,184,166,.16)}
+    .g-time.shift.evening{background:rgba(168,85,247,.16)}
+    .qc-group .g-time.qc{background:rgba(59,130,246,.16)}
+    .g-time.shift b,.g-time.qc b{color:#e4e4e7}
+    .g-time.shift small,.g-time.qc small{color:#a1a1aa}
+    .ts-count{background:#26262a;border-color:#3a3a40;color:#a1a1aa}
+    .ts-empty{color:#52525b}
+    .chip{background:#1c1c1f;border-color:#333338;color:#e4e4e7}
+    .chip.is-lube{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.45);color:#6ee7b7}
+    .chip.is-qc{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.45);color:#93c5fd}
+    .chip.is-lube.is-qc{background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(59,130,246,.18));border-color:rgba(147,197,253,.5);color:#a7f3d0}
+    .qc-group{border-top-color:#2a2a2e}
+    .lube-pill{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.45);color:#6ee7b7}
+    .leave-pill,.leave-line{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:#fcd34d}
+
+    /* sidebar / roster */
+    .shift-group-head{border-bottom-color:#2a2a2e}
+    .shift-group-label b{color:#e4e4e7}
+    .shift-group-count{background:#26262a;border-color:#3a3a40;color:#a1a1aa}
+    .shift-empty{color:#71717a}
+    .mech-name{background:#1c1c1f;border-color:transparent;color:#f4f4f5}
+    .mech-name:hover{border-color:#3a3a40}
+    .mech-name:focus{background:#222;border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.2)}
+    .mech-shift{background:#1c1c1f;border-color:#333338;color:#e4e4e7}
+    .icon-btn{color:#71717a}
+    .icon-btn:hover{background:rgba(230,0,18,.12);color:#ff7a84;border-color:rgba(230,0,18,.45)}
+    .icon-btn.leave-btn:hover{background:rgba(245,158,11,.14);color:#fcd34d;border-color:rgba(245,158,11,.45)}
+    .icon-btn.leave-btn.has-leave{background:rgba(245,158,11,.16);color:#fcd34d;border-color:rgba(245,158,11,.45)}
+    .add-form input,.add-form select{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .add-form input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.18)}
+
+    /* fields */
+    .field input,.field select{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .field input:focus,.field select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.18)}
+    .day-toggle{background:#1c1c1f;border-color:#333338;color:#a1a1aa}
+    .day-toggle:hover{border-color:#45454c}
+    .day-toggle.on{background:var(--brand);border-color:var(--brand);color:#fff}
+    .check{color:#d4d4d8}
+    .temp-default{background:#1c1c1f;border-color:#333338;color:#a1a1aa}
+    .temp-default b{color:#e4e4e7}
+
+    /* leave */
+    .leave-row{background:#1c1c1f;border-color:#2a2a2e}
+    .leave-now{background:rgba(16,185,129,.18);color:#6ee7b7}
+    .leave-type.annual{background:rgba(245,158,11,.18);color:#fcd34d}
+    .leave-type.sick{background:rgba(244,63,94,.18);color:#fda4af}
+    .leave-type.pp{background:rgba(59,130,246,.18);color:#93c5fd}
+    .leave-table th{background:#1c1c1f;border-bottom-color:#2a2a2e;color:#a1a1aa}
+    .leave-table td{border-bottom-color:#26262a}
+    .leave-table tbody tr:hover td{background:#1c1c1f}
+    .leave-table tr.has-conflict td{background:rgba(245,158,11,.08)}
+    .leave-table tr.has-conflict:hover td{background:rgba(245,158,11,.13)}
+    .leave-table .lt-days{color:#d4d4d8}
+    .leave-status.now{background:rgba(16,185,129,.18);color:#6ee7b7}
+    .leave-status.upcoming{background:rgba(59,130,246,.18);color:#93c5fd}
+    .leave-status.past{background:#26262a;color:#a1a1aa}
+    .lt-warn{background:rgba(245,158,11,.18);color:#fcd34d}
+    .leave-alert{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4)}
+    .leave-alert-head,.leave-alert li{color:#fcd34d}
+    .leave-alert .conflict-kind{background:rgba(245,158,11,.2);color:#fcd34d}
+    .leave-type-select{color:#f4f4f5}
+    .leave-type-select option{background:#1c1c1f;color:#f4f4f5}
+
+    /* coverage */
+    .cover-item{background:#1c1c1f;border-color:#3a3a40}
+    .cover-title{color:#fcd34d}
+    .cover-tag{background:rgba(245,158,11,.18);color:#fcd34d}
+    .cover-gaps{color:#fcd34d}
+    .cover-moves li{background:#222225;border-color:#333338;color:#e4e4e7}
+    .cover-hop .from{background:#26262a;color:#a1a1aa}
+    .cover-hop .to{background:rgba(230,0,18,.16);color:#ff7a84}
+    .cover-warn{color:#fcd34d}
+
+    /* week list */
+    .week-title{color:#e4e4e7}
+    .mini-btn{background:#1c1c1f;border-color:#333338;color:#a1a1aa}
+    .mini-btn:hover{background:#26262a;color:#fff}
+    .week-row{border-bottom-color:#26262a}
+    .week-row.is-today{background:rgba(230,0,18,.08)}
+    .week-lube{background:#1c1c1f;border-color:#2a2a2e;color:#a1a1aa}
+    .week-lube b{color:#d4d4d8}
+    .week-lube.has-lube{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.45);color:#6ee7b7}
+    .week-lube.has-lube b{color:#6ee7b7}
+    .week-lube.none{background:#141416}
+
+    /* modal */
+    .overlay{background:rgba(0,0,0,.66)}
+    .modal{background:#151517;border:1px solid #2a2a2e}
+    .modal-head{border-bottom-color:#2a2a2e}
+    .modal-kicker{color:#ff5a66}
+    .modal-head h3{color:#fff}
+    .modal-foot{background:#111113;border-top-color:#2a2a2e}
+    .lube-panel{background:rgba(16,185,129,.07);border-color:rgba(16,185,129,.3)}
+    .lube-panel.qc{background:rgba(59,130,246,.07);border-color:rgba(59,130,246,.3)}
+    .lube-title{color:#6ee7b7}
+    .lube-panel.qc .lube-title{color:#93c5fd}
+    .lube-panel-sub{color:#a7f3d0}
+    .lube-panel.qc .lube-panel-sub{color:#93c5fd}
+    .lube-row{border-top-color:rgba(148,163,184,.18)}
+    .lube-row select{background:#1c1c1f;border-color:#3a3a40;color:#f4f4f5}
+    .lube-row select:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.18)}
+    .edit-group{background:#151517;border-color:#2a2a2e}
+    .edit-group-head{background:#1c1c1f;border-bottom-color:#2a2a2e}
+    .edit-group[data-edit-group="early"] .edit-group-head{background:rgba(245,158,11,.12)}
+    .edit-group[data-edit-group="morning"] .edit-group-head{background:rgba(59,130,246,.12)}
+    .edit-group[data-edit-group="mid"] .edit-group-head{background:rgba(20,184,166,.12)}
+    .edit-group[data-edit-group="evening"] .edit-group-head{background:rgba(168,85,247,.12)}
+    .edit-group[data-edit-group="off"] .edit-group-head{background:#1c1c1f}
+    .edit-group-label b{color:#e4e4e7}
+    .edit-group-count{background:#26262a;border-color:#3a3a40;color:#a1a1aa}
+    .edit-row{border-bottom-color:#26262a}
+    .edit-name{color:#f4f4f5}
+    .lube-tag{background:rgba(16,185,129,.18);color:#6ee7b7}
+    .qc-tag{background:rgba(59,130,246,.18);color:#93c5fd}
+    .seg{background:#0f0f10}
+    .seg button{color:#a1a1aa}
+    .seg button:hover{background:#26262a;color:#fff}
+
+    /* timesheet */
+    .ts-stat{background:var(--card);border-color:var(--line)}
+    .ts-stat b{color:#fff}
+    .ts-day-sum{background:linear-gradient(180deg,#151517,#111113)}
+    .ts-day-sum b{color:#fff}
+    .ts-day-date{color:#a1a1aa}
+    .ts-day-meta{color:#a1a1aa}
+    .ts-day-body{border-top-color:#2a2a2e}
+    .ts-mech{border-top-color:#26262a}
+    .ts-who b{color:#f4f4f5}
+    .ts-shift{background:#1c1c1f;border-color:#333338;color:#a1a1aa}
+    .ts-shift.early{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.4);color:#fcd34d}
+    .ts-shift.morning{background:rgba(59,130,246,.16);border-color:rgba(59,130,246,.4);color:#93c5fd}
+    .ts-shift.mid{background:rgba(20,184,166,.16);border-color:rgba(20,184,166,.4);color:#5eead4}
+    .ts-shift.evening{background:rgba(168,85,247,.16);border-color:rgba(168,85,247,.4);color:#d8b4fe}
+    .ts-lube{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.45);color:#6ee7b7}
+    .ts-include{color:#a1a1aa}
+    .ts-excluded-note{background:#26262a;border-color:#3a3a40;color:#a1a1aa}
+    .ts-mech.is-excluded{background:#111113}
+    .ts-leader{color:#a1a1aa}
+    .ts-leader input{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .ts-mech-total{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.45);color:#6ee7b7}
+    .ts-row input{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .ts-row input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.18)}
+    .ts-row input::placeholder,.inv-table input::placeholder,.auth-card input::placeholder{color:#71717a}
+    .ts-hrs{color:#ff7a84}
+    .ts-empty{color:#71717a}
+
+    /* inventory */
+    .inv-stat{background:var(--card);border-color:var(--line)}
+    .inv-stat b{color:#fff}
+    .inv-search{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .inv-search:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.18)}
+    .inv-compare{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4);color:#fcd34d}
+    .inv-compare.ok{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.4);color:#6ee7b7}
+    .inv-compare .tag{background:#1c1c1f}
+    .inv-table thead th{background:#1c1c1f;color:#a1a1aa;border-bottom-color:#2a2a2e}
+    .inv-group td{background:rgba(230,0,18,.14);color:#ff7a84}
+    .inv-group .count{color:#ff7a84}
+    .inv-item td{border-bottom-color:#26262a}
+    .inv-name{color:#f4f4f5}
+    .inv-table input{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .inv-table input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.18)}
+    .inv-diff.pos{color:#34d399}.inv-diff.neg{color:#fb7185}.inv-diff.zero{color:#71717a}
+    .inv-add-row{background:#111113;border-top-color:#2a2a2e}
+    .inv-add-row input,.inv-add-row select{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .inv-empty{color:#a1a1aa}
+
+    /* team sync */
+    .sync-pill{background:#26262a;border-color:#3a3a40;color:#a1a1aa}
+    .sync-status{color:#a1a1aa}
+    .sync-help code{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .gh-setup input{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .auth-row{border-top-color:#2a2a2e}
+    .auth-who{color:#e4e4e7}
+
+    /* login */
+    .auth-gate{
+      background:
+        radial-gradient(900px 520px at 75% 0%, rgba(230,0,18,.30) 0%, rgba(230,0,18,0) 60%),
+        #0a0a0b !important;
+    }
+    .auth-card{background:#151517;border:1px solid #2a2a2e}
+    .auth-card h2{color:#fff}
+    .auth-card label{color:#a1a1aa}
+    .auth-card input{background:#1c1c1f;border-color:#333338;color:#f4f4f5}
+    .auth-card input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.2)}
+    .auth-error{color:#fb7185}
+
+    /* toast + misc */
+    .toast{background:#e60012;color:#fff;box-shadow:0 16px 40px -14px rgba(230,0,18,.6)}
+    input,select,textarea{color:var(--ink)}
+    .leave-type-select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='4'><path d='M0 0l3.5 4L7 0z' fill='%23a1a1aa'/></svg>")}
+  }
+</style>
 </head>
 <body>
 
 <header class="appbar">
   <div class="brand">
-    <div class="logo" aria-hidden="true">🔧</div>
+    <div class="logo" aria-hidden="true"><svg class="mm-mark" viewBox="0 0 100 100"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
     <div>
       <h1 id="branchTitle">Service Center Branch</h1>
       <p>Mechanic shifts, lube, quality testing, leave &amp; timesheet</p>
@@ -1337,7 +1609,7 @@
 
 <div class="auth-gate" id="authGate">
   <form class="auth-card" id="authForm">
-    <div class="auth-logo" aria-hidden="true">🔧</div>
+    <div class="auth-logo" aria-hidden="true"><svg class="mm-mark" viewBox="0 0 100 100"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
     <h2>Mechanic Scheduler</h2>
     <p class="hint">Sign in to view and edit the Abu Hamour schedule.</p>
     <label>Username<input id="authUser" autocomplete="username" autocapitalize="characters" required/></label>
