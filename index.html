@@ -700,6 +700,14 @@
   .auth-card .btn:disabled{opacity:.6;cursor:default}
   .auth-error{color:#b91c1c;font-size:12px;font-weight:700;margin:0}
   .auth-error[hidden]{display:none}
+  .auth-link{background:none;border:0;color:#ff6b76;font-size:12px;font-weight:800;cursor:pointer;padding:4px;text-align:center}
+  .auth-link:hover{text-decoration:underline}
+  .settings-page{max-width:1000px;margin:0 auto;padding:18px 22px 48px}
+  .settings-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+  .settings-top h2{font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .settings-top .hint{max-width:820px;margin-top:4px}
+  .settings-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+  @media (max-width:800px){.settings-grid{grid-template-columns:1fr}}
 
   /* ---------- page tabs ---------- */
   .view-tabs{
@@ -886,7 +894,7 @@
     @page{size:A4 landscape;margin:9mm}
     html,body{background:#fff}
     body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .appbar,.stats,.layout,.leave-panel,.cover-panel,.overlay,.toast,.view-tabs,.ts-page,.inv-page{display:none!important}
+    .appbar,.stats,.layout,.leave-panel,.cover-panel,.overlay,.toast,.view-tabs,.ts-page,.inv-page,.settings-page{display:none!important}
     .print-only{display:block}
     .print-break{break-before:page;page-break-before:always;height:0}
 
@@ -1405,6 +1413,7 @@
   <button type="button" class="view-tab" id="tabLeave" aria-pressed="false">Leave Plan</button>
   <button type="button" class="view-tab" id="tabProductivity" aria-pressed="false">Productivity</button>
   <button type="button" class="view-tab" id="tabInventory" aria-pressed="false">Inventory</button>
+  <button type="button" class="view-tab" id="tabSettings" aria-pressed="false">Settings</button>
 </nav>
 
 <main id="schedulePage">
@@ -1751,6 +1760,41 @@
   </div>
 </div>
 
+<div class="settings-page" id="settingsPage" hidden>
+  <div class="settings-top">
+    <div>
+      <h2>Settings</h2>
+      <p class="hint">Manage your account. Your username stays the same.</p>
+    </div>
+  </div>
+  <div class="settings-grid">
+    <section class="panel card">
+      <h2>Account</h2>
+      <p class="hint" id="settingsWho">—</p>
+      <p class="hint">Your username cannot be changed.</p>
+    </section>
+    <section class="panel card">
+      <h2>Change password</h2>
+      <form id="chgForm">
+        <div class="field">
+          <label for="chgCurrent">Current password</label>
+          <input id="chgCurrent" type="password" autocomplete="current-password" required/>
+        </div>
+        <div class="field">
+          <label for="chgNew">New password</label>
+          <input id="chgNew" type="password" autocomplete="new-password" required/>
+        </div>
+        <div class="field">
+          <label for="chgConfirm">Confirm new password</label>
+          <input id="chgConfirm" type="password" autocomplete="new-password" required/>
+        </div>
+        <button class="btn primary" type="submit" id="chgSubmit">Update password</button>
+        <p class="auth-error" id="chgMsg" hidden></p>
+      </form>
+    </section>
+  </div>
+</div>
+
 <div class="auth-gate" id="authGate">
   <form class="auth-card" id="authForm">
     <div class="auth-logo" aria-hidden="true"><svg class="mm-mark" viewBox="0 0 100 100"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
@@ -1759,7 +1803,21 @@
     <label>Username<input id="authUser" autocomplete="username" autocapitalize="characters" required/></label>
     <label>Password<input id="authPass" type="password" autocomplete="current-password" required/></label>
     <button type="submit" class="btn primary" id="authSubmit">Sign in</button>
+    <button type="button" class="auth-link" id="forgotBtn">Forgot password?</button>
     <p class="auth-error" id="authError" hidden></p>
+  </form>
+
+  <form class="auth-card" id="resetForm" hidden>
+    <div class="auth-logo" aria-hidden="true"><svg class="mm-mark" viewBox="0 0 100 100"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
+    <h2>Reset password</h2>
+    <p class="hint">Enter your username, the reset code from a supervisor, and a new password.</p>
+    <label>Username<input id="resetUser" autocomplete="username" required/></label>
+    <label>Reset code<input id="resetCode" autocomplete="off" required/></label>
+    <label>New password<input id="resetNew" type="password" autocomplete="new-password" required/></label>
+    <label>Confirm new password<input id="resetConfirm" type="password" autocomplete="new-password" required/></label>
+    <button type="submit" class="btn primary" id="resetSubmit">Reset password</button>
+    <button type="button" class="btn ghost" id="resetBack">Back to sign in</button>
+    <p class="auth-error" id="resetMsg" hidden></p>
   </form>
 </div>
 
@@ -2894,7 +2952,25 @@
     authError: document.getElementById("authError"),
     authRow: document.getElementById("authRow"),
     authWho: document.getElementById("authWho"),
-    authOut: document.getElementById("authOut")
+    authOut: document.getElementById("authOut"),
+    tabSettings: document.getElementById("tabSettings"),
+    settingsPage: document.getElementById("settingsPage"),
+    settingsWho: document.getElementById("settingsWho"),
+    chgForm: document.getElementById("chgForm"),
+    chgCurrent: document.getElementById("chgCurrent"),
+    chgNew: document.getElementById("chgNew"),
+    chgConfirm: document.getElementById("chgConfirm"),
+    chgSubmit: document.getElementById("chgSubmit"),
+    chgMsg: document.getElementById("chgMsg"),
+    forgotBtn: document.getElementById("forgotBtn"),
+    resetForm: document.getElementById("resetForm"),
+    resetUser: document.getElementById("resetUser"),
+    resetCode: document.getElementById("resetCode"),
+    resetNew: document.getElementById("resetNew"),
+    resetConfirm: document.getElementById("resetConfirm"),
+    resetSubmit: document.getElementById("resetSubmit"),
+    resetBack: document.getElementById("resetBack"),
+    resetMsg: document.getElementById("resetMsg")
   };
 
     /* ============================== team sync ============================== */
@@ -3222,6 +3298,8 @@
   function showAuthGate(message){
     if (!el.authGate) return;
     el.authGate.hidden = false;
+    if (el.authForm) el.authForm.hidden = false;
+    if (el.resetForm) el.resetForm.hidden = true;
     document.body.style.overflow = "hidden";
     if (el.authError){
       if (message){ el.authError.hidden = false; el.authError.textContent = message; }
@@ -3251,7 +3329,8 @@
     var formCard = el.leaveForm ? el.leaveForm.closest(".lp-form-card") : null;
     if (formCard) formCard.hidden = ro;
     if (el.authWho) el.authWho.textContent = supaDisplayName(supaUser) + (ro ? " · Read-only" : " · Supervisor");
-    if (ro && (currentView === "timesheet" || currentView === "inventory")) setView("schedule");
+    if (el.settingsWho && supaUser) el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (ro ? "Mechanic (read-only)" : "Supervisor");
+    if (ro && (currentView === "timesheet" || currentView === "inventory" || currentView === "productivity")) setView("schedule");
     renderLeaveSection();
     renderCoverage();
   }
@@ -3370,6 +3449,88 @@
       showAuthGate("Could not sign in. Check the connection and try again.");
     });
   }
+  var RESET_API = "https://mitsubishi-abuhamour.netlify.app/.netlify/functions/reset-password";
+
+  function showResetForm(show){
+    if (!el.authForm || !el.resetForm) return;
+    el.authForm.hidden = !!show;
+    el.resetForm.hidden = !show;
+    if (el.resetMsg){ el.resetMsg.hidden = true; el.resetMsg.textContent = ""; }
+    if (show && el.resetUser) el.resetUser.focus();
+  }
+  function changePassword(e){
+    if (e) e.preventDefault();
+    if (!supa || !supaUser) return;
+    var cur = el.chgCurrent.value, nw = el.chgNew.value, cf = el.chgConfirm.value;
+    function msg(text, err){
+      if (!el.chgMsg) return;
+      el.chgMsg.hidden = false;
+      el.chgMsg.textContent = text;
+      el.chgMsg.style.color = err ? "#fb7185" : "#6ee7b7";
+    }
+    if (!cur || !nw){ msg("Enter your current and new password.", true); return; }
+    if (nw.length < 8){ msg("New password must be at least 8 characters.", true); return; }
+    if (nw !== cf){ msg("New passwords do not match.", true); return; }
+    if (el.chgSubmit){ el.chgSubmit.disabled = true; el.chgSubmit.textContent = "Updating…"; }
+    if (el.chgMsg) el.chgMsg.hidden = true;
+    supa.auth.signInWithPassword({ email: supaUser.email, password: cur }).then(function(res){
+      if (res.error) throw new Error("Current password is wrong.");
+      return supa.auth.updateUser({ password: nw });
+    }).then(function(up){
+      if (up.error) throw up.error;
+      if (el.chgCurrent) el.chgCurrent.value = "";
+      if (el.chgNew) el.chgNew.value = "";
+      if (el.chgConfirm) el.chgConfirm.value = "";
+      msg("Password updated successfully.", false);
+      toast("Password updated");
+    }).catch(function(err){
+      msg(err && err.message ? err.message : "Could not update the password.", true);
+    }).then(function(){
+      if (el.chgSubmit){ el.chgSubmit.disabled = false; el.chgSubmit.textContent = "Update password"; }
+    });
+  }
+  function submitReset(e){
+    if (e) e.preventDefault();
+    var username = el.resetUser ? cleanText(el.resetUser.value, 80) : "";
+    var code = el.resetCode ? String(el.resetCode.value || "").trim() : "";
+    var nw = el.resetNew ? el.resetNew.value : "";
+    var cf = el.resetConfirm ? el.resetConfirm.value : "";
+    function msg(text, err){
+      if (!el.resetMsg) return;
+      el.resetMsg.hidden = false;
+      el.resetMsg.textContent = text;
+      el.resetMsg.style.color = err ? "#fb7185" : "#6ee7b7";
+    }
+    if (!username || !code || !nw){ msg("Fill in username, reset code and new password.", true); return; }
+    if (nw.length < 8){ msg("New password must be at least 8 characters.", true); return; }
+    if (nw !== cf){ msg("New passwords do not match.", true); return; }
+    if (el.resetSubmit){ el.resetSubmit.disabled = true; el.resetSubmit.textContent = "Resetting…"; }
+    if (el.resetMsg) el.resetMsg.hidden = true;
+    fetch(RESET_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: username, resetCode: code, newPassword: nw })
+    }).then(function(res){
+      return res.json().then(function(body){ return { ok: res.ok, status: res.status, body: body }; },
+        function(){ return { ok: res.ok, status: res.status, body: {} }; });
+    }).then(function(r){
+      if (!r.ok) throw new Error((r.body && r.body.error) ? r.body.error : ("Reset failed (" + r.status + ")."));
+      msg("Password reset. You can now sign in with your new password.", false);
+      if (el.resetCode) el.resetCode.value = "";
+      if (el.resetNew) el.resetNew.value = "";
+      if (el.resetConfirm) el.resetConfirm.value = "";
+      setTimeout(function(){
+        showResetForm(false);
+        if (el.authUser) el.authUser.value = username;
+        if (el.authPass) el.authPass.focus();
+      }, 1400);
+    }).catch(function(err){
+      msg(err && err.message ? err.message : "Could not reset the password.", true);
+    }).then(function(){
+      if (el.resetSubmit){ el.resetSubmit.disabled = false; el.resetSubmit.textContent = "Reset password"; }
+    });
+  }
+
   function initSupabase(){
     if (el.syncCreate) el.syncCreate.hidden = true;
     if (el.syncOpen) el.syncOpen.hidden = true;
@@ -5854,26 +6015,33 @@
     var leave = view === "leave";
     var productivity = view === "productivity";
     var inventory = view === "inventory";
+    var settings = view === "settings";
     el.schedulePage.hidden = !schedule;
     el.timesheetPage.hidden = !timesheet;
     el.leavePage.hidden = !leave;
     el.productivityPage.hidden = !productivity;
     el.inventoryPage.hidden = !inventory;
+    el.settingsPage.hidden = !settings;
     el.tabSchedule.classList.toggle("is-active", schedule);
     el.tabTimesheet.classList.toggle("is-active", timesheet);
     el.tabLeave.classList.toggle("is-active", leave);
     el.tabProductivity.classList.toggle("is-active", productivity);
     el.tabInventory.classList.toggle("is-active", inventory);
+    el.tabSettings.classList.toggle("is-active", settings);
     el.tabSchedule.setAttribute("aria-pressed", schedule ? "true" : "false");
     el.tabTimesheet.setAttribute("aria-pressed", timesheet ? "true" : "false");
     el.tabLeave.setAttribute("aria-pressed", leave ? "true" : "false");
     el.tabProductivity.setAttribute("aria-pressed", productivity ? "true" : "false");
     el.tabInventory.setAttribute("aria-pressed", inventory ? "true" : "false");
+    el.tabSettings.setAttribute("aria-pressed", settings ? "true" : "false");
     renderHeader();
     if (timesheet) renderTimesheet();
     if (leave) renderLeaveSection();
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
+    if (settings && el.settingsWho && supaUser){
+      el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (isReadOnly() ? "Mechanic (read-only)" : "Supervisor");
+    }
     window.scrollTo(0, 0);
   }
   el.tabSchedule.addEventListener("click", function(){ setView("schedule"); });
@@ -5881,6 +6049,7 @@
   el.tabLeave.addEventListener("click", function(){ setView("leave"); });
   el.tabProductivity.addEventListener("click", function(){ setView("productivity"); });
   el.tabInventory.addEventListener("click", function(){ setView("inventory"); });
+  el.tabSettings.addEventListener("click", function(){ setView("settings"); });
 
   el.prodWeeks.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-prod-week]") : null;
@@ -6497,6 +6666,10 @@
   if (el.ghSave) el.ghSave.addEventListener("click", connectGitHubFromForm);
   if (el.authForm) el.authForm.addEventListener("submit", submitSupabaseLogin);
   if (el.authOut) el.authOut.addEventListener("click", supabaseSignOut);
+  if (el.forgotBtn) el.forgotBtn.addEventListener("click", function(){ showResetForm(true); });
+  if (el.resetBack) el.resetBack.addEventListener("click", function(){ showResetForm(false); });
+  if (el.resetForm) el.resetForm.addEventListener("submit", submitReset);
+  if (el.chgForm) el.chgForm.addEventListener("submit", changePassword);
 
   document.addEventListener("visibilitychange", function(){
     if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;

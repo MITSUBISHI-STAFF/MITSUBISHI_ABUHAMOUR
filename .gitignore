@@ -9,3 +9,5 @@ Scheduler data.json
 .DS_Store
 supabase-setup.sql
 supabase-roles.sql
+netlify-deploy/
+netlify-redirect/
