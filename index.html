@@ -1458,10 +1458,14 @@
   }
   .home-page > .home-hero,.home-page > .home-grid{position:relative;z-index:1}
   .home-car{
-    position:fixed;right:-40px;bottom:-50px;width:560px;max-width:62vw;height:auto;opacity:.9;
+    position:fixed;right:-40px;bottom:-50px;width:560px;max-width:62vw;height:auto;opacity:.92;
     pointer-events:none;z-index:2;display:block;
     filter:drop-shadow(0 24px 60px rgba(0,0,0,.55)) drop-shadow(0 0 40px rgba(230,0,18,.25));
+    animation:car-float 7s ease-in-out infinite;will-change:transform;
   }
+  .home-car img{display:block;width:100%;height:auto}
+  @keyframes car-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @media (prefers-reduced-motion:reduce){.home-car{animation:none}}
   .home-hero{
     padding:18px 20px;border:1px solid rgba(230,0,18,.32);border-radius:18px;
     background:linear-gradient(135deg, rgba(230,0,18,.16), rgba(21,21,23,.92) 55%);
@@ -1656,7 +1660,10 @@
       <div id="homeLube"></div>
     </section>
   </div>
-  <img class="home-car" src="mitsubishi-car.png" alt="" aria-hidden="true"/>
+  <picture class="home-car" aria-hidden="true">
+    <source srcset="mitsubishi-car.webp" type="image/webp"/>
+    <img src="mitsubishi-car.png" alt=""/>
+  </picture>
 </div>
 
 <main id="schedulePage">
