@@ -113,6 +113,10 @@
   .stat .v{font-size:22px;font-weight:800;margin-top:3px;letter-spacing:-.03em;line-height:1.15}
   .stat .v.small{font-size:17px;padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stat .s{font-size:11.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat-link{cursor:pointer}
+  .stat-link:hover{border-color:var(--brand)}
+  .stat-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .is-flash{box-shadow:0 0 0 3px rgba(230,0,18,.45)!important;border-color:var(--brand)!important}
 
   /* ---------- layout ---------- */
   .layout{
@@ -815,6 +819,8 @@
   }
   .ts-row input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
   .ts-row input::placeholder{color:#b0bccd}
+  .ts-field{min-width:0}
+  .ts-field > span{display:none}
   .ts-hrs{font-size:11.5px;font-weight:800;color:#0f766e;text-align:right;padding-right:6px;white-space:nowrap}
   .ts-del{
     border:1px solid #fecaca;background:#fff5f5;color:#b91c1c;border-radius:7px;
@@ -1403,6 +1409,58 @@
     .modal{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
     .modal-head{border-radius:0}
     .modal-foot{border-radius:0}
+  }
+  @media (max-width: 780px){
+    /* Timesheet: each job becomes a labeled card */
+    .ts-page{padding:14px}
+    .ts-stats{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+    .ts-grid-head{display:none}
+    .ts-scroll{overflow:visible}
+    .ts-scroll .ts-row{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#141416;margin-bottom:8px}
+    .ts-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+    .ts-field > span{display:block;font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+    .ts-field-wide{grid-column:1/-1}
+    .ts-hrs{grid-column:1/2;justify-self:start;align-self:center;font-size:12px;padding:0}
+    .ts-del{grid-column:2/3;justify-self:end}
+    .ts-day-body{padding:2px 10px 10px}
+
+    /* Leave table: rows become cards */
+    .leave-page{padding:14px}
+    .leave-table-wrap{overflow:visible}
+    .leave-table{display:block}
+    .leave-table thead{display:none}
+    .leave-table tbody{display:block}
+    .leave-table tr{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:9px;background:var(--card)}
+    .leave-table td{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;padding:4px 0;font-size:12px}
+    .leave-table td::before{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);content:""}
+    .leave-table td:nth-child(1)::before{content:"Staff"}
+    .leave-table td:nth-child(2)::before{content:"Type"}
+    .leave-table td:nth-child(3)::before{content:"From"}
+    .leave-table td:nth-child(4)::before{content:"To"}
+    .leave-table td:nth-child(5)::before{content:"Days"}
+    .leave-table td:nth-child(6)::before{content:"Status"}
+    .leave-table td:nth-child(7)::before{content:""}
+    .leave-table .lt-empty{display:block;text-align:center}
+    .leave-table .lt-empty::before{content:none}
+
+    /* Productivity: compact stats/toolbar, scrollable table */
+    .prod-page{padding:14px}
+    .prod-stats{display:flex;overflow-x:auto;flex-wrap:nowrap;gap:8px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+    .prod-stat{flex:0 0 122px}
+    .prod-weeks{overflow-x:auto;flex-wrap:nowrap;max-width:100%}
+    .prod-legend{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap}
+    .prod-scroll{max-height:none}
+    .prod-table{font-size:9px}
+    .prod-cell{min-width:92px;padding:2px 4px}
+    .prod-cell .pc-line{font-size:8px;gap:6px}
+    .prod-cell .pc-line i{font-size:7px}
+
+    /* Inventory: compact toolbar/table */
+    .inv-page{padding:14px}
+    .inv-toolbar{gap:6px}
+    .inv-search{min-width:0;flex:1 1 140px}
+    .inv-table{min-width:760px}
+    .inv-table table{font-size:11px}
   }
   @media print{ .prod-page{display:none!important} .leave-page{display:none!important} }
 </style>
@@ -4569,7 +4627,7 @@
         '<div class="s">' + counts.early + " early · " + counts.morning + " morning · " + counts.mid + " mid · " + counts.evening + ' evening</div></div>' +
       '<div class="stat"><div class="k">On duty today</div><div class="v">' + todayWork.length + '</div>' +
         '<div class="s">' + todayHours + (isThursday(TODAY) ? " · Thursday" : " coverage") + '</div></div>' +
-      '<div class="stat"><div class="k">Lube duty today</div><div class="v">' + todayLube.length + '</div>' +
+      '<div class="stat stat-link" data-jump="lube" role="button" tabindex="0" title="Open the lube week table"><div class="k">Lube duty today</div><div class="v">' + todayLube.length + '</div>' +
         '<div class="s" title="' + esc(todayNames) + '">' + esc(todayNames || "No lube duty") + '</div></div>' +
       '<div class="stat"><div class="k">Quality testers today</div><div class="v">' + todayQc.length + '</div>' +
         '<div class="s" title="' + esc(qcNames) + '">' + esc(qcNames || "No quality testing") + '</div></div>' +
@@ -4577,6 +4635,15 @@
         '<div class="s" title="' + esc(leaveNames) + '">' + esc(leaveNames || "Everyone is available") + '</div></div>' +
       '<div class="stat"><div class="k">Duties this month</div><div class="v">' + (lubeCount + qcCount) + '</div>' +
         '<div class="s">' + lubeCount + " lube · " + qcCount + " quality" + '</div></div>';
+  }
+
+  function jumpToLube(){
+    if (currentView !== "schedule") setView("schedule");
+    var card = document.getElementById("lubeCard");
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.classList.add("is-flash");
+    setTimeout(function(){ card.classList.remove("is-flash"); }, 1800);
   }
 
   function dayCellHtml(date){
@@ -4806,13 +4873,13 @@
 
   function tsJobRowHtml(mech, job){
     return '<div class="ts-row" data-job-id="' + esc(job.id) + '">' +
-        '<input data-job-field="sap" inputmode="numeric" maxlength="40" placeholder="SAP" value="' + esc(job.sap) + '" aria-label="SAP number for ' + esc(mech.name) + '"/>' +
-        '<input type="time" data-job-field="in" value="' + esc(job.in) + '" aria-label="Job time in for ' + esc(mech.name) + '"/>' +
-        '<input type="time" data-job-field="out" value="' + esc(job.out) + '" aria-label="Job time out for ' + esc(mech.name) + '"/>' +
-        '<input type="number" step="0.25" min="0" data-job-field="brk" placeholder="0" value="' + esc(job.brk) + '" aria-label="Break hours for ' + esc(mech.name) + '"/>' +
+        '<label class="ts-field"><span>SAP no.</span><input data-job-field="sap" inputmode="numeric" maxlength="40" placeholder="SAP" value="' + esc(job.sap) + '" aria-label="SAP number for ' + esc(mech.name) + '"/></label>' +
+        '<label class="ts-field"><span>Time in</span><input type="time" data-job-field="in" value="' + esc(job.in) + '" aria-label="Job time in for ' + esc(mech.name) + '"/></label>' +
+        '<label class="ts-field"><span>Time out</span><input type="time" data-job-field="out" value="' + esc(job.out) + '" aria-label="Job time out for ' + esc(mech.name) + '"/></label>' +
+        '<label class="ts-field"><span>Break (h)</span><input type="number" step="0.25" min="0" data-job-field="brk" placeholder="0" value="' + esc(job.brk) + '" aria-label="Break hours for ' + esc(mech.name) + '"/></label>' +
         '<span class="ts-hrs" data-job-hrs="' + esc(job.id) + '">' + fmtHours(jobHours(job)) + "</span>" +
-        '<input type="number" step="0.01" min="0" data-job-field="rate" placeholder="0.00" value="' + esc(job.rate) + '" aria-label="Flat rate for ' + esc(mech.name) + '"/>' +
-        '<input list="tsWorkTypes" data-job-field="type" maxlength="120" placeholder="e.g. 10KM" value="' + esc(job.type) + '" aria-label="Type of work for ' + esc(mech.name) + '"/>' +
+        '<label class="ts-field"><span>Flat rate</span><input type="number" step="0.01" min="0" data-job-field="rate" placeholder="0.00" value="' + esc(job.rate) + '" aria-label="Flat rate for ' + esc(mech.name) + '"/></label>' +
+        '<label class="ts-field ts-field-wide"><span>Type of work</span><input list="tsWorkTypes" data-job-field="type" maxlength="120" placeholder="e.g. 10KM" value="' + esc(job.type) + '" aria-label="Type of work for ' + esc(mech.name) + '"/></label>' +
         '<button type="button" class="ts-del" data-ts-del title="Remove this job" aria-label="Remove this job">×</button>' +
       "</div>";
   }
@@ -6042,6 +6109,16 @@
   });
 
   el.lubeRandom.addEventListener("click", randomizeLube);
+
+  el.stats.addEventListener("click", function(e){
+    var card = e.target && e.target.closest ? e.target.closest("[data-jump='lube']") : null;
+    if (card) jumpToLube();
+  });
+  el.stats.addEventListener("keydown", function(e){
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var card = e.target && e.target.closest ? e.target.closest("[data-jump='lube']") : null;
+    if (card){ e.preventDefault(); jumpToLube(); }
+  });
 
   /* ---------------------------- page tabs ---------------------------- */
   function setView(view){
