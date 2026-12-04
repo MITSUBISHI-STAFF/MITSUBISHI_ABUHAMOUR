@@ -158,6 +158,8 @@
   .day.today{border-color:var(--brand);box-shadow:0 0 0 2px rgba(15,118,110,.15)}
   .day-top{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:24px}
   .daynum{font-size:12.5px;font-weight:750;color:#334155;flex:none}
+  .day-date{display:inline-flex;align-items:center;gap:6px;min-width:0}
+  .day-dow{display:none;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
   .day.today .daynum{
     background:var(--brand);color:#fff;border-radius:999px;
     width:23px;height:23px;display:grid;place-items:center;font-size:11.5px;
@@ -1377,6 +1379,31 @@
   .prod-span{background:#151517}
   .prod-grand td{background:#1f0a0d!important;color:#ff8a93!important;border-top:2px solid var(--brand)}
   .prod-empty{padding:26px;text-align:center;color:var(--muted);font-size:12.5px}
+  /* ---------- mobile schedule ---------- */
+  @media (max-width: 780px){
+    .calendar-scroll{overflow:visible;padding-bottom:0}
+    .weekdays{display:none}
+    .cal-grid{grid-template-columns:1fr;min-width:0;gap:9px}
+    .day.blank{display:none}
+    .day{min-height:0;padding:10px 12px;border-radius:12px}
+    .day-top{min-height:0}
+    .daynum{font-size:14px}
+    .day-dow{display:inline}
+    .day-body{gap:8px;margin-top:4px}
+    .cal-head .hint{display:none}
+    .calendar-panel{padding:12px}
+    .stats{display:flex;overflow-x:auto;gap:10px;padding:12px 14px 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+    .stat{flex:0 0 150px;scroll-snap-align:start}
+    .view-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:6px;padding:0 14px 8px}
+    .view-tabs .view-tab{flex:none}
+    .appbar{gap:10px}
+    .month-nav button{width:38px;height:38px}
+    .btn{min-height:38px}
+    .overlay{padding:0}
+    .modal{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
+    .modal-head{border-radius:0}
+    .modal-foot{border-radius:0}
+  }
   @media print{ .prod-page{display:none!important} .leave-page{display:none!important} }
 </style>
 </head>
@@ -4631,14 +4658,14 @@
     if (closed){
       return '<div class="' + classes + '" data-date="' + key + '" role="button" tabindex="0" ' +
           'aria-label="' + date.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" }) + ' (closed)">' +
-          '<div class="day-top"><span class="daynum">' + date.getDate() + "</span></div>" +
+          '<div class="day-top"><span class="day-date"><span class="daynum">' + date.getDate() + '</span><span class="day-dow">' + DAY_SHORT[dow] + " · Closed</span></span></div>" +
         "</div>";
     }
 
     return '<div class="' + classes + '" data-date="' + key + '" role="button" tabindex="0" ' +
         'aria-label="Edit schedule for ' + date.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" }) + '">' +
         '<div class="day-top">' +
-          '<span class="daynum">' + date.getDate() + "</span>" +
+          '<span class="day-date"><span class="daynum">' + date.getDate() + '</span><span class="day-dow">' + DAY_SHORT[dow] + "</span></span>" +
           dayBadges +
         "</div>" +
         '<div class="day-body">' + shiftBody + qcGroup + leaveLine + "</div>" +
