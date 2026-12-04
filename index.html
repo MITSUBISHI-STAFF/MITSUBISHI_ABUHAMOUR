@@ -6149,19 +6149,23 @@
     var pool = coverPool(date);
     if (!pool.length) return null;
     var counts = coverCounts(pool);
-    var empty = emptyShifts(counts);
-    if (!empty.length) return null;
+    /* Morning side = Early + Morning; Evening side = Mid + Evening.
+       The branch normally keeps five on each side. */
+    var morningCount = counts.early + counts.morning;
+    var eveningSide = pool.filter(function(x){ return x.shift === "mid" || x.shift === "evening"; });
 
-    var best = null;
-    empty.forEach(function(target){
-      pool.forEach(function(x){
-        if (x.shift === target) return;
+    /* If the morning side drops below five, pull one mechanic from the
+       evening side. A Mid suggestion is only allowed here: fill Mid when it
+       is completely empty, otherwise move someone back to Morning. */
+    if (morningCount < 5 && eveningSide.length){
+      var target = counts.mid === 0 ? "mid" : "morning";
+      var bestBal = null;
+      eveningSide.forEach(function(x){
         var next = {};
         SHIFT_KEYS.forEach(function(s){ next[s] = counts[s]; });
         next[x.shift]--;
         next[target]++;
         var gain = coverScore(next, date) - coverScore(counts, date);
-        if (gain <= 0) return;
         var cand = {
           mechanic: x.mechanic,
           from: x.shift,
@@ -6169,14 +6173,16 @@
           gain: gain,
           vacates: next[x.shift] === 0
         };
-        if (!best || cand.gain > best.gain ||
-            (cand.gain === best.gain &&
-             SHIFT_FILL_ORDER.indexOf(cand.to) < SHIFT_FILL_ORDER.indexOf(best.to))){
-          best = cand;
+        if (!bestBal || cand.gain > bestBal.gain ||
+            (cand.gain === bestBal.gain &&
+             SHIFT_FILL_ORDER.indexOf(cand.to) < SHIFT_FILL_ORDER.indexOf(bestBal.to))){
+          bestBal = cand;
         }
       });
-    });
-    return { move: best, empty: empty, short: pool.length < 3 };
+      if (bestBal) return { move: bestBal, empty: [], short: pool.length < 3 };
+    }
+
+    return null;
   }
 
   function coverPlanForLeave(leave){
@@ -6253,14 +6259,11 @@
 
   function coverAdviceText(plan){
     if (!plan) return "";
-    var targets = [];
-    plan.moves.forEach(function(mv){
-      var label = SHIFTS[mv.to].label;
-      if (targets.indexOf(label) < 0) targets.push(label);
-    });
     var parts = [];
-    if (targets.length){
-      parts.push(targets.join(" and ") + " shift" + (targets.length > 1 ? "s have" : " has") + " no mechanic");
+    if (plan.moves.length){
+      parts.push("suggested cover: " + plan.moves.map(function(mv){
+        return mv.mechanic.name + " to " + SHIFTS[mv.to].label;
+      }).join(", "));
     }
     if (plan.shortDates.length) parts.push("not enough mechanics available");
     return parts.join(" and ");
