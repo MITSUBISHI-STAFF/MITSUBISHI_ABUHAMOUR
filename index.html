@@ -1337,7 +1337,8 @@
   .prod-cell.p-bad{background:rgba(230,0,18,.18);color:#ff8a93}
   .prod-cell.prod-leave{background:rgba(100,116,139,.22);color:#cbd5e1}
   .prod-cell.prod-off{background:#111113;color:#3f3f46}
-  .prod-cell.prod-future,.prod-cell.prod-none{background:#0f0f10}
+  .prod-cell.prod-future{background:#0f0f10}
+  .prod-leave-text{display:block;text-align:center;font-size:9px;font-weight:800;color:#cbd5e1;padding:6px 0;letter-spacing:.03em}
   .prod-table .prod-week-start{border-left:2px solid #3a3a40}
   .prod-tot{text-align:right;font-weight:700;color:#e4e4e7;background:#17171a}
   .prod-prod{text-align:right}
@@ -1703,7 +1704,7 @@
     <span><i style="background:rgba(132,204,22,.65)"></i>≥ 85%</span>
     <span><i style="background:rgba(245,158,11,.65)"></i>≥ 70%</span>
     <span><i style="background:rgba(230,0,18,.65)"></i>Below 70%</span>
-    <span><i style="background:rgba(100,116,139,.65)"></i>L = leave · blank = not attended</span>
+    <span><i style="background:rgba(100,116,139,.65)"></i>Leave = no attendance</span>
   </div>
   <div class="prod-scroll">
     <div id="prodTable"></div>
@@ -3855,7 +3856,7 @@
   }
   function renderInventory(){
     if (!el.inventoryPage || el.inventoryPage.hidden) return;
-    var key = invMonthKey(invCursor);
+    var key = invMonthKey(cursor);
     var month = invMonthData(key, false);
     var items = month ? month.items : [];
     if (el.invBranchBadge) el.invBranchBadge.textContent = "Abu Hamour";
@@ -3949,7 +3950,7 @@
     el.invTable.innerHTML = html;
   }
   function invCopyPrevious(){
-    var key = invMonthKey(invCursor);
+    var key = invMonthKey(cursor);
     var prev = invPrevMonthKey(key);
     if (!prev){ toast("There is no previous month to copy"); return; }
     var old = invMonthData(prev, false);
@@ -3967,7 +3968,7 @@
     toast("Copied " + current.items.length + " items from " + invMonthLabel(prev) + " — actuals cleared");
   }
   function exportInventoryCSV(){
-    var key = invMonthKey(invCursor);
+    var key = invMonthKey(cursor);
     var month = invMonthData(key, false);
     if (!month || !month.items.length){ toast("No inventory to export"); return; }
     var rows = [["Group","Item description","Pack / size","Unit","System QAC","System ACC","Actual","Diff","Comment"]];
@@ -4049,7 +4050,7 @@
     var block = jobBlock(key, mech.id, false);
     var raw = prodRawHours(key, mech.id);
     var hasData = !!(block && block.rows && block.rows.length);
-    if (!qc && !hasData){
+    if (!qc && !hasData && state.productivity && state.productivity[monthKey]){
       return { leave: null, off: false, future: false, none: true, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
     }
     var attended = prodStandard(date);
@@ -4120,9 +4121,9 @@
   function prodCellHtml(c, weekStart){
     var d = c.data;
     var ws = weekStart ? " prod-week-start" : "";
-    if (d.future || d.none) return '<td class="prod-cell prod-none' + ws + '"></td>';
-    if (d.leave) return '<td class="prod-cell prod-leave' + ws + '" title="' + esc(leaveTypeLabel(d.leave.type)) + '">' +
-      '<span class="pc-line"><i>Attended</i>—</span><span class="pc-line"><i>Worked</i>—</span><span class="pc-line"><i>Idle</i>—</span></td>';
+    if (d.future) return '<td class="prod-cell prod-future' + ws + '"></td>';
+    if (d.leave) return '<td class="prod-cell prod-leave' + ws + '" title="' + esc(leaveTypeLabel(d.leave.type)) + '"><span class="prod-leave-text">Leave</span></td>';
+    if (d.none) return '<td class="prod-cell prod-leave' + ws + '" title="Not attended"><span class="prod-leave-text">Leave</span></td>';
     if (d.off) return '<td class="prod-cell prod-off' + ws + '" title="Off"></td>';
     var tip = "Attended " + fmtHours(d.attended) + " h · Worked " + fmtHours(d.worked) + " h · Idle " + fmtHours(d.idle) + " h" +
       (d.raw > PROD_STANDARD ? " · jobs " + fmtHours(d.raw) + " h" : "");
@@ -4227,7 +4228,7 @@
 
   function renderHeader(){
     el.branchTitle.textContent = state.branch;
-    var activeMonth = currentView === "inventory" ? invCursor : cursor;
+    var activeMonth = cursor;
     var label = shiftMonthLabel(activeMonth);
     el.monthLabel.textContent = label;
     el.calTitle.textContent = shiftMonthLabel(cursor);
@@ -4401,7 +4402,6 @@
 
     el.calGrid.innerHTML = html;
     renderStats();
-    renderPrint();
   }
 
   function renderRoster(){
@@ -4566,6 +4566,27 @@
       "</div>";
   }
 
+  function tsDayBodyHtml(entry){
+    var lubeByMech = {};
+    lubeListFor(entry.date).forEach(function(x){
+      if (!lubeByMech[x.mechanic.id]) lubeByMech[x.mechanic.id] = [];
+      lubeByMech[x.mechanic.id].push(x.slot.label);
+    });
+    var qcByMech = {};
+    qualityListFor(entry.date).forEach(function(x){ qcByMech[x.mechanic.id] = true; });
+    var totals = dayJobTotals(entry.key);
+    var mechs = entry.crew.map(function(x){ return tsMechHtml(entry, x.mechanic, lubeByMech, qcByMech); }).join("");
+    return mechs +
+      '<div class="ts-day-worked"><span>Day total worked</span><b data-ts-day-worked="' + entry.key + '">' + fmtHours(totals.hours) + " h</b></div>";
+  }
+  function tsFillDayBody(card){
+    var key = card.getAttribute("data-ts-day");
+    var body = card.querySelector('[data-ts-body="' + key + '"]');
+    if (!body || body.getAttribute("data-ts-built") === "1") return;
+    var date = parseISO(key);
+    body.innerHTML = tsDayBodyHtml({ date: date, key: key, crew: workingOn(date) });
+    body.setAttribute("data-ts-built", "1");
+  }
   function renderTimesheet(){
     if (!el.timesheetPage || el.timesheetPage.hidden) return;
     var todayKey = iso(TODAY);
@@ -4574,29 +4595,20 @@
     el.tsList.innerHTML = days.map(function(entry){
       var totals = dayJobTotals(entry.key);
       var open = tsOpenDays[entry.key] === true || (tsOpenDays[entry.key] === undefined && entry.key === todayKey);
-      var lubeByMech = {};
-      lubeListFor(entry.date).forEach(function(x){
-        if (!lubeByMech[x.mechanic.id]) lubeByMech[x.mechanic.id] = [];
-        lubeByMech[x.mechanic.id].push(x.slot.label);
-      });
-      var qcByMech = {};
-      qualityListFor(entry.date).forEach(function(x){ qcByMech[x.mechanic.id] = true; });
-      var mechs = entry.crew.map(function(x){ return tsMechHtml(entry, x.mechanic, lubeByMech, qcByMech); }).join("");
       var visible = entry.crew.filter(function(x){
         if (effectiveShift(x.mechanic, entry.date) === "off") return false;
         var b = jobBlock(entry.key, x.mechanic.id, false);
         if (isQcTeam(x.mechanic.id) && !b) return false;
         return !(b && b.hidden);
       }).length;
+      var body = open ? tsDayBodyHtml(entry) : "";
       return '<details class="ts-day" data-ts-day="' + entry.key + '"' + (open ? " open" : "") + ">" +
           '<summary class="ts-day-sum">' +
             "<b>" + DAY_NAMES[entry.date.getDay()] + "</b>" +
             '<span class="ts-day-date">' + entry.date.toLocaleDateString("en-US", { month:"short", day:"numeric" }) + "</span>" +
             '<span class="ts-day-meta">' + visible + ' mechanics · <span data-ts-day-jobs="' + entry.key + '">' + totals.jobs + '</span> jobs · <span data-ts-day-total="' + entry.key + '">' + fmtHours(totals.hours) + " h</span></span>" +
           "</summary>" +
-          '<div class="ts-day-body">' + mechs +
-            '<div class="ts-day-worked"><span>Day total worked</span><b data-ts-day-worked="' + entry.key + '">' + fmtHours(totals.hours) + " h</b></div>" +
-          "</div>" +
+          '<div class="ts-day-body" data-ts-body="' + entry.key + '" data-ts-built="' + (open ? "1" : "0") + '">' + body + "</div>" +
         "</details>";
     }).join("") || '<p class="hint">No working days in this month.</p>';
 
@@ -4665,6 +4677,7 @@
     Array.prototype.forEach.call(el.tsList.querySelectorAll("details[data-ts-day]"), function(card){
       card.open = open;
       tsOpenDays[card.getAttribute("data-ts-day")] = open;
+      if (open) tsFillDayBody(card);
     });
   }
 
@@ -5713,12 +5726,6 @@
 
   /* ============================== month / week nav ============================== */
   function goMonth(delta){
-    if (currentView === "inventory"){
-      invCursor = new Date(invCursor.getFullYear(), invCursor.getMonth() + delta, 1);
-      renderHeader();
-      renderInventory();
-      return;
-    }
     cursor = new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1);
     weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
       ? startOfWeek(TODAY)
@@ -5727,12 +5734,6 @@
   }
 
   function goToday(){
-    if (currentView === "inventory"){
-      invCursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
-      renderHeader();
-      renderInventory();
-      return;
-    }
     cursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
     weekCursor = startOfWeek(TODAY);
     renderAll();
@@ -5805,7 +5806,7 @@
     renderInventory();
   });
   el.invNote.addEventListener("input", function(){
-    var month = invMonthData(invMonthKey(invCursor), true);
+    var month = invMonthData(invMonthKey(cursor), true);
     month.note = cleanText(el.invNote.value, 300);
     saveState();
     scheduleSyncPush();
@@ -5819,7 +5820,7 @@
     if (!input) return;
     var row = input.closest("[data-inv-id]");
     if (!row) return;
-    var key = invMonthKey(invCursor);
+    var key = invMonthKey(cursor);
     var item = invEnsureItem(key, row.getAttribute("data-inv-id"));
     if (!item) return;
     var field = input.getAttribute("data-inv-field");
@@ -5841,7 +5842,7 @@
     if (!e.target || !e.target.closest) return;
     var del = e.target.closest("[data-inv-del]");
     if (del){
-      var key = invMonthKey(invCursor);
+      var key = invMonthKey(cursor);
       var id = del.getAttribute("data-inv-del");
       var month = invMonthData(key, false);
       if (!month) return;
@@ -5859,7 +5860,7 @@
       var groupEl = el.invTable.querySelector('[name="group"]');
       var name = cleanText(nameEl ? nameEl.value : "", 120);
       if (!name){ toast("Type an item description"); if (nameEl) nameEl.focus(); return; }
-      var newMonth = invMonthData(invMonthKey(invCursor), true);
+      var newMonth = invMonthData(invMonthKey(cursor), true);
       newMonth.items.push({
         id: uid(),
         group: groupEl ? groupEl.value : "Workshop / Other",
@@ -5954,6 +5955,7 @@
     var target = e.target;
     if (target && target.getAttribute && target.getAttribute("data-ts-day")){
       tsOpenDays[target.getAttribute("data-ts-day")] = !!target.open;
+      if (target.open) tsFillDayBody(target);
     }
   }, true);
 
