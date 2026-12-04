@@ -4004,7 +4004,7 @@
     });
   }
   function loadDirectory(){
-    if (!el.homeDirectoryCard || !el.homeDirectory || !supa || !isAdminAccount()){ if (el.homeDirectoryCard) el.homeDirectoryCard.hidden = true; return; }
+    if (!el.homeDirectoryCard || !el.homeDirectory || !supa || isReadOnly()){ if (el.homeDirectoryCard) el.homeDirectoryCard.hidden = true; return; }
     supa.from("staff_profiles").select("full_name,employee_no,job_title,department,phone,email").order("full_name").then(function(res){
       if (res.error){ el.homeDirectoryCard.hidden = true; return; }
       var rows = res.data || [];
@@ -4115,8 +4115,6 @@
     }).catch(function(err){
       if (el.profileView) el.profileView.innerHTML = '<p class="hint">Could not load your profile — ' + esc(err && err.message ? err.message : err) + '. If this is the first time, run supabase-profiles.sql in Supabase.</p>';
     });
-    if (isAdminAccount()) loadDirectory();
-    else if (el.homeDirectoryCard) el.homeDirectoryCard.hidden = true;
   }
 
   function initSupabase(){
@@ -6665,7 +6663,7 @@
       el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (isReadOnly() ? "Mechanic (read-only)" : "Supervisor");
     }
     if (settings){
-      if (isAdminAccount()) loadDirectory();
+      if (!isReadOnly()) loadDirectory();
       else if (el.homeDirectoryCard) el.homeDirectoryCard.hidden = true;
     }
     window.scrollTo(0, 0);
