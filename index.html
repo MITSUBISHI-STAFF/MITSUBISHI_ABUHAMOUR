@@ -1209,6 +1209,8 @@
     .ts-day-date{color:#a1a1aa}
     .ts-day-meta{color:#a1a1aa}
     .ts-day-body{border-top-color:#2a2a2e}
+    .ts-day-worked{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;padding:7px 2px 0;border-top:1px dashed #2a2a2e;font-size:11.5px;color:#a1a1aa;font-weight:700}
+    .ts-day-worked b{font-size:13px;color:#6ee7b7}
     .ts-mech{border-top-color:#26262a}
     .ts-who b{color:#f4f4f5}
     .ts-shift{background:#1c1c1f;border-color:#333338;color:#a1a1aa}
@@ -1566,7 +1568,7 @@
   <div class="ts-top">
     <div>
       <h2>Mechanic timesheet</h2>
-      <p class="hint">Date, mechanic and shift are filled automatically from the schedule. Add as many job lines as each mechanic needs — SAP number, time in and out, break, flat rate, type of work and description. Every entry saves in this browser and syncs with the shared file.</p>
+      <p class="hint">Date, mechanic and shift are filled automatically from the schedule. Add as many job lines as each mechanic needs — SAP number, time in and out, break, flat rate, type of work and description. Quality testers are excluded by default; tick <b>Include</b> on their row when needed. The daily total shows the actual hours worked after each day.</p>
     </div>
     <div class="ts-stats" id="tsStats"></div>
   </div>
@@ -4128,7 +4130,7 @@
     html += '</tbody><tfoot>';
     if (data.mechRows.length) html += prodFooterRow("Mechanics total", data.mechRows.length, data.mechTotals, data.days.length, "");
     if (data.qcRows.length) html += prodFooterRow("Quality testers total", data.qcRows.length, data.qcTotals, data.days.length, "");
-    html += prodFooterRow("Workshop total", data.rows.length, data.totals, data.days.length, "prod-grand");
+    html += prodFooterRow(prodWeek === 0 ? "MTD total (workshop)" : "Period total (workshop)", data.rows.length, data.totals, data.days.length, "prod-grand");
     html += '</tfoot></table>';
     el.prodTable.innerHTML = html;
   }
@@ -4469,10 +4471,11 @@
     var date = entry.date, key = entry.key;
     var shift = effectiveShift(mech, date);
     if (shift === "off") return "";
-    var block = jobBlock(key, mech.id, false) || { leader: "", rows: [], hidden: false };
+    var isQc = !!qcByMech[mech.id];
+    var block = jobBlock(key, mech.id, false);
+    if (!block) block = { leader: "", rows: [], hidden: isQc };
     var total = 0;
     block.rows.forEach(function(row){ total += jobHours(row); });
-    var isQc = !!qcByMech[mech.id];
     var hidden = !!block.hidden;
     var leader = leaderForBlock(block, shift);
     var lube = lubeByMech[mech.id] || [];
@@ -4521,6 +4524,7 @@
       var visible = entry.crew.filter(function(x){
         if (effectiveShift(x.mechanic, entry.date) === "off") return false;
         var b = jobBlock(entry.key, x.mechanic.id, false);
+        if (isQcTeam(x.mechanic.id) && !b) return false;
         return !(b && b.hidden);
       }).length;
       return '<details class="ts-day" data-ts-day="' + entry.key + '"' + (open ? " open" : "") + ">" +
@@ -4529,7 +4533,9 @@
             '<span class="ts-day-date">' + entry.date.toLocaleDateString("en-US", { month:"short", day:"numeric" }) + "</span>" +
             '<span class="ts-day-meta">' + visible + ' mechanics · <span data-ts-day-jobs="' + entry.key + '">' + totals.jobs + '</span> jobs · <span data-ts-day-total="' + entry.key + '">' + fmtHours(totals.hours) + " h</span></span>" +
           "</summary>" +
-          '<div class="ts-day-body">' + mechs + "</div>" +
+          '<div class="ts-day-body">' + mechs +
+            '<div class="ts-day-worked"><span>Day total worked</span><b data-ts-day-worked="' + entry.key + '">' + fmtHours(totals.hours) + " h</b></div>" +
+          "</div>" +
         "</details>";
     }).join("") || '<p class="hint">No working days in this month.</p>';
 
@@ -4552,6 +4558,8 @@
       var totalEl = card.querySelector('[data-ts-day-total="' + key + '"]');
       if (jobsEl) jobsEl.textContent = totals.jobs;
       if (totalEl) totalEl.textContent = fmtHours(totals.hours) + " h";
+      var workedEl = card.querySelector('[data-ts-day-worked="' + key + '"]');
+      if (workedEl) workedEl.textContent = fmtHours(totals.hours) + " h";
       Array.prototype.forEach.call(card.querySelectorAll("[data-ts-mech]"), function(blockEl){
         var mechId = blockEl.getAttribute("data-mech");
         var block = jobBlock(key, mechId, false);
@@ -4585,7 +4593,7 @@
     if (!block) return;
     var jobId = rowEl.getAttribute("data-job-id");
     block.rows = block.rows.filter(function(row){ return row.id !== jobId; });
-    if (!block.rows.length && !block.leader){
+    if (!block.rows.length && !block.leader && (block.hidden || !isQcTeam(mechId))){
       delete state.jobs[dateKey][mechId];
       if (!Object.keys(state.jobs[dateKey]).length) delete state.jobs[dateKey];
     }
@@ -4616,6 +4624,7 @@
       var day = state.jobs[key] || {};
       var visibleCrew = crew.filter(function(x){
         var b = day[x.mechanic.id];
+        if (isQcTeam(x.mechanic.id) && !b) return false;
         return !(b && b.hidden) && effectiveShift(x.mechanic, date) !== "off";
       });
       if (!visibleCrew.length) continue;
@@ -5860,7 +5869,7 @@
     var block = jobBlock(dateKey, mechId, true);
     if (!block) return;
     block.hidden = !box.checked;
-    if (!block.hidden && !block.rows.length && !block.leader){
+    if (block.hidden && !block.rows.length && !block.leader){
       delete state.jobs[dateKey][mechId];
       if (!Object.keys(state.jobs[dateKey]).length) delete state.jobs[dateKey];
     }
