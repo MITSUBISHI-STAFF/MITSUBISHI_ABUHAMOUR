@@ -87,6 +87,7 @@
     transition:background .15s, border-color .15s, transform .1s;
     white-space:nowrap;
   }
+  a.btn{text-decoration:none}
   .btn:hover{border-color:#c7d2e2;background:#f8fafc}
   .btn:active{transform:translateY(1px)}
   .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -1588,9 +1589,9 @@
     </section>
     <section class="panel card">
       <h2>Quick links</h2>
-      <button type="button" class="btn" id="homeSf">Open SuccessFactors</button>
+      <a class="btn" id="homeSf" target="_blank" rel="noopener">Open SuccessFactors</a>
       <p class="hint" id="homeSfHint"></p>
-      <button type="button" class="btn" id="homeFiori">Open SAP Fiori</button>
+      <a class="btn" id="homeFiori" target="_blank" rel="noopener">Open SAP Fiori</a>
       <p class="hint" id="homeFioriHint"></p>
       <div class="home-links">
         <button type="button" class="btn" data-home-go="schedule">Schedule</button>
@@ -3987,13 +3988,15 @@
       }).join("") + "</div>";
     });
   }
+  var DEFAULT_SF_URL = "https://hcm55.sapsf.eu/login?company=nasserbink#/login";
+  var DEFAULT_FIORI_URL = "https://sap.nbks.com/sap/bc/ui2/flp?saml2=disabled&sap-client=801&sap-language=EN#Shell-home";
   function updateSfLink(){
-    var url = (state.successfactorsUrl || "").trim();
-    if (el.homeSf) el.homeSf.disabled = !url;
-    if (el.homeSfHint) el.homeSfHint.textContent = url ? "" : "Ask a supervisor to add the SuccessFactors link in Settings.";
-    var fiori = (state.sapFioriUrl || "").trim();
-    if (el.homeFiori) el.homeFiori.disabled = !fiori;
-    if (el.homeFioriHint) el.homeFioriHint.textContent = fiori ? "" : "Ask a supervisor to add the SAP Fiori link in Settings.";
+    var sf = (state.successfactorsUrl || "").trim() || DEFAULT_SF_URL;
+    var fiori = (state.sapFioriUrl || "").trim() || DEFAULT_FIORI_URL;
+    if (el.homeSf) el.homeSf.href = sf;
+    if (el.homeFiori) el.homeFiori.href = fiori;
+    if (el.homeSfHint) el.homeSfHint.textContent = "";
+    if (el.homeFioriHint) el.homeFioriHint.textContent = "";
   }
   function loadHome(){
     if (!el.homePage) return;
@@ -7206,19 +7209,9 @@
   if (el.profileCancel) el.profileCancel.addEventListener("click", cancelProfile);
   if (el.profileForm) el.profileForm.addEventListener("submit", saveProfile);
   if (el.profileSave) el.profileSave.addEventListener("click", saveProfile);
-  if (el.homeSf) el.homeSf.addEventListener("click", function(){
-    var url = (state.successfactorsUrl || "").trim();
-    if (url) window.open(url, "_blank", "noopener");
-    else toast("Add the SuccessFactors link in Settings.");
-  });
   if (el.homePage) el.homePage.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-go]") : null;
     if (btn) setView(btn.getAttribute("data-home-go"));
-  });
-  if (el.homeFiori) el.homeFiori.addEventListener("click", function(){
-    var url = (state.sapFioriUrl || "").trim();
-    if (url) window.open(url, "_blank", "noopener");
-    else toast("Add the SAP Fiori link in Settings.");
   });
   if (el.sfInput) el.sfInput.addEventListener("change", function(){
     state.successfactorsUrl = cleanText(el.sfInput.value, 300);
