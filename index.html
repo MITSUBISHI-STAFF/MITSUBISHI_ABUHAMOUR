@@ -1269,6 +1269,25 @@
     .leave-type-select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='4'><path d='M0 0l3.5 4L7 0z' fill='%23a1a1aa'/></svg>")}
   }
 </style>
+<style>
+  /* ---------- leave plan page ---------- */
+  .leave-page{max-width:1640px;margin:0 auto;padding:18px 22px 48px}
+  .lp-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+  .lp-top h2{font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .lp-top .hint{max-width:820px;margin-top:4px}
+  .lp-stats{display:flex;gap:8px;flex-wrap:wrap}
+  .lp-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 12px;min-width:92px;box-shadow:var(--shadow)}
+  .lp-stat b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#fff}
+  .lp-stat span{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:750}
+  .lp-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+  .lp-form-card{position:sticky;top:84px}
+  .lp-tables{min-width:0}
+  .leave-page .leave-panel,.leave-page .cover-panel{width:100%;max-width:none;margin:0 0 16px}
+  .lt-name-wrap{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+  .lt-role{font-size:9.5px;color:var(--muted);font-weight:600}
+  @media (max-width:1000px){ .lp-grid{grid-template-columns:1fr} .lp-form-card{position:static} }
+  @media print{ .leave-page{display:none!important} }
+</style>
 </head>
 <body>
 
@@ -1297,6 +1316,7 @@
 <nav class="view-tabs" aria-label="Pages">
   <button type="button" class="view-tab is-active" id="tabSchedule" aria-pressed="true">Schedule</button>
   <button type="button" class="view-tab" id="tabTimesheet" aria-pressed="false">Timesheet</button>
+  <button type="button" class="view-tab" id="tabLeave" aria-pressed="false">Leave Plan</button>
   <button type="button" class="view-tab" id="tabInventory" aria-pressed="false">Inventory</button>
 </nav>
 
@@ -1374,38 +1394,8 @@
 
       <section class="panel card">
         <h2>Going on leave <span class="count-badge" id="leaveCount">0</span></h2>
-        <p class="hint">Mechanics with leave today or coming up. Past leave is kept below, dimmed.</p>
+        <p class="hint">Staff with leave today or coming up. The full plan for mechanics and office staff is on the Leave Plan page.</p>
         <div class="leave-list" id="leaveList"></div>
-      </section>
-
-      <section class="panel card">
-        <h2>Add leave</h2>
-        <p class="hint">Annual leave, sick leave or PP days. A mechanic on leave is removed from shifts, lube duty and quality testing for those dates.</p>
-        <form id="leaveForm">
-          <div class="field">
-            <label for="leaveMech">Mechanic</label>
-            <select id="leaveMech"></select>
-          </div>
-          <div class="field">
-            <label for="leaveType">Type</label>
-            <select id="leaveType">
-              <option value="annual" selected>Annual leave</option>
-              <option value="sick">Sick leave</option>
-              <option value="pp">PP days</option>
-            </select>
-          </div>
-          <div class="leave-grid">
-            <div class="field">
-              <label for="leaveStart">From</label>
-              <input type="date" id="leaveStart" required/>
-            </div>
-            <div class="field">
-              <label for="leaveEnd">To</label>
-              <input type="date" id="leaveEnd"/>
-            </div>
-          </div>
-          <button class="btn primary" type="submit">Add leave</button>
-        </form>
       </section>
 
       <section class="panel card" id="tempShiftCard">
@@ -1510,41 +1500,6 @@
     </aside>
   </div>
 
-  <section class="panel leave-panel" id="leavePanel" aria-labelledby="leavePanelTitle">
-    <div class="leave-panel-head">
-      <div>
-        <h2 id="leavePanelTitle">Mechanic leave <span class="count-badge" id="leavePanelCount">0</span></h2>
-        <p class="hint">Every recorded leave with exact dates. Change a leave's type right in the table — no need to delete and re-add it. If two different mechanics have overlapping dates — or leave in the same month — a notification appears above the table.</p>
-      </div>
-    </div>
-    <div class="leave-alert" id="leaveAlert" role="alert" aria-live="polite" hidden></div>
-    <div class="leave-table-wrap">
-      <table class="leave-table" id="leaveTable">
-        <thead>
-          <tr>
-            <th>Mechanic</th>
-            <th>Type</th>
-            <th>From</th>
-            <th>To</th>
-            <th>Days</th>
-            <th>Status</th>
-            <th><span class="sr-only">Remove</span></th>
-          </tr>
-        </thead>
-        <tbody id="leaveRows"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="panel card cover-panel" id="coverPanel" aria-labelledby="coverPanelTitle" hidden>
-    <div class="leave-panel-head">
-      <div>
-        <h2 id="coverPanelTitle">Schedule adjustments needed <span class="count-badge" id="coverCount">0</span></h2>
-        <p class="hint">Automatic suggestions for the days a mechanic is on leave — for example, moving a mechanic into the Mid shift. Applying one changes those dates only; every default shift stays as it is.</p>
-      </div>
-    </div>
-    <div class="cover-list" id="coverList"></div>
-  </section>
 </main>
 
 <div class="ts-page" id="timesheetPage" hidden>
@@ -1585,6 +1540,85 @@
     <option value="QC"></option>
     <option value="QUALITY TESTING"></option>
   </datalist>
+</div>
+
+<div class="leave-page" id="leavePlanPage" hidden>
+  <div class="lp-top">
+    <div>
+      <h2>Staff leave plan</h2>
+      <p class="hint">Leave for every mechanic and office staff member. Mechanics on leave are automatically removed from shifts, lube duty and quality testing for those dates; office staff are recorded here for the branch record.</p>
+    </div>
+    <div class="lp-stats" id="lpStats"></div>
+  </div>
+  <div class="lp-grid">
+    <section class="panel card lp-form-card">
+      <h2>Add leave</h2>
+      <p class="hint">Pick a mechanic or an office staff member, then choose the dates and type.</p>
+      <form id="leaveForm">
+        <div class="field">
+          <label for="leaveMech">Staff member</label>
+          <select id="leaveMech"></select>
+        </div>
+        <div class="field">
+          <label for="leaveType">Type</label>
+          <select id="leaveType">
+            <option value="annual" selected>Annual leave</option>
+            <option value="sick">Sick leave</option>
+            <option value="pp">PP days</option>
+          </select>
+        </div>
+        <div class="leave-grid">
+          <div class="field">
+            <label for="leaveStart">From</label>
+            <input type="date" id="leaveStart" required/>
+          </div>
+          <div class="field">
+            <label for="leaveEnd">To</label>
+            <input type="date" id="leaveEnd"/>
+          </div>
+        </div>
+        <button class="btn primary" type="submit">Add leave</button>
+      </form>
+    </section>
+
+    <div class="lp-tables">
+      <section class="panel leave-panel" id="leavePanel" aria-labelledby="leavePanelTitle">
+        <div class="leave-panel-head">
+          <div>
+            <h2 id="leavePanelTitle">Staff leave <span class="count-badge" id="leavePanelCount">0</span></h2>
+            <p class="hint">Every recorded leave with exact dates. Change a leave's type right in the table. If two different people have overlapping dates — or leave in the same month — a notification appears above the table.</p>
+          </div>
+        </div>
+        <div class="leave-alert" id="leaveAlert" role="alert" aria-live="polite" hidden></div>
+        <div class="leave-table-wrap">
+          <table class="leave-table" id="leaveTable">
+            <thead>
+              <tr>
+                <th>Staff</th>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Days</th>
+                <th>Status</th>
+                <th><span class="sr-only">Remove</span></th>
+              </tr>
+            </thead>
+            <tbody id="leaveRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel card cover-panel" id="coverPanel" aria-labelledby="coverPanelTitle" hidden>
+        <div class="leave-panel-head">
+          <div>
+            <h2 id="coverPanelTitle">Schedule adjustments needed <span class="count-badge" id="coverCount">0</span></h2>
+            <p class="hint">Automatic suggestions for the days a mechanic is on leave — for example, moving a mechanic into the Mid shift. Applying one changes those dates only; every default shift stays as it is.</p>
+          </div>
+        </div>
+        <div class="cover-list" id="coverList"></div>
+      </section>
+    </div>
+  </div>
 </div>
 
 <div class="inv-page" id="inventoryPage" hidden>
@@ -1905,6 +1939,19 @@
     return { months: months };
   }
 
+  /* Office staff who appear in the leave plan but do not work mechanic shifts. */
+  var OFFICE_STAFF_SEED = [
+    { id: "office-shifad", name: "SHIFAD", role: "Branch Head" },
+    { id: "office-ziad", name: "ZIAD", role: "Service Advisor" },
+    { id: "office-krismae", name: "KRISMAE", role: "Cashier / Admin" },
+    { id: "office-shajahan", name: "SHAJAHAN", role: "Cashier / Admin" }
+  ];
+  function seedOfficeStaff(){
+    return OFFICE_STAFF_SEED.map(function(s){
+      return { id: s.id, name: s.name, role: s.role, active: true };
+    });
+  }
+
   function defaultState(){
     var seed = [
       ["Mechanic 1","early"],
@@ -1921,6 +1968,7 @@
       version: 5,
       branch: "Service Center Branch",
       mechanics: mechs,
+      officeStaff: seedOfficeStaff(),
       closedDays: [5],              /* Friday */
       resetWeekly: false,
       /* Optional reshuffle seed for the automatic lube rotation. */
@@ -1951,6 +1999,22 @@
           color: m && /^#[0-9a-fA-F]{3,8}$/.test(m.color || "") ? m.color : PALETTE[i % PALETTE.length]
         };
       });
+    }
+
+    /* Office staff (leave plan only). */
+    s.officeStaff = [];
+    if (Array.isArray(data.officeStaff)){
+      data.officeStaff.forEach(function(o, i){
+        if (!o || typeof o !== "object") return;
+        s.officeStaff.push({
+          id: o.id ? String(o.id) : ("office-" + (i + 1)),
+          name: cleanText(o.name, 60) || ("Office " + (i + 1)),
+          role: cleanText(o.role, 60) || "Office",
+          active: !(o.active === false)
+        });
+      });
+    } else {
+      s.officeStaff = seedOfficeStaff();
     }
 
     var validIds = {};
@@ -2189,6 +2253,26 @@
 
   function mechById(id){
     return state.mechanics.filter(function(m){ return m.id === id; })[0] || null;
+  }
+  function officeStaffById(id){
+    return (state.officeStaff || []).filter(function(o){ return o.id === id; })[0] || null;
+  }
+  function staffById(id){
+    var m = mechById(id);
+    if (m) return { id: m.id, name: m.name, role: "Mechanic", kind: "mechanic", mechanic: m, color: m.color };
+    var o = officeStaffById(id);
+    if (o) return { id: o.id, name: o.name, role: o.role || "Office", kind: "office", office: o, color: "#e60012" };
+    return null;
+  }
+  function allStaff(){
+    var out = state.mechanics.map(function(m){
+      return { id: m.id, name: m.name, role: "Mechanic", kind: "mechanic", color: m.color };
+    });
+    (state.officeStaff || []).forEach(function(o){
+      if (o.active === false) return;
+      out.push({ id: o.id, name: o.name, role: o.role || "Office", kind: "office", color: "#e60012" });
+    });
+    return out;
   }
   function leaveTypeLabel(type){ return LEAVE_TYPES[type] || LEAVE_TYPES.annual; }
   function leaveShort(type){ return LEAVE_SHORT[type] || LEAVE_SHORT.annual; }
@@ -2650,6 +2734,9 @@
     invCsv: document.getElementById("invCsv"),
     invCompare: document.getElementById("invCompare"),
     invTable: document.getElementById("invTable"),
+    tabLeave: document.getElementById("tabLeave"),
+    leavePage: document.getElementById("leavePlanPage"),
+    lpStats: document.getElementById("lpStats"),
     authGate: document.getElementById("authGate"),
     authForm: document.getElementById("authForm"),
     authUser: document.getElementById("authUser"),
@@ -4629,7 +4716,7 @@
   /* Two different mechanics conflict when their dates intersect,
      or when their leave falls in the same calendar month. */
   function leaveConflicts(){
-    var items = state.leaves.filter(function(l){ return !!mechById(l.mechId); });
+    var items = state.leaves.filter(function(l){ return !!staffById(l.mechId); });
     var list = [];
     for (var i = 0; i < items.length; i++){
       for (var j = i + 1; j < items.length; j++){
@@ -4651,14 +4738,24 @@
   function renderLeaveSection(){
     if (!el.leaveRows) return;
     var todayKey = iso(TODAY);
-    var items = state.leaves.filter(function(l){ return !!mechById(l.mechId); }).sort(function(a, b){
+    var items = state.leaves.filter(function(l){ return !!staffById(l.mechId); }).sort(function(a, b){
       if (a.start !== b.start) return a.start < b.start ? -1 : 1;
-      var an = mechById(a.mechId).name, bn = mechById(b.mechId).name;
+      var an = staffById(a.mechId).name, bn = staffById(b.mechId).name;
       return an < bn ? -1 : 1;
     });
-    el.leavePanelCount.textContent = items.length;
+    if (el.leavePanelCount) el.leavePanelCount.textContent = items.length;
 
     var conflicts = leaveConflicts();
+    if (el.lpStats){
+      var nowCount = items.filter(function(l){ return l.start <= todayKey && l.end >= todayKey; }).length;
+      var upcomingCount = items.filter(function(l){ return l.start > todayKey; }).length;
+      el.lpStats.innerHTML =
+        '<div class="lp-stat"><b>' + allStaff().length + '</b><span>Staff</span></div>' +
+        '<div class="lp-stat"><b>' + nowCount + '</b><span>On leave now</span></div>' +
+        '<div class="lp-stat"><b>' + upcomingCount + '</b><span>Upcoming</span></div>' +
+        '<div class="lp-stat"><b>' + conflicts.length + '</b><span>Conflicts</span></div>';
+    }
+
     var conflictIds = {};
     conflicts.forEach(function(c){ conflictIds[c.a.id] = true; conflictIds[c.b.id] = true; });
 
@@ -4668,7 +4765,7 @@
         '<div class="leave-alert-head">⚠️ Leave overlap — ' + conflicts.length + ' conflict' +
           (conflicts.length === 1 ? "" : "s") + ' found</div>' +
         "<ul>" + conflicts.map(function(c){
-          var a = mechById(c.a.mechId), b = mechById(c.b.mechId);
+          var a = staffById(c.a.mechId), b = staffById(c.b.mechId);
           var detail = c.kind === "dates"
             ? '<span class="conflict-kind">Overlapping dates</span>'
             : '<span class="conflict-kind">Same month</span> ' +
@@ -4687,16 +4784,17 @@
     }
 
     el.leaveRows.innerHTML = items.map(function(l){
-      var mech = mechById(l.mechId);
+      var staff = staffById(l.mechId);
       var isPast = l.end < todayKey;
       var isNow = l.start <= todayKey && l.end >= todayKey;
       var status = isNow ? ["now", "Now"] : (isPast ? ["past", "Past"] : ["upcoming", "Upcoming"]);
       var marked = conflictIds[l.id];
       return '<tr class="' + (isPast ? "past " : "") + (marked ? "has-conflict" : "") + '">' +
-          '<td><span class="lt-who"><span class="dot" style="background:' + mech.color + '"></span>' + esc(mech.name) +
-            (marked ? '<span class="lt-warn" title="This leave overlaps another mechanic">⚠ overlap</span>' : "") +
+          '<td><span class="lt-who"><span class="dot" style="background:' + staff.color + '"></span>' +
+            '<span class="lt-name-wrap"><b>' + esc(staff.name) + '</b><span class="lt-role">' + esc(staff.role) + '</span></span>' +
+            (marked ? '<span class="lt-warn" title="This leave overlaps another person">⚠ overlap</span>' : "") +
           "</span></td>" +
-          '<td><select class="leave-type-select leave-type ' + l.type + '" data-leave-type="' + l.id + '" title="Change leave type" aria-label="Leave type for ' + esc(mech.name) + '">' +
+          '<td><select class="leave-type-select leave-type ' + l.type + '" data-leave-type="' + l.id + '" title="Change leave type" aria-label="Leave type for ' + esc(staff.name) + '">' +
             Object.keys(LEAVE_TYPES).map(function(t){
               return '<option value="' + t + '"' + (t === l.type ? " selected" : "") + '>' + esc(LEAVE_TYPES[t]) + "</option>";
             }).join("") +
@@ -4705,10 +4803,11 @@
           '<td class="lt-dates">' + esc(fmtFullDate(l.end)) + "</td>" +
           '<td class="lt-days">' + leaveDays(l) + "</td>" +
           '<td class="lt-status"><span class="leave-status ' + status[0] + '">' + status[1] + "</span></td>" +
-          '<td><button type="button" class="leave-del" data-leave-del="' + l.id + '" title="Remove leave" aria-label="Remove leave for ' + esc(mech.name) + '">✕</button></td>' +
+          '<td><button type="button" class="leave-del" data-leave-del="' + l.id + '" title="Remove leave" aria-label="Remove leave for ' + esc(staff.name) + '">✕</button></td>' +
         "</tr>";
     }).join("");
   }
+
 
   /* ============================== coverage suggestions ============================== */
   /* When a mechanic goes on leave their timeslot can be left empty. These helpers
@@ -5011,13 +5110,20 @@
 
   function renderLeaves(){
     var current = el.leaveMech.value;
-    el.leaveMech.innerHTML = state.mechanics.map(function(m){
+    var mechanics = state.mechanics.map(function(m){
       return '<option value="' + m.id + '">' + esc(m.name) + (m.active ? "" : " (inactive)") + "</option>";
     }).join("");
-    if (current && mechById(current)) el.leaveMech.value = current;
+    var office = (state.officeStaff || []).filter(function(o){ return o.active !== false; }).map(function(o){
+      return '<option value="' + o.id + '">' + esc(o.name) + " — " + esc(o.role || "Office") + "</option>";
+    }).join("");
+    var options = "";
+    if (mechanics) options += '<optgroup label="Mechanics">' + mechanics + "</optgroup>";
+    if (office) options += '<optgroup label="Office staff">' + office + "</optgroup>";
+    el.leaveMech.innerHTML = options || '<option value="">No staff</option>';
+    if (current && staffById(current)) el.leaveMech.value = current;
 
     var todayKey = iso(TODAY);
-    var items = state.leaves.filter(function(l){ return mechById(l.mechId); }).sort(function(a, b){
+    var items = state.leaves.filter(function(l){ return !!staffById(l.mechId); }).sort(function(a, b){
       if (a.start !== b.start) return a.start < b.start ? -1 : 1;
       return a.mechId < b.mechId ? -1 : 1;
     });
@@ -5027,12 +5133,12 @@
     el.leaveCount.textContent = upcoming.length;
 
     function rowHtml(l, isPast){
-      var mech = mechById(l.mechId);
+      var staff = staffById(l.mechId);
       var range = l.start === l.end ? fmtLeaveDate(l.start) : fmtLeaveDate(l.start) + " – " + fmtLeaveDate(l.end);
       var isNow = l.start <= todayKey && l.end >= todayKey;
       return '<div class="leave-row' + (isPast ? " past" : "") + '">' +
-          '<span class="dot" style="background:' + mech.color + '"></span>' +
-          '<span class="leave-who"><b>' + esc(mech.name) + '</b> <span class="leave-dates">' + esc(range) + '</span></span>' +
+          '<span class="dot" style="background:' + staff.color + '"></span>' +
+          '<span class="leave-who"><b>' + esc(staff.name) + '</b> <span class="leave-dates">' + esc(range) + '</span></span>' +
           (isNow ? '<span class="leave-now">Now</span>' : "") +
           '<span class="leave-type ' + l.type + '">' + leaveShort(l.type) + "</span>" +
           '<button type="button" class="leave-del" data-leave-del="' + l.id + '" title="Remove leave" aria-label="Remove leave">✕</button>' +
@@ -5240,23 +5346,29 @@
     currentView = view;
     var schedule = view === "schedule";
     var timesheet = view === "timesheet";
+    var leave = view === "leave";
     var inventory = view === "inventory";
     el.schedulePage.hidden = !schedule;
     el.timesheetPage.hidden = !timesheet;
+    el.leavePage.hidden = !leave;
     el.inventoryPage.hidden = !inventory;
     el.tabSchedule.classList.toggle("is-active", schedule);
     el.tabTimesheet.classList.toggle("is-active", timesheet);
+    el.tabLeave.classList.toggle("is-active", leave);
     el.tabInventory.classList.toggle("is-active", inventory);
     el.tabSchedule.setAttribute("aria-pressed", schedule ? "true" : "false");
     el.tabTimesheet.setAttribute("aria-pressed", timesheet ? "true" : "false");
+    el.tabLeave.setAttribute("aria-pressed", leave ? "true" : "false");
     el.tabInventory.setAttribute("aria-pressed", inventory ? "true" : "false");
     renderHeader();
     if (timesheet) renderTimesheet();
+    if (leave) renderLeaveSection();
     if (inventory) renderInventory();
     window.scrollTo(0, 0);
   }
   el.tabSchedule.addEventListener("click", function(){ setView("schedule"); });
   el.tabTimesheet.addEventListener("click", function(){ setView("timesheet"); });
+  el.tabLeave.addEventListener("click", function(){ setView("leave"); });
   el.tabInventory.addEventListener("click", function(){ setView("inventory"); });
 
   /* ---------------------------- inventory editing ---------------------------- */
@@ -5531,6 +5643,7 @@
       el.leaveMech.value = leaveId;
       if (!el.leaveStart.value || el.leaveStart.value < todayKey) el.leaveStart.value = todayKey;
       if (!el.leaveEnd.value || el.leaveEnd.value < el.leaveStart.value) el.leaveEnd.value = el.leaveStart.value;
+      setView("leave");
       var leaveCard = el.leaveForm.closest ? el.leaveForm.closest(".card") : null;
       if (leaveCard && leaveCard.scrollIntoView) leaveCard.scrollIntoView({ behavior:"smooth", block:"center" });
       try { el.leaveStart.focus({ preventScroll:true }); } catch (err) { el.leaveStart.focus(); }
@@ -5617,21 +5730,21 @@
     var mechId = el.leaveMech.value;
     var start = el.leaveStart.value;
     var end = el.leaveEnd.value || start;
-    if (!mechId || !start){ toast("Pick a mechanic and a start date"); return; }
+    if (!mechId || !start){ toast("Pick a staff member and a start date"); return; }
     if (end < start){ var swap = start; start = end; end = swap; }
     var entry = { id: uid(), mechId: mechId, type: normalizeLeaveType(el.leaveType.value), start: start, end: end };
     state.leaves.push(entry);
     el.leaveEnd.value = end;
     commit();
-    var mech = mechById(mechId);
+    var staff = staffById(mechId);
     var conflicted = leaveConflicts().some(function(c){ return c.a.id === entry.id || c.b.id === entry.id; });
     /* Advice is computed fresh so a second absence on the same day still warns,
        even when an earlier leave already owns the displayed suggestion card. */
     var advice = coverPlanForLeave(entry);
     var adviceText = advice ? coverAdviceText(advice) : "";
     var base = conflicted
-      ? "Leave added for " + (mech ? mech.name : "mechanic") + " — overlaps another mechanic"
-      : leaveTypeLabel(entry.type) + " added for " + (mech ? mech.name : "mechanic");
+      ? "Leave added for " + (staff ? staff.name : "staff member") + " — overlaps another staff member"
+      : leaveTypeLabel(entry.type) + " added for " + (staff ? staff.name : "staff member");
     toast(adviceText
       ? base + " — " + adviceText + ". Suggested cover is ready below."
       : base);
