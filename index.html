@@ -903,7 +903,7 @@
     @page{size:A4 landscape;margin:9mm}
     html,body{background:#fff}
     body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .appbar,.stats,.layout,.leave-panel,.cover-panel,.overlay,.toast,.view-tabs,.ts-page,.inv-page,.settings-page{display:none!important}
+    .appbar,.stats,.layout,.leave-panel,.cover-panel,.overlay,.toast,.view-tabs,.ts-page,.inv-page,.settings-page,.docs-page{display:none!important}
     .print-only{display:block}
     .print-break{break-before:page;page-break-before:always;height:0}
 
@@ -1410,6 +1410,26 @@
     .modal-head{border-radius:0}
     .modal-foot{border-radius:0}
   }
+  /* ---------- important docs ---------- */
+  .docs-page{max-width:1100px;margin:0 auto;padding:18px 22px 48px}
+  .docs-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .docs-top h2{font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .docs-top .hint{max-width:760px;margin-top:4px}
+  .docs-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .docs-status{font-size:11.5px;color:var(--muted);margin-bottom:10px;min-height:16px}
+  .docs-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+  .doc-card{display:flex;gap:11px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--shadow);min-width:0}
+  .doc-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:#1c1c1f;flex:none}
+  .doc-badge{font-size:8.5px;font-weight:900;letter-spacing:.04em;color:#fff;background:#52525b;border-radius:5px;padding:3px 6px}
+  .doc-badge.pdf{background:#dc2626}.doc-badge.xls{background:#16a34a}.doc-badge.doc{background:#2563eb}
+  .doc-body{min-width:0;flex:1}
+  .doc-name{font-weight:750;font-size:12.5px;color:#f4f4f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .doc-meta{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .doc-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .doc-actions .btn{padding:5px 9px;font-size:11px}
+  .doc-empty{padding:30px;text-align:center;color:var(--muted);font-size:12.5px;border:1px dashed var(--line);border-radius:14px}
+  @media (max-width:780px){.docs-page{padding:14px}.docs-list{grid-template-columns:1fr}}
+
   @media (max-width: 780px){
     /* Timesheet: each job becomes a labeled card */
     .ts-page{padding:14px}
@@ -1500,6 +1520,7 @@
   <button type="button" class="view-tab" id="tabProductivity" aria-pressed="false">Productivity</button>
   <button type="button" class="view-tab" id="tabInventory" aria-pressed="false">Inventory</button>
   <button type="button" class="view-tab" id="tabSettings" aria-pressed="false">Settings</button>
+  <button type="button" class="view-tab" id="tabDocs" aria-pressed="false">Important Docs</button>
 </nav>
 
 <main id="schedulePage">
@@ -1879,6 +1900,22 @@
       </form>
     </section>
   </div>
+</div>
+
+<div class="docs-page" id="docsPage" hidden>
+  <div class="docs-top">
+    <div>
+      <h2>Important docs</h2>
+      <p class="hint">Shared documents for supervisors — PDF, Excel and Word files used across the branch.</p>
+    </div>
+    <div class="docs-actions">
+      <input id="docsInput" type="file" accept=".pdf,.xls,.xlsx,.csv,.doc,.docx,.txt" multiple hidden/>
+      <button type="button" class="btn primary" id="docsUpload">Upload files</button>
+      <button type="button" class="btn" id="docsRefresh">Refresh</button>
+    </div>
+  </div>
+  <div class="docs-status" id="docsStatus"></div>
+  <div class="docs-list" id="docsList"></div>
 </div>
 
 <div class="auth-gate" id="authGate">
@@ -3056,7 +3093,14 @@
     resetConfirm: document.getElementById("resetConfirm"),
     resetSubmit: document.getElementById("resetSubmit"),
     resetBack: document.getElementById("resetBack"),
-    resetMsg: document.getElementById("resetMsg")
+    resetMsg: document.getElementById("resetMsg"),
+    tabDocs: document.getElementById("tabDocs"),
+    docsPage: document.getElementById("docsPage"),
+    docsInput: document.getElementById("docsInput"),
+    docsUpload: document.getElementById("docsUpload"),
+    docsRefresh: document.getElementById("docsRefresh"),
+    docsStatus: document.getElementById("docsStatus"),
+    docsList: document.getElementById("docsList")
   };
 
     /* ============================== team sync ============================== */
@@ -3408,6 +3452,7 @@
     if (el.tabTimesheet) el.tabTimesheet.hidden = ro;
     if (el.tabInventory) el.tabInventory.hidden = ro;
     if (el.tabProductivity) el.tabProductivity.hidden = ro;
+    if (el.tabDocs) el.tabDocs.hidden = ro;
     if (el.csvBtn) el.csvBtn.hidden = ro;
     if (el.printBtn) el.printBtn.hidden = ro;
     var side = document.querySelector(".side");
@@ -3425,7 +3470,7 @@
     if (formCard) formCard.hidden = ro;
     if (el.authWho) el.authWho.textContent = supaDisplayName(supaUser) + (ro ? " · Read-only" : " · Supervisor");
     if (el.settingsWho && supaUser) el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (ro ? "Mechanic (read-only)" : "Supervisor");
-    if (ro && (currentView === "timesheet" || currentView === "inventory" || currentView === "productivity")) setView("schedule");
+    if (ro && (currentView === "timesheet" || currentView === "inventory" || currentView === "productivity" || currentView === "docs")) setView("schedule");
     renderLeaveSection();
     renderCoverage();
   }
@@ -3624,6 +3669,93 @@
     }).then(function(){
       if (el.resetSubmit){ el.resetSubmit.disabled = false; el.resetSubmit.textContent = "Reset password"; }
     });
+  }
+
+  var DOCS_BUCKET = "important-docs";
+
+  function docExt(name){
+    var m = /\.([a-z0-9]+)$/i.exec(String(name || ""));
+    return m ? m[1].toLowerCase() : "";
+  }
+  function docBadge(ext){
+    if (ext === "pdf") return '<span class="doc-badge pdf">PDF</span>';
+    if (ext === "xls" || ext === "xlsx" || ext === "csv") return '<span class="doc-badge xls">XLS</span>';
+    if (ext === "doc" || ext === "docx") return '<span class="doc-badge doc">DOC</span>';
+    return '<span class="doc-badge">FILE</span>';
+  }
+  function fmtBytes(bytes){
+    var n = Number(bytes);
+    if (!isFinite(n) || n <= 0) return "";
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " KB";
+    return (n / 1024 / 1024).toFixed(1) + " MB";
+  }
+  function renderDocsList(files){
+    if (!el.docsList) return;
+    if (!files.length){
+      el.docsList.innerHTML = '<div class="doc-empty">No documents yet. Press “Upload files” to add PDF, Excel or Word files.</div>';
+      return;
+    }
+    el.docsList.innerHTML = files.map(function(f){
+      var meta = f.metadata || {};
+      var ext = docExt(f.name);
+      var when = f.updated_at || f.created_at || "";
+      return '<div class="doc-card">' +
+        '<div class="doc-icon">' + docBadge(ext) + '</div>' +
+        '<div class="doc-body">' +
+          '<div class="doc-name" title="' + esc(f.name) + '">' + esc(f.name) + '</div>' +
+          '<div class="doc-meta">' + fmtBytes(meta.size) + (when ? " · " + new Date(when).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" }) : "") + '</div>' +
+          '<div class="doc-actions">' +
+            '<button type="button" class="btn" data-doc-open="' + esc(f.name) + '">Open</button>' +
+            '<button type="button" class="btn danger" data-doc-del="' + esc(f.name) + '">Delete</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+  function docsRefresh(){
+    if (!el.docsList || !supa || !supaUser || isReadOnly()) return;
+    if (el.docsStatus) el.docsStatus.textContent = "Loading…";
+    supa.storage.from(DOCS_BUCKET).list("", { limit: 200, sortBy: { column: "name", order: "asc" } })
+      .then(function(res){
+        if (res.error) throw res.error;
+        var files = (res.data || []).filter(function(f){ return f.id; });
+        renderDocsList(files);
+        if (el.docsStatus) el.docsStatus.textContent = files.length + " file" + (files.length === 1 ? "" : "s");
+      })
+      .catch(function(err){
+        if (el.docsStatus) el.docsStatus.textContent = "Could not load documents — " + (err && err.message ? err.message : err) + ". If this is the first time, run supabase-docs.sql in Supabase.";
+      });
+  }
+  function docOpen(name){
+    if (!supa) return;
+    supa.storage.from(DOCS_BUCKET).createSignedUrl(name, 3600).then(function(res){
+      if (res.error) throw res.error;
+      window.open(res.data.signedUrl, "_blank", "noopener");
+    }).catch(function(err){ toast("Could not open: " + (err && err.message ? err.message : err)); });
+  }
+  function docsUploadFiles(files){
+    if (!supa || !supaUser || isReadOnly() || !files || !files.length) return;
+    var list = Array.prototype.slice.call(files);
+    var i = 0;
+    function next(){
+      if (i >= list.length){
+        if (el.docsInput) el.docsInput.value = "";
+        docsRefresh();
+        toast("Documents uploaded");
+        return;
+      }
+      var file = list[i++];
+      if (el.docsStatus) el.docsStatus.textContent = "Uploading " + file.name + " (" + i + "/" + list.length + ")…";
+      supa.storage.from(DOCS_BUCKET).upload(file.name, file, { upsert: true, contentType: file.type || undefined }).then(function(res){
+        if (res.error) throw res.error;
+        next();
+      }).catch(function(err){
+        toast("Could not upload " + file.name + ": " + (err && err.message ? err.message : err));
+        next();
+      });
+    }
+    next();
   }
 
   function initSupabase(){
@@ -6122,7 +6254,7 @@
 
   /* ---------------------------- page tabs ---------------------------- */
   function setView(view){
-    if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "productivity")) view = "schedule";
+    if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "productivity" || view === "docs")) view = "schedule";
     currentView = view;
     var schedule = view === "schedule";
     var timesheet = view === "timesheet";
@@ -6130,29 +6262,34 @@
     var productivity = view === "productivity";
     var inventory = view === "inventory";
     var settings = view === "settings";
+    var docs = view === "docs";
     el.schedulePage.hidden = !schedule;
     el.timesheetPage.hidden = !timesheet;
     el.leavePage.hidden = !leave;
     el.productivityPage.hidden = !productivity;
     el.inventoryPage.hidden = !inventory;
     el.settingsPage.hidden = !settings;
+    el.docsPage.hidden = !docs;
     el.tabSchedule.classList.toggle("is-active", schedule);
     el.tabTimesheet.classList.toggle("is-active", timesheet);
     el.tabLeave.classList.toggle("is-active", leave);
     el.tabProductivity.classList.toggle("is-active", productivity);
     el.tabInventory.classList.toggle("is-active", inventory);
     el.tabSettings.classList.toggle("is-active", settings);
+    el.tabDocs.classList.toggle("is-active", docs);
     el.tabSchedule.setAttribute("aria-pressed", schedule ? "true" : "false");
     el.tabTimesheet.setAttribute("aria-pressed", timesheet ? "true" : "false");
     el.tabLeave.setAttribute("aria-pressed", leave ? "true" : "false");
     el.tabProductivity.setAttribute("aria-pressed", productivity ? "true" : "false");
     el.tabInventory.setAttribute("aria-pressed", inventory ? "true" : "false");
     el.tabSettings.setAttribute("aria-pressed", settings ? "true" : "false");
+    el.tabDocs.setAttribute("aria-pressed", docs ? "true" : "false");
     renderHeader();
     if (timesheet) renderTimesheet();
     if (leave) renderLeaveSection();
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
+    if (docs) docsRefresh();
     if (settings && el.settingsWho && supaUser){
       el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (isReadOnly() ? "Mechanic (read-only)" : "Supervisor");
     }
@@ -6164,6 +6301,7 @@
   el.tabProductivity.addEventListener("click", function(){ setView("productivity"); });
   el.tabInventory.addEventListener("click", function(){ setView("inventory"); });
   el.tabSettings.addEventListener("click", function(){ setView("settings"); });
+  if (el.tabDocs) el.tabDocs.addEventListener("click", function(){ setView("docs"); });
 
   el.prodWeeks.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-prod-week]") : null;
@@ -6784,6 +6922,24 @@
   if (el.resetBack) el.resetBack.addEventListener("click", function(){ showResetForm(false); });
   if (el.resetForm) el.resetForm.addEventListener("submit", submitReset);
   if (el.chgForm) el.chgForm.addEventListener("submit", changePassword);
+  if (el.docsUpload) el.docsUpload.addEventListener("click", function(){ if (el.docsInput) el.docsInput.click(); });
+  if (el.docsInput) el.docsInput.addEventListener("change", function(){ docsUploadFiles(el.docsInput.files); });
+  if (el.docsRefresh) el.docsRefresh.addEventListener("click", docsRefresh);
+  if (el.docsList) el.docsList.addEventListener("click", function(e){
+    if (!e.target || !e.target.closest) return;
+    var open = e.target.closest("[data-doc-open]");
+    if (open){ docOpen(open.getAttribute("data-doc-open")); return; }
+    var del = e.target.closest("[data-doc-del]");
+    if (del){
+      var name = del.getAttribute("data-doc-del");
+      if (!confirm("Delete “" + name + "” from Important Docs?")) return;
+      supa.storage.from(DOCS_BUCKET).remove([name]).then(function(res){
+        if (res.error) throw res.error;
+        toast("Deleted " + name);
+        docsRefresh();
+      }).catch(function(err){ toast("Could not delete: " + (err && err.message ? err.message : err)); });
+    }
+  });
 
   document.addEventListener("visibilitychange", function(){
     if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
