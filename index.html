@@ -1590,6 +1590,8 @@
       <h2>Quick links</h2>
       <button type="button" class="btn" id="homeSf">Open SuccessFactors</button>
       <p class="hint" id="homeSfHint"></p>
+      <button type="button" class="btn" id="homeFiori">Open SAP Fiori</button>
+      <p class="hint" id="homeFioriHint"></p>
       <div class="home-links">
         <button type="button" class="btn" data-home-go="schedule">Schedule</button>
         <button type="button" class="btn" data-home-go="leave">Leave plan</button>
@@ -1763,6 +1765,10 @@
         <div class="field">
           <label for="sfInput">SuccessFactors link</label>
           <input id="sfInput" maxlength="300" placeholder="https://..." autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="fioriInput">SAP Fiori link</label>
+          <input id="fioriInput" maxlength="300" placeholder="https://..." autocomplete="off"/>
         </div>
         <div class="field">
           <label>Closed days (no auto schedule)</label>
@@ -2343,6 +2349,7 @@
       version: 5,
       branch: "Service Center Branch",
       successfactorsUrl: "",
+      sapFioriUrl: "",
       mechanics: mechs,
       officeStaff: seedOfficeStaff(),
       closedDays: [5],              /* Friday */
@@ -2368,6 +2375,7 @@
     if (!data || typeof data !== "object") return s;
     if (typeof data.branch === "string" && data.branch.trim()) s.branch = data.branch.trim();
     s.successfactorsUrl = cleanText(data.successfactorsUrl, 300);
+    s.sapFioriUrl = cleanText(data.sapFioriUrl, 300);
     if (Array.isArray(data.mechanics)){
       s.mechanics = data.mechanics.map(function(m, i){
         return {
@@ -3208,10 +3216,13 @@
     pfNotes: document.getElementById("pfNotes"),
     homeSf: document.getElementById("homeSf"),
     homeSfHint: document.getElementById("homeSfHint"),
+    homeFiori: document.getElementById("homeFiori"),
+    homeFioriHint: document.getElementById("homeFioriHint"),
     homeDocsBtn: document.getElementById("homeDocsBtn"),
     homeDirectoryCard: document.getElementById("homeDirectoryCard"),
     homeDirectory: document.getElementById("homeDirectory"),
-    sfInput: document.getElementById("sfInput")
+    sfInput: document.getElementById("sfInput"),
+    fioriInput: document.getElementById("fioriInput")
   };
 
     /* ============================== team sync ============================== */
@@ -3980,6 +3991,9 @@
     var url = (state.successfactorsUrl || "").trim();
     if (el.homeSf) el.homeSf.disabled = !url;
     if (el.homeSfHint) el.homeSfHint.textContent = url ? "" : "Ask a supervisor to add the SuccessFactors link in Settings.";
+    var fiori = (state.sapFioriUrl || "").trim();
+    if (el.homeFiori) el.homeFiori.disabled = !fiori;
+    if (el.homeFioriHint) el.homeFioriHint.textContent = fiori ? "" : "Ask a supervisor to add the SAP Fiori link in Settings.";
   }
   function loadHome(){
     if (!el.homePage) return;
@@ -4970,6 +4984,7 @@
   function renderSettings(){
     if (document.activeElement !== el.branchInput) el.branchInput.value = state.branch;
     if (el.sfInput && document.activeElement !== el.sfInput) el.sfInput.value = state.successfactorsUrl || "";
+    if (el.fioriInput && document.activeElement !== el.fioriInput) el.fioriInput.value = state.sapFioriUrl || "";
     el.resetWeekly.checked = state.resetWeekly;
     el.dayToggles.innerHTML = WEEK_ORDER.map(function(i){
       return '<button type="button" class="day-toggle' + (state.closedDays.indexOf(i) > -1 ? " on" : "") +
@@ -7199,8 +7214,18 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-go]") : null;
     if (btn) setView(btn.getAttribute("data-home-go"));
   });
+  if (el.homeFiori) el.homeFiori.addEventListener("click", function(){
+    var url = (state.sapFioriUrl || "").trim();
+    if (url) window.open(url, "_blank", "noopener");
+    else toast("Add the SAP Fiori link in Settings.");
+  });
   if (el.sfInput) el.sfInput.addEventListener("change", function(){
     state.successfactorsUrl = cleanText(el.sfInput.value, 300);
+    commit();
+    updateSfLink();
+  });
+  if (el.fioriInput) el.fioriInput.addEventListener("change", function(){
+    state.sapFioriUrl = cleanText(el.fioriInput.value, 300);
     commit();
     updateSfLink();
   });
