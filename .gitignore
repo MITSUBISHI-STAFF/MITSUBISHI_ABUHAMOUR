@@ -7,3 +7,4 @@ online-link.txt
 Scheduler data.backup.json
 Scheduler data.json
 .DS_Store
+supabase-setup.sql

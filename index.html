@@ -666,6 +666,33 @@
   .gh-setup .gh-note{font-size:10.5px;line-height:1.5;color:var(--muted);margin:0}
   .gh-setup .gh-note b{color:#334155}
 
+  /* ---------- login gate ---------- */
+  .auth-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;border-top:1px dashed #e2e8f0;padding-top:9px}
+  .auth-row[hidden]{display:none}
+  .auth-who{font-size:11.5px;font-weight:700;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .auth-gate{
+    position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;
+    background:linear-gradient(160deg,#0f766e,#0ea5e9);
+  }
+  .auth-gate[hidden]{display:none}
+  .auth-card{
+    width:min(380px,94vw);background:#fff;border-radius:18px;padding:28px;
+    box-shadow:0 30px 80px -30px rgba(2,6,23,.7);display:flex;flex-direction:column;gap:12px;
+  }
+  .auth-logo{
+    width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;
+    background:linear-gradient(135deg,#0f766e,#0ea5e9);box-shadow:0 10px 22px -12px rgba(14,165,233,.9);
+  }
+  .auth-card h2{font-size:19px;font-weight:800;letter-spacing:-.02em}
+  .auth-card .hint{margin-top:-6px}
+  .auth-card label{display:flex;flex-direction:column;gap:4px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .auth-card input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink)}
+  .auth-card input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+  .auth-card .btn{justify-content:center;padding:11px;font-size:13px;margin-top:4px}
+  .auth-card .btn:disabled{opacity:.6;cursor:default}
+  .auth-error{color:#b91c1c;font-size:12px;font-weight:700;margin:0}
+  .auth-error[hidden]{display:none}
+
   /* ---------- page tabs ---------- */
   .view-tabs{
     display:flex;gap:8px;flex-wrap:wrap;
@@ -1158,6 +1185,10 @@
           <button type="button" class="btn danger" id="syncOff" hidden>Disconnect</button>
         </div>
         <p class="sync-status" id="syncStatus">Not connected — this browser keeps its own copy.</p>
+        <div class="auth-row" id="authRow" hidden>
+          <span class="auth-who" id="authWho"></span>
+          <button type="button" class="btn" id="authOut">Sign out</button>
+        </div>
         <div class="gh-setup" id="ghSetup" hidden>
           <div class="gh-row">
             <label>GitHub owner<input id="ghOwner" placeholder="username" autocomplete="off" spellcheck="false"/></label>
@@ -1304,6 +1335,18 @@
   </div>
 </div>
 
+<div class="auth-gate" id="authGate">
+  <form class="auth-card" id="authForm">
+    <div class="auth-logo" aria-hidden="true">🔧</div>
+    <h2>Mechanic Scheduler</h2>
+    <p class="hint">Sign in to view and edit the Abu Hamour schedule.</p>
+    <label>Username<input id="authUser" autocomplete="username" autocapitalize="characters" required/></label>
+    <label>Password<input id="authPass" type="password" autocomplete="current-password" required/></label>
+    <button type="submit" class="btn primary" id="authSubmit">Sign in</button>
+    <p class="auth-error" id="authError" hidden></p>
+  </form>
+</div>
+
 <div class="overlay" id="overlay">
   <div class="modal" id="modalRoot" role="dialog" aria-modal="true" aria-label="Edit day schedule"></div>
 </div>
@@ -1312,6 +1355,7 @@
 
 <section class="print-only" id="printArea"></section>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
   "use strict";
@@ -2333,7 +2377,16 @@
     invCopyPrev: document.getElementById("invCopyPrev"),
     invCsv: document.getElementById("invCsv"),
     invCompare: document.getElementById("invCompare"),
-    invTable: document.getElementById("invTable")
+    invTable: document.getElementById("invTable"),
+    authGate: document.getElementById("authGate"),
+    authForm: document.getElementById("authForm"),
+    authUser: document.getElementById("authUser"),
+    authPass: document.getElementById("authPass"),
+    authSubmit: document.getElementById("authSubmit"),
+    authError: document.getElementById("authError"),
+    authRow: document.getElementById("authRow"),
+    authWho: document.getElementById("authWho"),
+    authOut: document.getElementById("authOut")
   };
 
     /* ============================== team sync ============================== */
@@ -2631,6 +2684,197 @@
     });
   }
 
+  /* ============================== Supabase auth + sync ==============================
+     Accounts and the shared database live in Supabase. Only the publishable key
+     ships in the page (it is safe to expose); users just sign in, so no link or
+     token has to be pasted anywhere. */
+  var SUPA_URL = "https://biqghqmmwdaqfhwzeboq.supabase.co";
+  var SUPA_KEY = "sb_publishable_LcONs4l64LTX8bGtwjzvVA_nG65Z09x";
+  var supa = (typeof window.supabase !== "undefined" && window.supabase.createClient)
+    ? window.supabase.createClient(SUPA_URL, SUPA_KEY)
+    : null;
+  var SUPA_MODE = true;
+  var supaUser = null;
+  var supaLoginBusy = false;
+
+  function usernameToEmail(name){
+    var slug = String(name || "").trim().toLowerCase()
+      .replace(/[^a-z0-9]+/g, ".")
+      .replace(/^\.+|\.+$/g, "");
+    return slug + "@abuh.local";
+  }
+  function supaDisplayName(user){
+    if (!user) return "";
+    if (user.user_metadata && user.user_metadata.username) return user.user_metadata.username;
+    return user.email || "";
+  }
+  function supabaseReady(){
+    return !!(supa && supaUser);
+  }
+  function showAuthGate(message){
+    if (!el.authGate) return;
+    el.authGate.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (el.authError){
+      if (message){ el.authError.hidden = false; el.authError.textContent = message; }
+      else { el.authError.hidden = true; el.authError.textContent = ""; }
+    }
+  }
+  function hideAuthGate(){
+    if (el.authGate) el.authGate.hidden = true;
+    if (!openDateKey) document.body.style.overflow = "";
+  }
+  function supabaseDetail(){
+    var parts = ["Shared database"];
+    if (syncLastSavedAt) parts.push("saved " + relTime(syncLastSavedAt));
+    if (syncLastCheck) parts.push("checked " + relTime(syncLastCheck));
+    return parts.join(" · ");
+  }
+  function supaPull(){
+    if (!supabaseReady()) return Promise.resolve(false);
+    return supa.from("scheduler_state").select("rev,saved_at,state").eq("id", "main").maybeSingle()
+      .then(function(res){
+        if (res.error) throw res.error;
+        syncLastCheck = Date.now();
+        if (!res.data || !res.data.state){
+          return supaPush(true);
+        }
+        var env = {
+          rev: Number(res.data.rev) || 0,
+          savedAt: res.data.saved_at || "",
+          state: res.data.state
+        };
+        if (env.rev > (syncCfg.rev || 0)){
+          adoptRemote(env, false);
+          setSyncState("live", supabaseDetail());
+          return true;
+        }
+        setSyncState("live", supabaseDetail());
+        return false;
+      })
+      .catch(function(err){
+        var msg = err && (err.message || err.hint) ? (err.message || err.hint) : String(err);
+        if (/Could not find the table/i.test(msg)){
+          msg = "The database is not set up yet. Run supabase-setup.sql in Supabase.";
+        }
+        setSyncState("error", "Cannot load the shared data — " + msg);
+        return false;
+      });
+  }
+  function supaPush(forceInsert){
+    if (!supabaseReady()) return Promise.resolve(false);
+    var nextRev = (syncCfg.rev || 0) + 1;
+    var savedAt = new Date().toISOString();
+    var row = { rev: nextRev, saved_at: savedAt, state: state, updated_by: supaUser.id };
+    setSyncState("busy", "Saving to the shared database…");
+    var query;
+    if (forceInsert || !syncCfg.rev){
+      query = supa.from("scheduler_state")
+        .upsert(Object.assign({ id: "main" }, row), { onConflict: "id" })
+        .select("rev,saved_at");
+    } else {
+      query = supa.from("scheduler_state")
+        .update(row).eq("id", "main").eq("rev", syncCfg.rev)
+        .select("rev,saved_at");
+    }
+    return query.then(function(res){
+      if (res.error) throw res.error;
+      if (!res.data || !res.data.length){
+        return supaPull().then(function(){
+          toast("Another user saved first — loaded the newest data");
+          return false;
+        });
+      }
+      syncCfg.rev = nextRev;
+      syncCfg.lastSavedAt = savedAt;
+      saveSyncCfg();
+      syncLastSavedAt = savedAt;
+      syncLastCheck = Date.now();
+      syncDirty = false;
+      setSyncState("live", supabaseDetail());
+      return true;
+    }).catch(function(err){
+      syncDirty = true;
+      var msg = err && (err.message || err.hint) ? (err.message || err.hint) : String(err);
+      setSyncState("error", "Could not save — " + msg + ". Changes stay in this browser for now.");
+      return false;
+    });
+  }
+  function supabaseSignOut(){
+    if (!supa) return;
+    supa.auth.signOut().then(function(){
+      supaUser = null;
+      stopSyncLoop();
+      if (el.authRow) el.authRow.hidden = true;
+      showAuthGate("");
+    });
+  }
+  function afterSupaLogin(user){
+    supaUser = user;
+    if (el.authRow) el.authRow.hidden = false;
+    if (el.authWho) el.authWho.textContent = "Signed in as " + supaDisplayName(user);
+    if (el.authPass) el.authPass.value = "";
+    hideAuthGate();
+    setSyncState("busy", "Loading shared data…");
+    supaPull().then(function(){ startSyncLoop(); });
+  }
+  function submitSupabaseLogin(e){
+    if (e) e.preventDefault();
+    if (!supa || supaLoginBusy) return;
+    var name = el.authUser ? cleanText(el.authUser.value, 80) : "";
+    var pass = el.authPass ? el.authPass.value : "";
+    if (!name || !pass){ showAuthGate("Enter your username and password."); return; }
+    supaLoginBusy = true;
+    if (el.authSubmit){ el.authSubmit.disabled = true; el.authSubmit.textContent = "Signing in…"; }
+    showAuthGate("");
+    supa.auth.signInWithPassword({ email: usernameToEmail(name), password: pass }).then(function(res){
+      supaLoginBusy = false;
+      if (el.authSubmit){ el.authSubmit.disabled = false; el.authSubmit.textContent = "Sign in"; }
+      if (res.error){ showAuthGate("Wrong username or password."); return; }
+      afterSupaLogin(res.data.user);
+    }).catch(function(){
+      supaLoginBusy = false;
+      if (el.authSubmit){ el.authSubmit.disabled = false; el.authSubmit.textContent = "Sign in"; }
+      showAuthGate("Could not sign in. Check the connection and try again.");
+    });
+  }
+  function initSupabase(){
+    if (el.syncCreate) el.syncCreate.hidden = true;
+    if (el.syncOpen) el.syncOpen.hidden = true;
+    if (el.syncOff) el.syncOff.hidden = true;
+    if (el.ghSetup) el.ghSetup.hidden = true;
+    var help = el.syncCard ? el.syncCard.querySelector(".sync-help") : null;
+    if (help) help.hidden = true;
+    if (el.syncNow) el.syncNow.textContent = "Refresh now";
+    var hint = el.syncCard ? el.syncCard.querySelector("p.hint") : null;
+    if (hint) hint.textContent = "The schedule is shared through your account. Sign in on any computer to see and edit the same data.";
+    syncCfg.fileName = "Shared database";
+    saveSyncCfg();
+
+    if (!supa){
+      showAuthGate("The database client did not load. Check the internet connection and reload the page.");
+      return;
+    }
+    supa.auth.getSession().then(function(res){
+      var session = res && res.data ? res.data.session : null;
+      if (session && session.user) afterSupaLogin(session.user);
+      else showAuthGate("");
+    }).catch(function(){ showAuthGate(""); });
+    supa.auth.onAuthStateChange(function(event, session){
+      /* Defer: avoid making Supabase data calls inside the auth callback. */
+      setTimeout(function(){
+        if (session && session.user){
+          if (!supaUser || supaUser.id !== session.user.id) afterSupaLogin(session.user);
+        } else {
+          supaUser = null;
+          stopSyncLoop();
+          if (el.authRow) el.authRow.hidden = true;
+          showAuthGate("");
+        }
+      }, 0);
+    });
+  }
+
   function loadSyncCfg(){
     var cfg = { fileName: "", rev: 0, lastSavedAt: "" };
     try {
@@ -2772,7 +3016,7 @@
     el.syncStatus.textContent = syncMessage || "Not connected — this browser keeps its own copy.";
     if (syncState === "error") el.syncStatus.classList.add("is-error");
     else el.syncStatus.classList.remove("is-error");
-    el.syncOff.hidden = GH_MODE || (!syncFileHandle && !WEB_MODE);
+    el.syncOff.hidden = SUPA_MODE || GH_MODE || (!syncFileHandle && !WEB_MODE);
   }
 
   function setSyncState(next, message){
@@ -2797,6 +3041,7 @@
   }
 
   function syncPull(){
+    if (SUPA_MODE) return supaPull();
     if (GH_MODE) return ghPull();
     if (WEB_MODE) return webPull();
     if (!syncFileHandle) return Promise.resolve(false);
@@ -2835,6 +3080,7 @@
   }
 
   function syncPush(){
+    if (SUPA_MODE) return supaPush();
     if (GH_MODE) return ghPush();
     if (WEB_MODE) return webPush();
     if (!syncFileHandle) return Promise.resolve(false);
@@ -2870,21 +3116,21 @@
   }
 
   function scheduleSyncPush(){
-    if (!GH_MODE && !WEB_MODE && !syncFileHandle) return;
+    if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
     syncDirty = true;
     if (syncPushTimer) clearTimeout(syncPushTimer);
-    var delay = GH_MODE ? 2500 : SYNC_PUSH_DELAY;
+    var delay = SUPA_MODE ? 900 : (GH_MODE ? 2500 : SYNC_PUSH_DELAY);
     syncPushTimer = setTimeout(function(){
       syncPushTimer = null;
-      if (!GH_MODE && !WEB_MODE && !syncFileHandle) return;
+      if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
       syncPush();
     }, delay);
   }
 
   function startSyncLoop(){
     stopSyncLoop();
-    if (!GH_MODE && !WEB_MODE && !syncFileHandle) return;
-    var interval = GH_MODE ? 20000 : SYNC_POLL_MS;
+    if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
+    var interval = SUPA_MODE ? 5000 : (GH_MODE ? 20000 : SYNC_POLL_MS);
     syncTimer = setInterval(function(){
       if (document.hidden || syncInFlight) return;
       syncInFlight = true;
@@ -5283,6 +5529,19 @@
   el.syncOpen.addEventListener("click", openSharedFile);
 
   el.syncNow.addEventListener("click", function(){
+    if (SUPA_MODE){
+      if (!supabaseReady()){ toast("Sign in first"); return; }
+      if (syncDirty || syncPushTimer){
+        if (syncPushTimer){ clearTimeout(syncPushTimer); syncPushTimer = null; }
+        supaPush().then(function(ok){ if (ok) toast("Saved to the shared database"); });
+      } else {
+        setSyncState("busy", "Reading the shared database…");
+        supaPull().then(function(changed){
+          if (!changed && syncState === "live") toast("Already up to date");
+        });
+      }
+      return;
+    }
     if (GH_MODE){
       if (syncDirty || syncPushTimer){
         if (syncPushTimer){ clearTimeout(syncPushTimer); syncPushTimer = null; }
@@ -5327,9 +5586,11 @@
 
   el.syncOff.addEventListener("click", disconnectSync);
   if (el.ghSave) el.ghSave.addEventListener("click", connectGitHubFromForm);
+  if (el.authForm) el.authForm.addEventListener("submit", submitSupabaseLogin);
+  if (el.authOut) el.authOut.addEventListener("click", supabaseSignOut);
 
   document.addEventListener("visibilitychange", function(){
-    if (!GH_MODE && !WEB_MODE && !syncFileHandle) return;
+    if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
     if (document.hidden){
       if (syncPushTimer){
         clearTimeout(syncPushTimer);
@@ -5348,7 +5609,8 @@
   el.leaveStart.value = iso(TODAY);
   el.leaveEnd.value = iso(TODAY);
   renderAll();
-  if (GH_MODE) initGitHubSync();
+  if (SUPA_MODE) initSupabase();
+  else if (GH_MODE) initGitHubSync();
   else if (WEB_MODE) initWebSync();
   else restoreSharedFile();
 })();
