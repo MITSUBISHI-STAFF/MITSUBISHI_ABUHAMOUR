@@ -1337,7 +1337,7 @@
   .prod-cell.p-bad{background:rgba(230,0,18,.18);color:#ff8a93}
   .prod-cell.prod-leave{background:rgba(100,116,139,.22);color:#cbd5e1}
   .prod-cell.prod-off{background:#111113;color:#3f3f46}
-  .prod-cell.prod-future{background:#0f0f10}
+  .prod-cell.prod-future,.prod-cell.prod-none{background:#0f0f10}
   .prod-table .prod-week-start{border-left:2px solid #3a3a40}
   .prod-tot{text-align:right;font-weight:700;color:#e4e4e7;background:#17171a}
   .prod-prod{text-align:right}
@@ -1689,7 +1689,7 @@
   <div class="prod-top">
     <div>
       <h2>Workshop productivity</h2>
-      <p class="hint">Standard day = <b>8.25 h</b>. Worked time is capped at 8.25 h even when jobs total more (overtime is shown in the cell tooltip). Quality testers count as full attendance. Leave and closed days are excluded.</p>
+      <p class="hint">Standard day = <b>8.25 h</b> (Thursday <b>5.25 h</b>). Worked time is capped at the day standard even when jobs total more (overtime is shown in the cell tooltip). Attendance is only counted on days with timesheet entries; quality testers count as full attendance. Leave and closed days are excluded.</p>
     </div>
     <div class="prod-stats" id="prodStats"></div>
   </div>
@@ -1699,11 +1699,11 @@
   </div>
   <div class="prod-legend">
     <span>Each cell: <b>Attended</b> · <b>Worked</b> · <b>Idle</b></span>
-    <span><i style="background:rgba(16,185,129,.65)"></i>Full 8.25 h</span>
-    <span><i style="background:rgba(132,204,22,.65)"></i>≥ 7.25 h</span>
-    <span><i style="background:rgba(245,158,11,.65)"></i>≥ 6.25 h</span>
-    <span><i style="background:rgba(230,0,18,.65)"></i>Below 6.25 h</span>
-    <span><i style="background:rgba(100,116,139,.65)"></i>L / — = leave</span>
+    <span><i style="background:rgba(16,185,129,.65)"></i>≥ 95%</span>
+    <span><i style="background:rgba(132,204,22,.65)"></i>≥ 85%</span>
+    <span><i style="background:rgba(245,158,11,.65)"></i>≥ 70%</span>
+    <span><i style="background:rgba(230,0,18,.65)"></i>Below 70%</span>
+    <span><i style="background:rgba(100,116,139,.65)"></i>L = leave · blank = not attended</span>
   </div>
   <div class="prod-scroll">
     <div id="prodTable"></div>
@@ -2070,7 +2070,9 @@
       /* Monthly inventory, Abu Hamour only. */
       inventory: seedInventory(),
       /* Timesheet jobs: { "YYYY-MM-DD": { mechId: { leader, rows:[{id,sap,in,out,brk,rate,type,desc}] } } } */
-      jobs: {}
+      jobs: {},
+      /* Official productivity values imported from the monthly Excel report. */
+      productivity: {}
     };
   }
 
@@ -2265,6 +2267,34 @@
           }
         });
         if (Object.keys(block).length) s.jobs[dateKey] = block;
+      });
+    }
+    /* Official productivity values imported from the Excel report. */
+    s.productivity = {};
+    if (data.productivity && typeof data.productivity === "object"){
+      Object.keys(data.productivity).forEach(function(monthKey){
+        if (!/^\d{4}-\d{2}$/.test(monthKey)) return;
+        var byMech = data.productivity[monthKey];
+        if (!byMech || typeof byMech !== "object") return;
+        var outMech = {};
+        Object.keys(byMech).forEach(function(id){
+          if (!validIds[id]) return;
+          var byDate = byMech[id];
+          if (!byDate || typeof byDate !== "object") return;
+          var outDate = {};
+          Object.keys(byDate).forEach(function(dk){
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return;
+            var rec = byDate[dk];
+            if (!rec || typeof rec !== "object") return;
+            var a = Number(rec.attended), w = Number(rec.worked), i = Number(rec.idle);
+            if (!isFinite(a) || a <= 0) return;
+            if (!isFinite(w)) w = 0;
+            if (!isFinite(i)) i = Math.max(0, a - w);
+            outDate[dk] = { attended: Math.round(a * 100) / 100, worked: Math.round(w * 100) / 100, idle: Math.round(i * 100) / 100 };
+          });
+          if (Object.keys(outDate).length) outMech[id] = outDate;
+        });
+        if (Object.keys(outMech).length) s.productivity[monthKey] = outMech;
       });
     }
     /* Monthly oil & lube inventory (Abu Hamour only). */
@@ -3993,18 +4023,40 @@
     block.rows.forEach(function(row){ total += jobHours(row); });
     return total;
   }
+  function prodStandard(date){ return isThursday(date) ? 5.25 : 8.25; }
   function prodCell(mech, date){
     var leave = leaveFor(mech.id, date);
-    if (leave) return { leave: leave, off: false, future: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
-    if (effectiveShift(mech, date) === "off") return { leave: null, off: true, future: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
-    if (date > TODAY) return { leave: null, off: false, future: true, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
-    var raw = prodRawHours(iso(date), mech.id);
+    if (leave) return { leave: leave, off: false, future: false, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+    if (effectiveShift(mech, date) === "off") return { leave: null, off: true, future: false, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+    if (date > TODAY) return { leave: null, off: false, future: true, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+    var key = iso(date);
+    var monthKey = date.getFullYear() + "-" + pad(date.getMonth() + 1);
+    var official = state.productivity && state.productivity[monthKey] &&
+      state.productivity[monthKey][mech.id] && state.productivity[monthKey][mech.id][key];
+    if (official){
+      var oa = Number(official.attended) || 0;
+      var ow = Number(official.worked) || 0;
+      var oi = Number(official.idle);
+      if (!isFinite(oi)) oi = Math.max(0, oa - ow);
+      return {
+        leave: null, off: false, future: false, none: false,
+        attended: prodRound(oa), worked: prodRound(ow), idle: prodRound(oi),
+        productivity: oa ? Math.round((ow / oa) * 1000) / 10 : 0,
+        raw: prodRound(ow), official: true
+      };
+    }
     var qc = isQcTeam(mech.id);
-    var attended = PROD_STANDARD;
-    var worked = prodRound(qc ? PROD_STANDARD : Math.min(raw, PROD_STANDARD));
+    var block = jobBlock(key, mech.id, false);
+    var raw = prodRawHours(key, mech.id);
+    var hasData = !!(block && block.rows && block.rows.length);
+    if (!qc && !hasData){
+      return { leave: null, off: false, future: false, none: true, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+    }
+    var attended = prodStandard(date);
+    var worked = prodRound(qc ? attended : Math.min(raw, attended));
     var idle = prodRound(Math.max(0, attended - worked));
     return {
-      leave: null, off: false, future: false, attended: attended, worked: worked, idle: idle,
+      leave: null, off: false, future: false, none: false, attended: attended, worked: worked, idle: idle,
       productivity: attended ? Math.round((worked / attended) * 1000) / 10 : 0,
       raw: prodRound(raw), qc: qc
     };
@@ -4068,13 +4120,13 @@
   function prodCellHtml(c, weekStart){
     var d = c.data;
     var ws = weekStart ? " prod-week-start" : "";
-    if (d.future) return '<td class="prod-cell prod-future' + ws + '"></td>';
+    if (d.future || d.none) return '<td class="prod-cell prod-none' + ws + '"></td>';
     if (d.leave) return '<td class="prod-cell prod-leave' + ws + '" title="' + esc(leaveTypeLabel(d.leave.type)) + '">' +
       '<span class="pc-line"><i>Attended</i>—</span><span class="pc-line"><i>Worked</i>—</span><span class="pc-line"><i>Idle</i>—</span></td>';
     if (d.off) return '<td class="prod-cell prod-off' + ws + '" title="Off"></td>';
     var tip = "Attended " + fmtHours(d.attended) + " h · Worked " + fmtHours(d.worked) + " h · Idle " + fmtHours(d.idle) + " h" +
       (d.raw > PROD_STANDARD ? " · jobs " + fmtHours(d.raw) + " h" : "");
-    return '<td class="prod-cell ' + prodWorkClass(d.worked) + ws + '" title="' + esc(tip) + '">' +
+    return '<td class="prod-cell ' + prodClass(d.productivity) + ws + '" title="' + esc(tip) + '">' +
       '<span class="pc-line"><i>Attended</i>' + fmtHours(d.attended) + '</span>' +
       '<span class="pc-line"><i>Worked</i>' + fmtHours(d.worked) + '</span>' +
       '<span class="pc-line"><i>Idle</i>' + fmtHours(d.idle) + '</span>' +
@@ -4139,7 +4191,7 @@
     html += '</tbody><tfoot>';
     if (data.mechRows.length) html += prodFooterRow("Mechanics total", data.mechRows.length, data.mechTotals, data.days.length, "");
     if (data.qcRows.length) html += prodFooterRow("Quality testers total", data.qcRows.length, data.qcTotals, data.days.length, "");
-    html += prodFooterRow(prodWeek === 0 ? "MTD total (workshop)" : "Period total (workshop)", data.rows.length, data.totals, data.days.length, "prod-grand");
+    html += prodFooterRow(prodWeek === 0 ? "MTD grand total (all staff)" : "Period grand total (all staff)", data.rows.length, data.totals, data.days.length, "prod-grand");
     html += '</tfoot></table>';
     el.prodTable.innerHTML = html;
   }
