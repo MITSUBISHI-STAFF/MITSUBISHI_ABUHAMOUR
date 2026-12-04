@@ -727,7 +727,7 @@
   .ts-toolbar .ts-note{font-size:11px;color:var(--muted);margin-left:auto}
   .ts-grid-head,.ts-row{
     display:grid;
-    grid-template-columns:130px 104px 104px 64px 56px 64px 180px minmax(200px,1fr) 28px;
+    grid-template-columns:130px 104px 104px 64px 56px 64px 180px 28px;
     gap:6px;align-items:center;
   }
   .ts-grid-head{
@@ -808,7 +808,7 @@
   .ts-del:hover{background:#fee2e2}
   .ts-empty{font-size:11px;color:var(--muted);padding:5px 2px}
   .ts-scroll{overflow-x:auto}
-  .ts-scroll .ts-grid-head,.ts-scroll .ts-row{min-width:980px}
+  .ts-scroll .ts-grid-head,.ts-scroll .ts-row{min-width:780px}
 
   /* ---------- inventory page ---------- */
   .inv-page{max-width:1640px;margin:0 auto;padding:18px 22px 48px}
@@ -856,6 +856,20 @@
   .inv-del{border:1px solid #fecaca;background:#fff5f5;color:#b91c1c;border-radius:7px;width:26px;height:26px;font-size:14px;line-height:1;display:grid;place-items:center;padding:0}
   .inv-del:hover{background:#fee2e2}
   .inv-empty{padding:26px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6}
+  .inv-cmp-wrap{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+  .inv-cmp-wrap[hidden]{display:none}
+  .inv-cmp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;background:#1c1c1f;font-size:12px;font-weight:800;color:#f4f4f5}
+  .inv-cmp-head span{font-size:10.5px;font-weight:600;color:var(--muted)}
+  .inv-cmp-scroll{overflow-x:auto}
+  .inv-cmp-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:640px}
+  .inv-cmp-table th{background:#17171a;color:#a1a1aa;text-transform:uppercase;font-size:9px;letter-spacing:.05em;padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  .inv-cmp-table td{padding:6px 9px;border-bottom:1px solid #26262a}
+  .inv-cmp-table tbody tr:last-child td{border-bottom:none}
+  .inv-cmp-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .inv-cmp-num.pos{color:#34d399;font-weight:800}
+  .inv-cmp-num.neg{color:#fb7185;font-weight:800}
+  .inv-cmp-num.zero{color:#71717a}
+  .inv-cmp-big td{background:rgba(230,0,18,.08)}
   .inv-add-row{display:flex;gap:7px;flex-wrap:wrap;padding:10px;border-top:1px solid var(--line);background:#f8fafc}
   .inv-add-row input,.inv-add-row select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;background:#fff}
   .inv-add-row input[name="name"]{flex:1;min-width:190px}
@@ -1582,7 +1596,7 @@
   </div>
   <div class="ts-scroll">
     <div class="ts-grid-head" aria-hidden="true">
-      <span>SAP no.</span><span>Time in</span><span>Time out</span><span>Break (h)</span><span>Hours</span><span>Flat rate</span><span>Type of work</span><span>Job description</span><span></span>
+      <span>SAP no.</span><span>Time in</span><span>Time out</span><span>Break (h)</span><span>Hours</span><span>Flat rate</span><span>Type of work</span><span></span>
     </div>
     <div class="ts-list" id="tsList"></div>
   </div>
@@ -1722,10 +1736,12 @@
   <div class="inv-toolbar">
     <input id="invSearch" class="inv-search" placeholder="Search items…" autocomplete="off"/>
     <input id="invNote" class="inv-search" placeholder="Month comment…" maxlength="300" autocomplete="off"/>
-    <button type="button" class="btn" id="invCopyPrev">Copy previous month</button>
+    <button type="button" class="btn" id="invCopyPrev" title="Start this month from the previous item list with all quantities at 0">Start new month (0)</button>
+    <button type="button" class="btn" id="invCompareBtn" title="Compare this month's quantities with the previous month">Compare previous month</button>
     <button type="button" class="btn icon-only" id="invCsv" title="Export inventory CSV" aria-label="Export inventory CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
   </div>
   <div class="inv-compare" id="invCompare" hidden></div>
+  <div class="inv-cmp-wrap" id="invCompareTable" hidden></div>
   <div class="inv-table-wrap">
     <div class="inv-table" id="invTable"></div>
   </div>
@@ -2361,6 +2377,7 @@
   /* Active page and the inventory month cursor. */
   var currentView = "schedule";
   var invSearch = "";
+  var invShowCompare = false;
   var invCursor = (function(){
     var months = state.inventory && state.inventory.months ? Object.keys(state.inventory.months) : [];
     months = months.filter(function(k){ return /^\d{4}-\d{2}$/.test(k); }).sort();
@@ -2853,6 +2870,8 @@
     invCopyPrev: document.getElementById("invCopyPrev"),
     invCsv: document.getElementById("invCsv"),
     invCompare: document.getElementById("invCompare"),
+    invCompareBtn: document.getElementById("invCompareBtn"),
+    invCompareTable: document.getElementById("invCompareTable"),
     invTable: document.getElementById("invTable"),
     tabLeave: document.getElementById("tabLeave"),
     leavePage: document.getElementById("leavePlanPage"),
@@ -3787,7 +3806,8 @@
   function invPrevMonthKey(key){
     var months = (state.inventory && state.inventory.months) ? state.inventory.months : {};
     var keys = Object.keys(months).filter(function(k){
-      return /^\d{4}-\d{2}$/.test(k) && k < key;
+      var m = months[k];
+      return /^\d{4}-\d{2}$/.test(k) && k < key && m && m.items && m.items.length;
     }).sort();
     return keys.length ? keys[keys.length - 1] : "";
   }
@@ -3812,7 +3832,7 @@
     var prev = invPrevMonthKey(key);
     var current = invMonthData(key, false) || { items: [] };
     if (!prev){
-      return { prev:"", added:[], removed:[], same:false, curCount: current.items.length, prevCount: 0 };
+      return { prev:"", added:[], removed:[], changes:[], big:[], same:false, curCount: current.items.length, prevCount: 0 };
     }
     var old = invMonthData(prev, false) || { items: [] };
     var curMap = {}, oldMap = {};
@@ -3820,11 +3840,52 @@
     old.items.forEach(function(it){ oldMap[invItemKey(it)] = it; });
     var added = current.items.filter(function(it){ return !oldMap[invItemKey(it)]; });
     var removed = old.items.filter(function(it){ return !curMap[invItemKey(it)]; });
+    var changes = [];
+    current.items.forEach(function(it){
+      var oldIt = oldMap[invItemKey(it)];
+      if (!oldIt) return;
+      var prevA = invNum(oldIt.actual);
+      var curA = invNum(it.actual);
+      if (prevA == null && curA == null) return;
+      var diff = (curA || 0) - (prevA || 0);
+      var base = prevA || 0;
+      var pct = base ? Math.round((diff / base) * 1000) / 10 : null;
+      changes.push({
+        item: it, prev: prevA, curr: curA, diff: Math.round(diff * 100) / 100, pct: pct,
+        big: Math.abs(diff) >= 10 && (base === 0 || Math.abs(diff / base) >= 0.25)
+      });
+    });
+    changes.sort(function(a, b){ return Math.abs(b.diff) - Math.abs(a.diff); });
+    var big = changes.filter(function(c){ return c.big; });
     return {
-      prev: prev, added: added, removed: removed,
+      prev: prev, added: added, removed: removed, changes: changes, big: big,
       same: !added.length && !removed.length,
       curCount: current.items.length, prevCount: old.items.length
     };
+  }
+  function invCompareTableHtml(cmp){
+    if (!cmp || !cmp.prev || !cmp.changes || !cmp.changes.length) return "";
+    var rows = cmp.changes.map(function(c){
+      var prevTxt = c.prev == null ? "—" : invFmt(c.prev);
+      var currTxt = c.curr == null ? "—" : invFmt(c.curr);
+      var diffTxt = (c.diff > 0 ? "+" : "") + invFmt(c.diff);
+      var pctTxt = c.pct == null ? (c.prev == null && c.curr == null ? "—" : "new") : ((c.pct > 0 ? "+" : "") + c.pct + "%");
+      var cls = c.diff > 0 ? "pos" : c.diff < 0 ? "neg" : "zero";
+      return '<tr class="' + (c.big ? "inv-cmp-big" : "") + '">' +
+        '<td>' + esc(c.item.name) + '</td>' +
+        '<td class="inv-pack">' + esc(c.item.pack || "—") + '</td>' +
+        '<td class="inv-cmp-num">' + prevTxt + '</td>' +
+        '<td class="inv-cmp-num">' + currTxt + '</td>' +
+        '<td class="inv-cmp-num ' + cls + '">' + diffTxt + '</td>' +
+        '<td class="inv-cmp-num">' + pctTxt + '</td>' +
+      '</tr>';
+    }).join("");
+    return '<div class="inv-cmp-head">Comparison with ' + esc(invMonthLabel(cmp.prev)) +
+      ' <span>' + cmp.changes.length + ' matched items · ' + cmp.big.length + ' big change' + (cmp.big.length === 1 ? "" : "s") + '</span></div>' +
+      '<div class="inv-cmp-scroll"><table class="inv-cmp-table"><thead><tr>' +
+        '<th>Item</th><th>Pack</th><th class="inv-cmp-num">' + esc(invMonthLabel(cmp.prev)) + ' actual</th>' +
+        '<th class="inv-cmp-num">This month</th><th class="inv-cmp-num">Difference</th><th class="inv-cmp-num">Change</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
   function invUpdateStats(items){
     if (!el.invStats) return;
@@ -3865,10 +3926,21 @@
 
     var cmp = invCompare(key);
     var noteText = month ? (month.note || "") : "";
-    if (!cmp.prev && !noteText){
+    if (el.invCompareBtn){
+      el.invCompareBtn.textContent = invShowCompare ? "Hide comparison" : "Compare previous month";
+      el.invCompareBtn.classList.toggle("on", invShowCompare);
+    }
+    if (!items.length){
+      el.invCompare.hidden = false;
+      el.invCompare.className = "inv-compare";
+      el.invCompare.innerHTML = '<b>' + esc(invMonthLabel(key)) + ' has no items yet.</b> Press “Start new month (0)” to bring the previous item list with all quantities at 0.' +
+        (noteText ? '<br/><b>Month comment:</b> ' + esc(noteText) : "");
+      if (el.invCompareTable){ el.invCompareTable.hidden = true; el.invCompareTable.innerHTML = ""; }
+    } else if (!cmp.prev && !noteText){
       el.invCompare.hidden = true;
       el.invCompare.className = "inv-compare";
       el.invCompare.innerHTML = "";
+      if (el.invCompareTable){ el.invCompareTable.hidden = true; el.invCompareTable.innerHTML = ""; }
     } else {
       var bits = [];
       if (cmp.prev){
@@ -3880,8 +3952,15 @@
           bits.push('<b>' + cmp.removed.length + ' item' + (cmp.removed.length === 1 ? "" : "s") + ' removed since ' + esc(invMonthLabel(cmp.prev)) + ':</b> ' +
             esc(cmp.removed.map(function(it){ return it.name + (it.pack ? " (" + it.pack + ")" : ""); }).join(", ")));
         }
-        if (!bits.length){
+        if (!cmp.added.length && !cmp.removed.length){
           bits.push('<b>Item list unchanged from ' + esc(invMonthLabel(cmp.prev)) + '</b> (' + cmp.curCount + ' items).');
+        }
+        if (cmp.big.length){
+          bits.push('<b>' + cmp.big.length + ' big amount change' + (cmp.big.length === 1 ? "" : "s") + ' vs ' + esc(invMonthLabel(cmp.prev)) + ':</b> ' +
+            esc(cmp.big.slice(0, 6).map(function(c){
+              return c.item.name + (c.item.pack ? " (" + c.item.pack + ")" : "") + " " +
+                (c.prev == null ? "—" : invFmt(c.prev)) + " → " + (c.curr == null ? "0" : invFmt(c.curr));
+            }).join("; ")) + (cmp.big.length > 6 ? " …" : ""));
         }
         var delta = cmp.curCount - cmp.prevCount;
         if (delta !== 0){
@@ -3891,13 +3970,22 @@
       }
       if (noteText) bits.push('<b>Month comment:</b> ' + esc(noteText));
       el.invCompare.hidden = false;
-      el.invCompare.className = "inv-compare" + (cmp.prev && cmp.same && cmp.curCount === cmp.prevCount ? " ok" : "");
+      el.invCompare.className = "inv-compare" + (!cmp.added.length && !cmp.removed.length && !cmp.big.length && cmp.prev && cmp.curCount === cmp.prevCount ? " ok" : "");
       el.invCompare.innerHTML = bits.join("<br/>");
+      if (el.invCompareTable){
+        if (invShowCompare && cmp.prev && cmp.changes.length){
+          el.invCompareTable.hidden = false;
+          el.invCompareTable.innerHTML = invCompareTableHtml(cmp);
+        } else {
+          el.invCompareTable.hidden = true;
+          el.invCompareTable.innerHTML = "";
+        }
+      }
     }
 
     if (!items.length){
       el.invTable.innerHTML = '<div class="inv-empty">No inventory yet for ' + esc(invMonthLabel(key)) +
-        '.<br/>Use “Copy previous month” or add items below.</div>' + invAddRowHtml();
+        '.<br/>Press “Start new month (0)” to copy the previous item list with zero quantities, or add items below.</div>' + invAddRowHtml();
       return;
     }
 
@@ -3956,16 +4044,16 @@
     var old = invMonthData(prev, false);
     if (!old || !old.items.length){ toast("The previous month has no items"); return; }
     var current = invMonthData(key, true);
-    if (current.items.length && !confirm("Replace this month's " + current.items.length + " items with a fresh copy of " + invMonthLabel(prev) + "?")) return;
+    if (current.items.length && !confirm("Replace this month's " + current.items.length + " items with the item list from " + invMonthLabel(prev) + "? All quantities will start at 0.")) return;
     current.items = old.items.map(function(it){
       return {
         id: uid(), group: it.group, name: it.name, pack: it.pack, unit: it.unit,
-        qac: it.qac || "", acc: it.acc || "", actual: "", note: ""
+        qac: "", acc: "", actual: "", note: ""
       };
     });
     current.note = "";
     commit();
-    toast("Copied " + current.items.length + " items from " + invMonthLabel(prev) + " — actuals cleared");
+    toast("Started " + current.items.length + " items from " + invMonthLabel(prev) + " — all values at 0");
   }
   function exportInventoryCSV(){
     var key = invMonthKey(cursor);
@@ -4523,7 +4611,6 @@
         '<span class="ts-hrs" data-job-hrs="' + esc(job.id) + '">' + fmtHours(jobHours(job)) + "</span>" +
         '<input type="number" step="0.01" min="0" data-job-field="rate" placeholder="0.00" value="' + esc(job.rate) + '" aria-label="Flat rate for ' + esc(mech.name) + '"/>' +
         '<input list="tsWorkTypes" data-job-field="type" maxlength="60" placeholder="e.g. 10KM" value="' + esc(job.type) + '" aria-label="Type of work for ' + esc(mech.name) + '"/>' +
-        '<input data-job-field="desc" maxlength="200" placeholder="Job description" value="' + esc(job.desc) + '" aria-label="Job description for ' + esc(mech.name) + '"/>' +
         '<button type="button" class="ts-del" data-ts-del title="Remove this job" aria-label="Remove this job">×</button>' +
       "</div>";
   }
@@ -4707,7 +4794,7 @@
       var qcByMech = {};
       qualityListFor(date).forEach(function(x){ qcByMech[x.mechanic.id] = true; });
 
-      body += '<tbody class="ts-print-day"><tr class="ts-day-band"><td colspan="13">' +
+      body += '<tbody class="ts-print-day"><tr class="ts-day-band"><td colspan="12">' +
           date.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", year:"numeric" }) +
           " <span>· " + visibleCrew.length + " mechanics · " + fmtHours(dayTotals.hours) + " h</span>" +
         "</td></tr></tbody>";
@@ -4746,7 +4833,6 @@
               '<td class="ts-c">' + (hours ? fmtHours(hours) : "") + "</td>" +
               '<td class="ts-c">' + esc(job.rate) + "</td>" +
               "<td>" + esc(job.type) + "</td>" +
-              '<td class="ts-desc">' + esc(job.desc) + "</td>" +
               "<td>" + esc(leaderForBlock(block, shift)) + "</td>" +
             "</tr>";
         });
@@ -4796,12 +4882,12 @@
             '<colgroup>' +
               '<col style="width:3.8%"/><col style="width:4.2%"/><col style="width:10.5%"/><col style="width:9.5%"/>' +
               '<col style="width:8%"/><col style="width:6%"/><col style="width:6%"/><col style="width:5%"/>' +
-              '<col style="width:5%"/><col style="width:5%"/><col style="width:13%"/><col style="width:17%"/><col style="width:7%"/>' +
+              '<col style="width:5%"/><col style="width:5%"/><col style="width:30%"/><col style="width:7%"/>' +
             "</colgroup>" +
             "<thead><tr>" +
               "<th>Date</th><th>Day</th><th>Shift</th><th>Mechanic</th>" +
               "<th>SAP no.</th><th>In</th><th>Out</th><th>Break</th>" +
-              "<th>Hours</th><th>Rate</th><th>Type of work</th><th>Job description</th><th>Group leader</th>" +
+              "<th>Hours</th><th>Rate</th><th>Type of work</th><th>Group leader</th>" +
             "</tr></thead>" +
             body +
           "</table>"
@@ -4819,7 +4905,7 @@
         "<div>Workshop manager<span>Name &amp; signature</span></div>" +
         "<div>Date<span>&nbsp;</span></div>" +
       "</div>" +
-      '<p class="ts-print-note">SAP number and job description are completed by the workshop team. Shift, date and mechanic are generated from the mechanic schedule and should not be changed on this sheet.</p>';
+      '<p class="ts-print-note">SAP number, type of work, time and flat rate are completed by the workshop team. Shift, date and mechanic are generated from the mechanic schedule and should not be changed on this sheet.</p>';
   }
 
   function renderPrint(){
@@ -5813,6 +5899,10 @@
     renderInventory();
   });
   el.invCopyPrev.addEventListener("click", invCopyPrevious);
+  if (el.invCompareBtn) el.invCompareBtn.addEventListener("click", function(){
+    invShowCompare = !invShowCompare;
+    renderInventory();
+  });
   el.invCsv.addEventListener("click", exportInventoryCSV);
 
   el.invTable.addEventListener("input", function(e){
