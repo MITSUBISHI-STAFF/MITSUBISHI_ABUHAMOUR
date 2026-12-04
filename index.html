@@ -1049,6 +1049,8 @@
     .btn.ghost:hover{background:#26262a}
     .btn.danger{background:rgba(230,0,18,.12);border-color:rgba(230,0,18,.5);color:#ff8a93}
     .btn.danger:hover{background:rgba(230,0,18,.22)}
+    .btn.icon-only{width:38px;height:38px;padding:0;justify-content:center;gap:0}
+    .btn.icon-only svg{width:17px;height:17px;display:block}
 
     /* surfaces */
     .panel,.stat,.ts-day,.inv-table-wrap{background:var(--card);border-color:var(--line)}
@@ -1308,8 +1310,8 @@
   </div>
 
   <div class="actions">
-    <button type="button" class="btn" id="csvBtn" title="Download this month as a spreadsheet">Export CSV</button>
-    <button type="button" class="btn primary" id="printBtn" title="Print the monthly timeslot schedule or save it as a PDF to send to the team">Print / PDF</button>
+    <button type="button" class="btn icon-only" id="csvBtn" title="Export CSV" aria-label="Export CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
+    <button type="button" class="btn primary icon-only" id="printBtn" title="Print / PDF" aria-label="Print or save as PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button>
   </div>
 </header>
 
