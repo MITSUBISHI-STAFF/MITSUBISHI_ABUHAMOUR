@@ -1431,6 +1431,17 @@
   .home-dir-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
   .home-dir-row{display:grid;grid-template-columns:1.2fr 1fr 1fr .9fr 1.2fr;gap:8px;padding:7px 9px;background:#1c1c1f;border:1px solid var(--line);border-radius:8px;font-size:11.5px;color:#c7c7cc}
   .home-dir-row b{color:#f4f4f5}
+  .home-leave-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 9px;background:#1c1c1f;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:12px}
+  .home-leave-row b{color:#f4f4f5}
+  .home-leave-status{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:2px 6px;margin-left:auto}
+  .home-leave-status.now{background:rgba(16,185,129,.18);color:#6ee7b7}
+  .home-leave-status.upcoming{background:rgba(59,130,246,.18);color:#93c5fd}
+  .home-leave-status.past{background:#26262a;color:#a1a1aa}
+  .home-leave-days{font-size:10.5px;color:var(--muted)}
+  .home-lube-row{display:flex;align-items:center;gap:8px;padding:7px 9px;background:#1c1c1f;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:12px}
+  .home-lube-slot{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#6ee7b7;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);border-radius:6px;padding:2px 6px}
+  .home-lube-row b{color:#f4f4f5}
+  .home-lube-you{margin-left:auto;font-size:9px;font-weight:800;background:var(--brand);color:#fff;border-radius:999px;padding:1px 7px}
   @media (max-width:780px){
     .home-page{padding:14px}
     .home-grid{grid-template-columns:1fr}
@@ -1598,6 +1609,17 @@
         <button type="button" class="btn" data-home-go="leave">Leave plan</button>
         <button type="button" class="btn" data-home-go="docs" id="homeDocsBtn">Important Docs</button>
       </div>
+    </section>
+    <section class="panel card">
+      <h2>My leave</h2>
+      <div id="homeLeave"><p class="hint">Loading…</p></div>
+    </section>
+    <section class="panel card" id="homeLubeCard" hidden>
+      <div class="home-card-head">
+        <h2>Lube service today</h2>
+        <button type="button" class="btn" id="homeLubeWeek">View lube week</button>
+      </div>
+      <div id="homeLube"></div>
     </section>
   </div>
   <section class="panel card home-dir" id="homeDirectoryCard" hidden>
@@ -3222,6 +3244,10 @@
     homeDocsBtn: document.getElementById("homeDocsBtn"),
     homeDirectoryCard: document.getElementById("homeDirectoryCard"),
     homeDirectory: document.getElementById("homeDirectory"),
+    homeLeave: document.getElementById("homeLeave"),
+    homeLubeCard: document.getElementById("homeLubeCard"),
+    homeLube: document.getElementById("homeLube"),
+    homeLubeWeek: document.getElementById("homeLubeWeek"),
     sfInput: document.getElementById("sfInput"),
     fioriInput: document.getElementById("fioriInput")
   };
@@ -3998,12 +4024,70 @@
     if (el.homeSfHint) el.homeSfHint.textContent = "";
     if (el.homeFioriHint) el.homeFioriHint.textContent = "";
   }
+  function currentStaff(){
+    if (!supaUser) return null;
+    var uname = String(supaDisplayName(supaUser) || "").trim().toLowerCase();
+    var m = state.mechanics.filter(function(x){ return String(x.name || "").trim().toLowerCase() === uname; })[0];
+    if (m) return { id: m.id, name: m.name, role: "Mechanic" };
+    var o = (state.officeStaff || []).filter(function(x){ return String(x.name || "").trim().toLowerCase() === uname; })[0];
+    if (o) return { id: o.id, name: o.name, role: o.role || "Office" };
+    return null;
+  }
+  function renderMyLeave(){
+    if (!el.homeLeave) return;
+    var staff = currentStaff();
+    if (!staff){
+      el.homeLeave.innerHTML = '<p class="hint">No leave is recorded for this login. Leave is managed for mechanics and office staff in the Leave Plan.</p>';
+      return;
+    }
+    var today = iso(TODAY);
+    var items = state.leaves.filter(function(l){ return l.mechId === staff.id; }).sort(function(a, b){
+      return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0);
+    });
+    if (!items.length){
+      el.homeLeave.innerHTML = '<p class="hint">No leave recorded for ' + esc(staff.name) + '.</p>';
+      return;
+    }
+    el.homeLeave.innerHTML = items.map(function(l){
+      var status = l.end < today ? "past" : (l.start <= today ? "now" : "upcoming");
+      var label = status === "past" ? "Past" : (status === "now" ? "Now" : "Upcoming");
+      var days = leaveDays(l);
+      return '<div class="home-leave-row">' +
+        '<span class="leave-type ' + l.type + '">' + esc(leaveShort(l.type)) + '</span>' +
+        '<b>' + esc(fmtLeaveDate(l.start)) + " – " + esc(fmtLeaveDate(l.end)) + '</b>' +
+        '<span class="home-leave-days">' + days + " day" + (days === 1 ? "" : "s") + '</span>' +
+        '<span class="home-leave-status ' + status + '">' + label + '</span>' +
+      '</div>';
+    }).join("");
+  }
+  function renderHomeLube(){
+    if (!el.homeLubeCard) return;
+    if (!isReadOnly()){ el.homeLubeCard.hidden = true; return; }
+    el.homeLubeCard.hidden = false;
+    var me = currentStaff();
+    var list = lubeListFor(TODAY);
+    if (!list.length){
+      el.homeLube.innerHTML = '<p class="hint">No lube service assigned today.</p>';
+      return;
+    }
+    el.homeLube.innerHTML = list.map(function(x){
+      var isMe = me && x.mechanic.id === me.id;
+      return '<div class="home-lube-row">' +
+        '<span class="home-lube-slot">' + esc(x.slot.label) + '</span>' +
+        '<b>' + esc(x.mechanic.name) + '</b>' +
+        (isMe ? '<span class="home-lube-you">You</span>' : "") +
+      '</div>';
+    }).join("");
+  }
+
   function loadHome(){
     if (!el.homePage) return;
     if (el.homeWelcome) el.homeWelcome.textContent = supaUser ? ("Welcome, " + supaDisplayName(supaUser)) : "Welcome";
     if (el.homeRole) el.homeRole.textContent = (isReadOnly() ? "Mechanic (read-only)" : "Supervisor") + (state.branch ? " · " + state.branch : "");
     if (el.homeDocsBtn) el.homeDocsBtn.hidden = isReadOnly();
     updateSfLink();
+    renderMyLeave();
+    renderHomeLube();
     if (!supa || !supaUser){
       if (el.profileView) el.profileView.innerHTML = '<p class="hint">Sign in to see your profile.</p>';
       return;
@@ -6384,6 +6468,7 @@
     if (!el.inventoryPage.hidden) renderInventory();
     if (!el.productivityPage.hidden) renderProductivity();
     updateSfLink();
+    if (currentView === "home"){ renderMyLeave(); renderHomeLube(); }
   }
 
   function commit(){
@@ -7213,6 +7298,7 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-go]") : null;
     if (btn) setView(btn.getAttribute("data-home-go"));
   });
+  if (el.homeLubeWeek) el.homeLubeWeek.addEventListener("click", jumpToLube);
   if (el.sfInput) el.sfInput.addEventListener("change", function(){
     state.successfactorsUrl = cleanText(el.sfInput.value, 300);
     commit();
