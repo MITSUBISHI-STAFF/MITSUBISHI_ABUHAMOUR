@@ -903,7 +903,7 @@
     @page{size:A4 landscape;margin:9mm}
     html,body{background:#fff}
     body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .appbar,.stats,.layout,.leave-panel,.cover-panel,.overlay,.toast,.view-tabs,.ts-page,.inv-page,.settings-page,.docs-page{display:none!important}
+    .appbar,.stats,.layout,.leave-panel,.cover-panel,.overlay,.toast,.view-tabs,.ts-page,.inv-page,.settings-page,.docs-page,.home-page{display:none!important}
     .print-only{display:block}
     .print-break{break-before:page;page-break-before:always;height:0}
 
@@ -1410,6 +1410,34 @@
     .modal-head{border-radius:0}
     .modal-foot{border-radius:0}
   }
+  /* ---------- home ---------- */
+  .brand{cursor:pointer}
+  .home-page{max-width:1100px;margin:0 auto;padding:18px 22px 48px}
+  .home-hero{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+  .home-logo{width:72px;height:72px;border-radius:18px;background:#0b0b0b;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+  .home-logo .mm-mark{width:46px;height:46px}
+  .home-hero h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .home-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+  .home-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .home-profile-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:10px}
+  .profile-row{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:#1c1c1f;border:1px solid var(--line);border-radius:9px;min-width:0}
+  .profile-row span{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .profile-row b{font-size:12.5px;font-weight:700;color:#f4f4f5;overflow-wrap:anywhere}
+  .profile-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .home-links{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .home-dir{margin-top:16px}
+  .home-dir-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .home-dir-row{display:grid;grid-template-columns:1.2fr 1fr 1fr .9fr 1.2fr;gap:8px;padding:7px 9px;background:#1c1c1f;border:1px solid var(--line);border-radius:8px;font-size:11.5px;color:#c7c7cc}
+  .home-dir-row b{color:#f4f4f5}
+  @media (max-width:780px){
+    .home-page{padding:14px}
+    .home-grid{grid-template-columns:1fr}
+    .profile-grid{grid-template-columns:1fr}
+    .profile-form-grid{grid-template-columns:1fr}
+    .home-dir-row{grid-template-columns:1fr 1fr;gap:4px}
+  }
+
   /* ---------- important docs ---------- */
   .docs-page{max-width:1100px;margin:0 auto;padding:18px 22px 48px}
   .docs-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
@@ -1488,7 +1516,7 @@
 <body>
 
 <header class="appbar">
-  <div class="brand">
+    <div class="brand" id="brandHome" role="button" tabindex="0" title="Go to Home">
     <div class="logo" aria-hidden="true"><svg class="mm-mark" viewBox="0 0 100 100"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
     <div>
       <h1 id="branchTitle">Service Center Branch</h1>
@@ -1514,6 +1542,7 @@
 </header>
 
 <nav class="view-tabs" aria-label="Pages">
+  <button type="button" class="view-tab" id="tabHome" aria-pressed="false">Home</button>
   <button type="button" class="view-tab is-active" id="tabSchedule" aria-pressed="true">Schedule</button>
   <button type="button" class="view-tab" id="tabTimesheet" aria-pressed="false">Timesheet</button>
   <button type="button" class="view-tab" id="tabLeave" aria-pressed="false">Leave Plan</button>
@@ -1522,6 +1551,57 @@
   <button type="button" class="view-tab" id="tabSettings" aria-pressed="false">Settings</button>
   <button type="button" class="view-tab" id="tabDocs" aria-pressed="false">Important Docs</button>
 </nav>
+
+<div class="home-page" id="homePage" hidden>
+  <div class="home-hero">
+    <div class="home-logo" aria-hidden="true"><svg viewBox="0 0 100 100" class="mm-mark"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
+    <div>
+      <h2 id="homeWelcome">Welcome</h2>
+      <p class="hint" id="homeRole"></p>
+    </div>
+  </div>
+  <div class="home-grid">
+    <section class="panel card">
+      <div class="home-card-head">
+        <h2>My profile</h2>
+        <div class="home-profile-actions">
+          <button type="button" class="btn" id="profileEdit">Edit</button>
+          <button type="button" class="btn primary" id="profileSave" hidden>Save</button>
+          <button type="button" class="btn ghost" id="profileCancel" hidden>Cancel</button>
+        </div>
+      </div>
+      <div id="profileView"><p class="hint">Loading your profile…</p></div>
+      <form id="profileForm" hidden>
+        <div class="profile-form-grid">
+          <div class="field"><label for="pfName">Full name</label><input id="pfName" maxlength="80" autocomplete="name"/></div>
+          <div class="field"><label for="pfEmp">Employee no.</label><input id="pfEmp" maxlength="30"/></div>
+          <div class="field"><label for="pfTitle">Job title</label><input id="pfTitle" maxlength="80"/></div>
+          <div class="field"><label for="pfDept">Department</label><input id="pfDept" maxlength="80"/></div>
+          <div class="field"><label for="pfPhone">Phone</label><input id="pfPhone" maxlength="40" autocomplete="tel"/></div>
+          <div class="field"><label for="pfEmail">Email</label><input id="pfEmail" type="email" maxlength="120" autocomplete="email"/></div>
+          <div class="field"><label for="pfEmergency">Emergency contact</label><input id="pfEmergency" maxlength="120"/></div>
+          <div class="field"><label for="pfJoin">Join date</label><input id="pfJoin" type="date"/></div>
+        </div>
+        <div class="field"><label for="pfNotes">Notes</label><input id="pfNotes" maxlength="200"/></div>
+        <p class="auth-error" id="profileMsg" hidden></p>
+      </form>
+    </section>
+    <section class="panel card">
+      <h2>Quick links</h2>
+      <button type="button" class="btn" id="homeSf">Open SuccessFactors</button>
+      <p class="hint" id="homeSfHint"></p>
+      <div class="home-links">
+        <button type="button" class="btn" data-home-go="schedule">Schedule</button>
+        <button type="button" class="btn" data-home-go="leave">Leave plan</button>
+        <button type="button" class="btn" data-home-go="docs" id="homeDocsBtn">Important Docs</button>
+      </div>
+    </section>
+  </div>
+  <section class="panel card home-dir" id="homeDirectoryCard" hidden>
+    <h2>Staff directory</h2>
+    <div id="homeDirectory"></div>
+  </section>
+</div>
 
 <main id="schedulePage">
   <section class="stats" id="stats" aria-label="Schedule summary"></section>
@@ -1679,6 +1759,10 @@
         <div class="field">
           <label for="branchInput">Branch name</label>
           <input id="branchInput" maxlength="60" autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="sfInput">SuccessFactors link</label>
+          <input id="sfInput" maxlength="300" placeholder="https://..." autocomplete="off"/>
         </div>
         <div class="field">
           <label>Closed days (no auto schedule)</label>
@@ -2258,6 +2342,7 @@
     return {
       version: 5,
       branch: "Service Center Branch",
+      successfactorsUrl: "",
       mechanics: mechs,
       officeStaff: seedOfficeStaff(),
       closedDays: [5],              /* Friday */
@@ -2282,6 +2367,7 @@
     var s = defaultState();
     if (!data || typeof data !== "object") return s;
     if (typeof data.branch === "string" && data.branch.trim()) s.branch = data.branch.trim();
+    s.successfactorsUrl = cleanText(data.successfactorsUrl, 300);
     if (Array.isArray(data.mechanics)){
       s.mechanics = data.mechanics.map(function(m, i){
         return {
@@ -3100,7 +3186,32 @@
     docsUpload: document.getElementById("docsUpload"),
     docsRefresh: document.getElementById("docsRefresh"),
     docsStatus: document.getElementById("docsStatus"),
-    docsList: document.getElementById("docsList")
+    docsList: document.getElementById("docsList"),
+    tabHome: document.getElementById("tabHome"),
+    homePage: document.getElementById("homePage"),
+    homeWelcome: document.getElementById("homeWelcome"),
+    homeRole: document.getElementById("homeRole"),
+    profileView: document.getElementById("profileView"),
+    profileForm: document.getElementById("profileForm"),
+    profileEdit: document.getElementById("profileEdit"),
+    profileSave: document.getElementById("profileSave"),
+    profileCancel: document.getElementById("profileCancel"),
+    profileMsg: document.getElementById("profileMsg"),
+    pfName: document.getElementById("pfName"),
+    pfEmp: document.getElementById("pfEmp"),
+    pfTitle: document.getElementById("pfTitle"),
+    pfDept: document.getElementById("pfDept"),
+    pfPhone: document.getElementById("pfPhone"),
+    pfEmail: document.getElementById("pfEmail"),
+    pfEmergency: document.getElementById("pfEmergency"),
+    pfJoin: document.getElementById("pfJoin"),
+    pfNotes: document.getElementById("pfNotes"),
+    homeSf: document.getElementById("homeSf"),
+    homeSfHint: document.getElementById("homeSfHint"),
+    homeDocsBtn: document.getElementById("homeDocsBtn"),
+    homeDirectoryCard: document.getElementById("homeDirectoryCard"),
+    homeDirectory: document.getElementById("homeDirectory"),
+    sfInput: document.getElementById("sfInput")
   };
 
     /* ============================== team sync ============================== */
@@ -3453,6 +3564,7 @@
     if (el.tabInventory) el.tabInventory.hidden = ro;
     if (el.tabProductivity) el.tabProductivity.hidden = ro;
     if (el.tabDocs) el.tabDocs.hidden = ro;
+    if (el.homeDocsBtn) el.homeDocsBtn.hidden = ro;
     if (el.csvBtn) el.csvBtn.hidden = ro;
     if (el.printBtn) el.printBtn.hidden = ro;
     var side = document.querySelector(".side");
@@ -3566,8 +3678,9 @@
     if (el.authPass) el.authPass.value = "";
     hideAuthGate();
     applyRoleUI();
+    setView("home");
     setSyncState("busy", "Loading shared data…");
-    supaPull().then(function(){ startSyncLoop(); });
+    supaPull().then(function(){ startSyncLoop(); if (currentView === "home") loadHome(); });
   }
   function submitSupabaseLogin(e){
     if (e) e.preventDefault();
@@ -3756,6 +3869,145 @@
       });
     }
     next();
+  }
+
+  var currentProfile = null;
+
+  function fmtProfileDate(s){
+    if (!s) return "";
+    var d = new Date(String(s) + "T00:00:00");
+    return isNaN(d.getTime()) ? String(s) : d.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" });
+  }
+  function renderProfileSummary(p){
+    if (!el.profileView) return;
+    if (!p){ el.profileView.innerHTML = '<p class="hint">No profile yet. Press Edit to add your details.</p>'; return; }
+    var rows = [
+      ["Full name", p.full_name],
+      ["Employee no.", p.employee_no],
+      ["Job title", p.job_title],
+      ["Department", p.department],
+      ["Phone", p.phone],
+      ["Email", p.email],
+      ["Emergency contact", p.emergency_contact],
+      ["Join date", fmtProfileDate(p.join_date)],
+      ["Notes", p.notes]
+    ].filter(function(r){ return r[1]; });
+    if (!rows.length){ el.profileView.innerHTML = '<p class="hint">No profile details yet. Press Edit to add them.</p>'; return; }
+    el.profileView.innerHTML = '<div class="profile-grid">' + rows.map(function(r){
+      return '<div class="profile-row"><span>' + esc(r[0]) + "</span><b>" + esc(r[1]) + "</b></div>";
+    }).join("") + "</div>";
+  }
+  function editProfile(){
+    var p = currentProfile || {};
+    function set(node, v){ if (node) node.value = v == null ? "" : v; }
+    set(el.pfName, p.full_name || (supaUser ? supaDisplayName(supaUser) : ""));
+    set(el.pfEmp, p.employee_no);
+    set(el.pfTitle, p.job_title);
+    set(el.pfDept, p.department);
+    set(el.pfPhone, p.phone);
+    set(el.pfEmail, p.email);
+    set(el.pfEmergency, p.emergency_contact);
+    set(el.pfJoin, p.join_date);
+    set(el.pfNotes, p.notes);
+    if (el.profileForm) el.profileForm.hidden = false;
+    if (el.profileEdit) el.profileEdit.hidden = true;
+    if (el.profileSave) el.profileSave.hidden = false;
+    if (el.profileCancel) el.profileCancel.hidden = false;
+    if (el.profileMsg) el.profileMsg.hidden = true;
+    if (el.pfName) el.pfName.focus();
+  }
+  function cancelProfile(){
+    if (el.profileForm) el.profileForm.hidden = true;
+    if (el.profileEdit) el.profileEdit.hidden = false;
+    if (el.profileSave) el.profileSave.hidden = true;
+    if (el.profileCancel) el.profileCancel.hidden = true;
+    if (el.profileMsg) el.profileMsg.hidden = true;
+    renderProfileSummary(currentProfile);
+  }
+  function saveProfile(e){
+    if (e) e.preventDefault();
+    if (!supa || !supaUser) return;
+    var payload = {
+      user_id: supaUser.id,
+      full_name: cleanText(el.pfName.value, 80),
+      employee_no: cleanText(el.pfEmp.value, 30),
+      job_title: cleanText(el.pfTitle.value, 80),
+      department: cleanText(el.pfDept.value, 80),
+      phone: cleanText(el.pfPhone.value, 40),
+      email: cleanText(el.pfEmail.value, 120),
+      emergency_contact: cleanText(el.pfEmergency.value, 120),
+      join_date: el.pfJoin.value || null,
+      notes: cleanText(el.pfNotes.value, 200),
+      updated_at: new Date().toISOString()
+    };
+    if (el.profileSave){ el.profileSave.disabled = true; el.profileSave.textContent = "Saving…"; }
+    if (el.profileMsg) el.profileMsg.hidden = true;
+    supa.from("staff_profiles").upsert(payload, { onConflict: "user_id" }).then(function(res){
+      if (res.error) throw res.error;
+      currentProfile = payload;
+      renderProfileSummary(currentProfile);
+      if (el.profileForm) el.profileForm.hidden = true;
+      if (el.profileEdit) el.profileEdit.hidden = false;
+      if (el.profileSave) el.profileSave.hidden = true;
+      if (el.profileCancel) el.profileCancel.hidden = true;
+      toast("Profile saved");
+      if (!isReadOnly()) loadDirectory();
+    }).catch(function(err){
+      if (el.profileMsg){ el.profileMsg.hidden = false; el.profileMsg.textContent = "Could not save — " + (err && err.message ? err.message : err); }
+    }).then(function(){
+      if (el.profileSave){ el.profileSave.disabled = false; el.profileSave.textContent = "Save"; }
+    });
+  }
+  function loadDirectory(){
+    if (!el.homeDirectoryCard || !el.homeDirectory || !supa || isReadOnly()){ if (el.homeDirectoryCard) el.homeDirectoryCard.hidden = true; return; }
+    supa.from("staff_profiles").select("full_name,employee_no,job_title,department,phone,email").order("full_name").then(function(res){
+      if (res.error){ el.homeDirectoryCard.hidden = true; return; }
+      var rows = res.data || [];
+      if (!rows.length){ el.homeDirectoryCard.hidden = true; return; }
+      el.homeDirectoryCard.hidden = false;
+      el.homeDirectory.innerHTML = '<div class="home-dir-list">' + rows.map(function(r){
+        return '<div class="home-dir-row">' +
+          '<b>' + esc(r.full_name || "—") + "</b>" +
+          "<span>" + esc(r.job_title || "") + "</span>" +
+          "<span>" + esc(r.department || "") + "</span>" +
+          "<span>" + esc(r.phone || "") + "</span>" +
+          "<span>" + esc(r.email || "") + "</span>" +
+        "</div>";
+      }).join("") + "</div>";
+    });
+  }
+  function updateSfLink(){
+    var url = (state.successfactorsUrl || "").trim();
+    if (el.homeSf) el.homeSf.disabled = !url;
+    if (el.homeSfHint) el.homeSfHint.textContent = url ? "" : "Ask a supervisor to add the SuccessFactors link in Settings.";
+  }
+  function loadHome(){
+    if (!el.homePage) return;
+    if (el.homeWelcome) el.homeWelcome.textContent = supaUser ? ("Welcome, " + supaDisplayName(supaUser)) : "Welcome";
+    if (el.homeRole) el.homeRole.textContent = (isReadOnly() ? "Mechanic (read-only)" : "Supervisor") + (state.branch ? " · " + state.branch : "");
+    if (el.homeDocsBtn) el.homeDocsBtn.hidden = isReadOnly();
+    updateSfLink();
+    if (!supa || !supaUser){
+      if (el.profileView) el.profileView.innerHTML = '<p class="hint">Sign in to see your profile.</p>';
+      return;
+    }
+    supa.from("staff_profiles").select("*").eq("user_id", supaUser.id).maybeSingle().then(function(res){
+      if (res.error) throw res.error;
+      currentProfile = res.data || null;
+      if (currentProfile){
+        renderProfileSummary(currentProfile);
+        if (el.profileForm) el.profileForm.hidden = true;
+        if (el.profileEdit) el.profileEdit.hidden = false;
+        if (el.profileSave) el.profileSave.hidden = true;
+        if (el.profileCancel) el.profileCancel.hidden = true;
+      } else {
+        renderProfileSummary(null);
+        editProfile();
+      }
+    }).catch(function(err){
+      if (el.profileView) el.profileView.innerHTML = '<p class="hint">Could not load your profile — ' + esc(err && err.message ? err.message : err) + '. If this is the first time, run supabase-profiles.sql in Supabase.</p>';
+    });
+    if (!isReadOnly()) loadDirectory();
   }
 
   function initSupabase(){
@@ -4717,6 +4969,7 @@
 
   function renderSettings(){
     if (document.activeElement !== el.branchInput) el.branchInput.value = state.branch;
+    if (el.sfInput && document.activeElement !== el.sfInput) el.sfInput.value = state.successfactorsUrl || "";
     el.resetWeekly.checked = state.resetWeekly;
     el.dayToggles.innerHTML = WEEK_ORDER.map(function(i){
       return '<button type="button" class="day-toggle' + (state.closedDays.indexOf(i) > -1 ? " on" : "") +
@@ -6263,6 +6516,8 @@
     var inventory = view === "inventory";
     var settings = view === "settings";
     var docs = view === "docs";
+    var home = view === "home";
+    el.homePage.hidden = !home;
     el.schedulePage.hidden = !schedule;
     el.timesheetPage.hidden = !timesheet;
     el.leavePage.hidden = !leave;
@@ -6277,6 +6532,7 @@
     el.tabInventory.classList.toggle("is-active", inventory);
     el.tabSettings.classList.toggle("is-active", settings);
     el.tabDocs.classList.toggle("is-active", docs);
+    el.tabHome.classList.toggle("is-active", home);
     el.tabSchedule.setAttribute("aria-pressed", schedule ? "true" : "false");
     el.tabTimesheet.setAttribute("aria-pressed", timesheet ? "true" : "false");
     el.tabLeave.setAttribute("aria-pressed", leave ? "true" : "false");
@@ -6284,12 +6540,14 @@
     el.tabInventory.setAttribute("aria-pressed", inventory ? "true" : "false");
     el.tabSettings.setAttribute("aria-pressed", settings ? "true" : "false");
     el.tabDocs.setAttribute("aria-pressed", docs ? "true" : "false");
+    el.tabHome.setAttribute("aria-pressed", home ? "true" : "false");
     renderHeader();
     if (timesheet) renderTimesheet();
     if (leave) renderLeaveSection();
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
     if (docs) docsRefresh();
+    if (home) loadHome();
     if (settings && el.settingsWho && supaUser){
       el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (isReadOnly() ? "Mechanic (read-only)" : "Supervisor");
     }
@@ -6302,6 +6560,12 @@
   el.tabInventory.addEventListener("click", function(){ setView("inventory"); });
   el.tabSettings.addEventListener("click", function(){ setView("settings"); });
   if (el.tabDocs) el.tabDocs.addEventListener("click", function(){ setView("docs"); });
+  if (el.tabHome) el.tabHome.addEventListener("click", function(){ setView("home"); });
+  var brandHome = document.getElementById("brandHome");
+  if (brandHome){
+    brandHome.addEventListener("click", function(){ setView("home"); });
+    brandHome.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); setView("home"); } });
+  }
 
   el.prodWeeks.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-prod-week]") : null;
@@ -6922,6 +7186,24 @@
   if (el.resetBack) el.resetBack.addEventListener("click", function(){ showResetForm(false); });
   if (el.resetForm) el.resetForm.addEventListener("submit", submitReset);
   if (el.chgForm) el.chgForm.addEventListener("submit", changePassword);
+  if (el.profileEdit) el.profileEdit.addEventListener("click", editProfile);
+  if (el.profileCancel) el.profileCancel.addEventListener("click", cancelProfile);
+  if (el.profileForm) el.profileForm.addEventListener("submit", saveProfile);
+  if (el.profileSave) el.profileSave.addEventListener("click", saveProfile);
+  if (el.homeSf) el.homeSf.addEventListener("click", function(){
+    var url = (state.successfactorsUrl || "").trim();
+    if (url) window.open(url, "_blank", "noopener");
+    else toast("Add the SuccessFactors link in Settings.");
+  });
+  if (el.homePage) el.homePage.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-home-go]") : null;
+    if (btn) setView(btn.getAttribute("data-home-go"));
+  });
+  if (el.sfInput) el.sfInput.addEventListener("change", function(){
+    state.successfactorsUrl = cleanText(el.sfInput.value, 300);
+    commit();
+    updateSfLink();
+  });
   if (el.docsUpload) el.docsUpload.addEventListener("click", function(){ if (el.docsInput) el.docsInput.click(); });
   if (el.docsInput) el.docsInput.addEventListener("change", function(){ docsUploadFiles(el.docsInput.files); });
   if (el.docsRefresh) el.docsRefresh.addEventListener("click", docsRefresh);
