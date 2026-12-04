@@ -3607,6 +3607,7 @@
     if (el.tabInventory) el.tabInventory.hidden = ro;
     if (el.tabProductivity) el.tabProductivity.hidden = ro;
     if (el.tabDocs) el.tabDocs.hidden = ro;
+    if (el.tabHome) el.tabHome.hidden = isAdminAccount();
     if (el.homeDocsBtn) el.homeDocsBtn.hidden = ro;
     if (el.csvBtn) el.csvBtn.hidden = ro;
     if (el.printBtn) el.printBtn.hidden = ro;
@@ -3626,6 +3627,7 @@
     if (el.authWho) el.authWho.textContent = supaDisplayName(supaUser) + (ro ? " · Read-only" : " · Supervisor");
     if (el.settingsWho && supaUser) el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (ro ? "Mechanic (read-only)" : "Supervisor");
     if (ro && (currentView === "timesheet" || currentView === "inventory" || currentView === "productivity" || currentView === "docs")) setView("schedule");
+    if (isAdminAccount() && currentView === "home") setView("schedule");
     renderLeaveSection();
     renderCoverage();
   }
@@ -3721,7 +3723,7 @@
     if (el.authPass) el.authPass.value = "";
     hideAuthGate();
     applyRoleUI();
-    setView("home");
+    if (isAdminAccount()) setView("schedule"); else setView("home");
     setSyncState("busy", "Loading shared data…");
     supaPull().then(function(){ startSyncLoop(); if (currentView === "home") loadHome(); });
   }
@@ -6618,6 +6620,7 @@
   /* ---------------------------- page tabs ---------------------------- */
   function setView(view){
     if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "productivity" || view === "docs")) view = "schedule";
+    if (isAdminAccount() && view === "home") view = "schedule";
     currentView = view;
     var schedule = view === "schedule";
     var timesheet = view === "timesheet";
