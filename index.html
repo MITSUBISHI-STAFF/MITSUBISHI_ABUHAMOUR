@@ -1622,10 +1622,6 @@
       <div id="homeLube"></div>
     </section>
   </div>
-  <section class="panel card home-dir" id="homeDirectoryCard" hidden>
-    <h2>Staff directory</h2>
-    <div id="homeDirectory"></div>
-  </section>
 </div>
 
 <main id="schedulePage">
@@ -2013,6 +2009,10 @@
       </form>
     </section>
   </div>
+  <section class="panel card home-dir" id="homeDirectoryCard" hidden>
+    <h2>Staff directory</h2>
+    <div id="homeDirectory"></div>
+  </section>
 </div>
 
 <div class="docs-page" id="docsPage" hidden>
@@ -6663,6 +6663,10 @@
     if (home) loadHome();
     if (settings && el.settingsWho && supaUser){
       el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (isReadOnly() ? "Mechanic (read-only)" : "Supervisor");
+    }
+    if (settings){
+      if (isAdminAccount()) loadDirectory();
+      else if (el.homeDirectoryCard) el.homeDirectoryCard.hidden = true;
     }
     window.scrollTo(0, 0);
   }
