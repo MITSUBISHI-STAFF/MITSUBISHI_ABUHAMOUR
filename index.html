@@ -4150,7 +4150,7 @@
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if (renamer && el.pdfRenamerFrame && !el.pdfRenamerFrame.getAttribute("src")){
-      el.pdfRenamerFrame.src = "tools/pdf-renamer.html";
+      el.pdfRenamerFrame.src = "tools/pdf-renamer.html?v=2";
     }
   }
 
@@ -7571,7 +7571,7 @@
     if (el.tabQuotation) el.tabQuotation.setAttribute("aria-pressed", quotation ? "true" : "false");
     el.tabHome.setAttribute("aria-pressed", home ? "true" : "false");
     if (quotation && el.quotationFrame && !el.quotationFrame.getAttribute("src")){
-      el.quotationFrame.src = "tools/quotation.html";
+      el.quotationFrame.src = "tools/quotation.html?v=1";
     }
     if (docs) applyDocsSub(docsSub);
     renderHeader();
