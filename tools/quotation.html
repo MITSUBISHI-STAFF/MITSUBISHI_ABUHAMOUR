@@ -1,0 +1,3778 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Qatar Automobile Company vehicle service quotations for Mitsubishi and MG, with your own labour and parts prices. Adjust every price, print or save as PDF. Works offline.">
+<title>Qatar Automobile Company — Vehicle Service Quotation</title>
+<style>
+/* ---------------------------------------------------------------------------
+   Vehicle Service Quotation — styles
+--------------------------------------------------------------------------- */
+
+:root {
+  --bg: #edf1f7;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --muted: #62718a;
+  --line: #dbe3ef;
+  --line-soft: #eef3fa;
+  --navy: #0f172a;
+  --navy-2: #1e293b;
+  --red: #c8102e;
+  --red-dark: #a30d25;
+  --red-soft: #fdecef;
+  --teal: #0f766e;
+  --ok: #067647;
+  --ok-soft: #dcfae6;
+  --warn: #a15c07;
+  --warn-soft: #fef3c7;
+  --bad: #b42318;
+  --bad-soft: #fee4e2;
+  --info: #1d4ed8;
+  --info-soft: #e0e7ff;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 16px 34px -26px rgba(15, 23, 42, .5);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  background:
+    radial-gradient(1000px 480px at 100% -10%, #e2eafc 0%, rgba(226, 234, 252, 0) 60%),
+    radial-gradient(820px 460px at -8% 0%, #fde8ec 0%, rgba(253, 232, 236, 0) 55%),
+    var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+body.modal-open { overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3, h4, p { margin: 0; }
+b, strong { font-weight: 700; }
+
+/* ---------- top bar ---------- */
+.appbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, .9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; gap: 12px; align-items: center; min-width: 230px; }
+.logo {
+  width: 44px; height: 44px; border-radius: 13px; flex: none;
+  background: #fff; display: grid; place-items: center;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 20px -12px rgba(15, 23, 42, .8);
+}
+.logo svg { width: 28px; height: 28px; display: block; }
+.brand-text h1 { font-size: 16px; font-weight: 750; letter-spacing: -.02em; }
+.brand-text p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--line-soft); border-radius: 12px; flex-wrap: wrap; }
+.tab-btn {
+  border: 0; background: transparent; color: var(--muted);
+  padding: 8px 14px; border-radius: 9px; font-size: 13.5px; font-weight: 600;
+}
+.tab-btn:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
+.tab-btn.active { background: var(--navy); color: #fff; box-shadow: 0 6px 14px -10px rgba(15, 23, 42, .9); }
+.appbar-side { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .15); }
+
+.appfoot {
+  max-width: 1480px; margin: 8px auto 32px; padding: 0 24px;
+  display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: space-between;
+  color: var(--muted); font-size: 12px;
+}
+
+#view { max-width: 1480px; margin: 0 auto; padding: 22px 24px 8px; }
+
+/* ---------- page furniture ---------- */
+.page-head { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
+.page-title h2 { font-size: 24px; letter-spacing: -.03em; font-weight: 760; }
+.page-title p { color: var(--muted); font-size: 13.5px; margin-top: 4px; max-width: 760px; }
+.page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.save-state { font-size: 12px; color: var(--muted); margin-right: 4px; }
+
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px;
+}
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.card-head h3 { font-size: 15.5px; font-weight: 720; letter-spacing: -.01em; }
+.card-head p { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+.subhead { font-size: 11.5px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 700; margin: 16px 0 8px; }
+.subhead:first-child { margin-top: 0; }
+.card > .subhead:first-of-type { margin-top: 0; }
+
+/* ---------- forms ---------- */
+.fields { display: grid; gap: 11px 14px; }
+.fields.one { grid-template-columns: 1fr; }
+.fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fields.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fields.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.fields label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.fields label > span, .inline-field > span {
+  font-size: 11px; font-weight: 650; color: var(--muted); letter-spacing: .02em;
+}
+.fields .wide { grid-column: span 2; }
+.fields.six .wide { grid-column: span 2; }
+.split { display: grid; grid-template-columns: 1fr 1.25fr; gap: 22px; }
+.split > div { min-width: 0; }
+
+input[type="text"], input[type="tel"], input[type="email"], input[type="number"],
+input[type="date"], input[type="search"], select, textarea {
+  width: 100%; border: 1px solid var(--line); background: #fff;
+  border-radius: 9px; padding: 8px 10px; font-size: 13.5px; color: var(--ink);
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+input[type="number"] { font-variant-numeric: tabular-nums; }
+textarea { resize: vertical; line-height: 1.45; }
+input:hover, select:hover, textarea:hover { border-color: #c3cfdf; }
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(200, 16, 46, .12);
+}
+input::placeholder, textarea::placeholder { color: #a3afc2; }
+.inline-field { display: flex; align-items: center; gap: 8px; }
+.inline-field input { width: 92px; }
+.inline-field em { font-style: normal; font-size: 12px; color: var(--muted); }
+.check-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
+.check-line input { width: auto; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+.hint.tight { margin: 2px 0 8px; }
+.muted { color: var(--muted); font-weight: 400; }
+.tiny { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+  transition: background .15s, border-color .15s, transform .05s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--line-soft); border-color: #c9d5e6; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+.btn-primary:hover { background: #1c2b45; border-color: #1c2b45; }
+.btn-accent { background: var(--red); border-color: var(--red); color: #fff; }
+.btn-accent:hover { background: var(--red-dark); border-color: var(--red-dark); }
+.btn-mini { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.wide-btn { width: 100%; margin-top: 16px; padding: 10px 14px; }
+.danger-outline { color: var(--bad); border-color: #f3c4bf; }
+.danger-outline:hover { background: var(--bad-soft); border-color: #eea9a1; }
+.link-btn {
+  border: 0; background: none; color: var(--red); font-size: 12.5px; font-weight: 650;
+  padding: 2px 0; text-decoration: underline; text-underline-offset: 2px;
+}
+.link-btn:hover { color: var(--red-dark); }
+.push { margin-left: auto; }
+.icon-btn {
+  width: 28px; height: 28px; display: inline-grid; place-items: center;
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  border-radius: 8px; font-size: 15px; line-height: 1;
+}
+.icon-btn:hover { background: var(--line-soft); color: var(--ink); border-color: var(--line); }
+.icon-btn.danger:hover { background: var(--bad-soft); color: var(--bad); border-color: #f2b8b2; }
+.icon-btn.open { color: var(--ink); background: var(--line-soft); }
+
+/* ---------- chips & tags ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  background: var(--line-soft); color: var(--muted); white-space: nowrap;
+}
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.info { background: var(--info-soft); color: var(--info); }
+.tag {
+  display: inline-block; background: var(--line-soft); color: var(--muted);
+  border-radius: 6px; padding: 1px 6px; font-size: 10.5px; font-weight: 650; margin-left: 8px;
+}
+
+/* ---------- quote layout ---------- */
+.quote-grid { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 16px; align-items: start; }
+.col-main { min-width: 0; }
+.col-side { position: sticky; top: 86px; }
+
+/* ---------- catalogue ---------- */
+.catalog {
+  border: 1px solid var(--line); border-radius: 12px; background: #fbfdff;
+  padding: 12px; margin-bottom: 16px;
+}
+.catalog-search { display: flex; gap: 10px; align-items: center; }
+.catalog-search input { flex: 1; }
+.cat-count { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: thin; }
+.chip-btn {
+  border: 1px solid var(--line); background: #fff; color: var(--muted);
+  border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.chip-btn:hover { border-color: #c0cddf; color: var(--ink); }
+.chip-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.cat-list { max-height: 306px; overflow-y: auto; margin-top: 8px; border-top: 1px solid var(--line-soft); }
+.cat-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 4px; border-bottom: 1px solid var(--line-soft);
+}
+.cat-item:last-child { border-bottom: 0; }
+.cat-item:hover { background: #f3f7fd; }
+.cat-info { flex: 1; min-width: 0; }
+.cat-name { font-size: 13.5px; font-weight: 600; }
+.cat-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.cat-price { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.cat-price .cur { font-size: 10px; color: var(--muted); font-weight: 700; }
+.btn-add { border-color: #cdd9e9; }
+
+/* ---------- quotation lines ---------- */
+.lines-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.lines-table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+.lines-table th {
+  background: #f7fafd; border-bottom: 1px solid var(--line);
+  padding: 9px 10px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--muted); text-align: left; font-weight: 700;
+}
+.lines-table th.ln-money, .lines-table td.ln-money { text-align: right; }
+.lines-table td { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.lines-table tr.line-row:last-of-type td { border-bottom: 0; }
+.ln-no { width: 34px; text-align: center; color: var(--muted); font-size: 12px; }
+.ln-qty { width: 72px; }
+.ln-money { width: 112px; font-variant-numeric: tabular-nums; }
+.ln-money.strong { font-weight: 750; }
+.ln-actions { width: 76px; text-align: right; white-space: nowrap; }
+.ln-desc { min-width: 250px; }
+.ln-desc .name { font-weight: 600; }
+.ln-sub { font-size: 11px; color: var(--muted); margin-top: 2px; padding-left: 3px; }
+.ln-sub .code { font-weight: 700; color: #475569; letter-spacing: .02em; }
+
+.cell-input {
+  width: 100%; border: 1px solid transparent; background: transparent;
+  border-radius: 7px; padding: 6px 7px; font-size: 13px; color: var(--ink);
+}
+.cell-input:hover { border-color: var(--line); background: #fff; }
+.cell-input:focus { outline: none; border-color: var(--red); background: #fff; box-shadow: 0 0 0 3px rgba(200, 16, 46, .1); }
+.cell-input.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cell-select {
+  width: 100%; border: 1px solid transparent; background: transparent;
+  border-radius: 7px; padding: 5px 4px; font-size: 11.5px; color: var(--ink); font-weight: 600;
+}
+.cell-select:hover { border-color: var(--line); background: #fff; }
+.cell-select:focus { outline: none; border-color: var(--red); background: #fff; box-shadow: 0 0 0 3px rgba(200, 16, 46, .1); }
+.mat-type { width: 92px; }
+.mat-type .cell-select { font-size: 11px; padding: 5px 3px; }
+
+.editor-row > td { background: #f8fafd; border-bottom: 1px solid var(--line); padding: 0; }
+.editor { padding: 14px 16px 16px; }
+.editor-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.badge {
+  font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px;
+  background: var(--ok-soft); color: var(--ok); letter-spacing: .02em;
+}
+.badge.manual { background: var(--info-soft); color: var(--info); }
+.editor-total { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.editor-total b { color: var(--ink); font-size: 14px; margin-left: 4px; }
+.labour-grid { display: grid; grid-template-columns: 120px 120px 150px minmax(180px, 1fr); gap: 10px 12px; margin-bottom: 12px; }
+.labour-grid label { display: flex; flex-direction: column; gap: 4px; }
+.labour-grid label > span { font-size: 10.5px; font-weight: 650; color: var(--muted); }
+.labour-grid label.wide { grid-column: auto; }
+.labour-grid em { font-style: normal; font-size: 10px; color: #94a3b8; }
+.mat-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.mat-table th {
+  background: #f6f9fd; font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); font-weight: 700;
+}
+.mat-table td { padding: 3px 6px; border-bottom: 1px solid var(--line-soft); }
+.mat-table tr:last-child td { border-bottom: 0; }
+.mat-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.mat-table .partno { width: 120px; }
+.mat-table th.num { text-align: right; }
+.mat-table .sp-check { width: 30px; text-align: center; }
+.mat-table tr.sp-off td { opacity: .45; }
+.mat-table tr.sp-off td.sp-check { opacity: 1; }
+.mat-table input[type="checkbox"] { width: auto; }
+.sp-save { margin-top: 16px; }
+.editor-foot { display: flex; align-items: center; gap: 12px; margin-top: 9px; }
+.editor-foot .muted { font-size: 11.5px; }
+
+/* ---------- summary ---------- */
+.summary { padding-bottom: 16px; }
+.sum-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 13px; }
+.sum-row > span:first-child { color: var(--muted); }
+.sum-row b { font-variant-numeric: tabular-nums; font-weight: 650; }
+.sum-row.subtotal { border-top: 1px solid var(--line-soft); margin-top: 3px; padding-top: 10px; }
+.sum-row.subtotal > span, .sum-row.subtotal b { color: var(--ink); font-weight: 700; }
+.sum-row.disc { border-top: 1px solid var(--line-soft); margin-top: 3px; padding-top: 10px; }
+.sum-note { font-size: 10.5px; color: var(--muted); margin: 2px 0 6px; }
+.sum-row.vat { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 10px; }
+.disc-ctl { display: flex; gap: 6px; align-items: center; }
+.disc-ctl input { width: 84px; text-align: right; padding: 5px 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.disc-ctl select { width: 78px; padding: 5px 6px; font-size: 12.5px; }
+.disc-ctl .pct { font-size: 12px; color: var(--muted); }
+.sum-row.muted { padding: 2px 0; font-size: 12px; }
+.sum-row.muted b { color: var(--muted); font-weight: 600; }
+.sum-row.grand {
+  border-top: 2px solid var(--navy); margin-top: 10px; padding-top: 12px;
+  align-items: baseline;
+}
+.sum-row.grand > span { color: var(--ink); font-weight: 750; font-size: 14px; }
+.sum-row.grand b { font-size: 23px; letter-spacing: -.03em; font-weight: 800; }
+.sum-row.grand .cur { font-size: 11px; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+.words { background: var(--line-soft); border-radius: 10px; padding: 9px 11px; margin-top: 10px; }
+.words span { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.words em { display: block; font-style: normal; font-size: 12px; line-height: 1.45; margin-top: 3px; color: #334155; }
+.print-hint { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+.side-links { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; margin-top: 10px; }
+
+/* ---------- tables ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.toolbar input[type="search"] { flex: 1; min-width: 200px; }
+.toolbar select { width: auto; min-width: 170px; }
+.toolbar .muted { font-size: 12px; white-space: nowrap; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.data-table { width: 100%; border-collapse: collapse; min-width: 780px; }
+.data-table th {
+  background: #f7fafd; border-bottom: 1px solid var(--line); padding: 9px 12px;
+  text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--muted); font-weight: 700;
+}
+.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); font-size: 13px; vertical-align: middle; }
+.data-table tr:last-child td { border-bottom: 0; }
+.data-table .num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table .strong { font-weight: 700; }
+.row-actions { text-align: right; white-space: nowrap; }
+.row-actions .icon-btn { margin-left: 2px; }
+.code-cell { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+.empty {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 34px 16px; color: var(--muted); font-size: 13px; text-align: center;
+}
+.empty b { color: var(--ink); font-size: 14px; }
+.empty.small { padding: 24px 14px; }
+
+/* ---------- price book ---------- */
+.book-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
+.seg { display: flex; gap: 4px; background: var(--line-soft); padding: 4px; border-radius: 11px; }
+.seg-btn { border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 650; }
+.seg-btn:hover { color: var(--ink); }
+.seg-btn.active { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.seg-count { font-size: 10.5px; color: var(--muted); background: var(--line-soft); border-radius: 999px; padding: 1px 6px; margin-left: 3px; }
+.book-table b { font-size: 13px; }
+
+/* ---------- modal ---------- */
+#modal {
+  position: fixed; inset: 0; z-index: 80; display: none;
+  background: rgba(15, 23, 42, .52); backdrop-filter: blur(3px);
+  padding: 24px; overflow-y: auto;
+}
+#modal.open { display: flex; align-items: flex-start; justify-content: center; }
+.modal-card {
+  background: #fff; border-radius: 18px; border: 1px solid var(--line);
+  width: min(880px, 100%); margin: auto; box-shadow: 0 30px 80px -30px rgba(15, 23, 42, .7);
+  overflow: hidden;
+}
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.modal-head h3 { font-size: 17px; font-weight: 750; letter-spacing: -.02em; }
+.modal-head p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.modal-body { padding: 18px 20px; max-height: min(66vh, 720px); overflow-y: auto; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); background: #fafcff; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.check input { width: auto; }
+.model-prices { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 12px; }
+.model-price { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 6px 6px 10px; }
+.model-price span { font-size: 12px; color: var(--muted); }
+.model-price input { width: 100px; padding: 5px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- settings ---------- */
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
+.wide-card { grid-column: 1 / -1; }
+.logo-row { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.logo-preview {
+  width: 150px; height: 64px; border: 1px dashed var(--line); border-radius: 10px;
+  display: grid; place-items: center; background: #fbfdff; overflow: hidden; flex: none;
+}
+.logo-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.logo-preview span { font-size: 11.5px; color: var(--muted); }
+.logo-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px);
+  background: var(--navy); color: #fff; padding: 11px 18px; border-radius: 11px;
+  font-size: 13px; font-weight: 550; box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .8);
+  opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 90;
+  max-width: min(560px, 92vw); text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.bad { background: var(--bad); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1180px) {
+  .quote-grid { grid-template-columns: 1fr; }
+  .col-side { position: static; }
+  .fields.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .appbar { padding: 10px 14px; }
+  #view { padding: 16px 14px 8px; }
+  .appfoot { padding: 0 14px; }
+  .split { grid-template-columns: 1fr; }
+  .fields.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-grid { grid-template-columns: 1fr; }
+  .labour-grid { grid-template-columns: 1fr 1fr; }
+  .labour-grid label.wide { grid-column: span 2; }
+  .page-title h2 { font-size: 21px; }
+}
+@media (max-width: 640px) {
+  .brand-text p { display: none; }
+  .appbar-side { display: none; }
+  .tabs { order: 3; width: 100%; }
+  .tab-btn { flex: 1; padding: 8px 6px; font-size: 12.5px; }
+  .fields.two, .fields.three, .fields.six { grid-template-columns: 1fr 1fr; }
+  .fields .wide, .fields.six .wide { grid-column: span 2; }
+  .page-actions { width: 100%; }
+  .page-actions .btn { flex: 1; }
+  .save-state { width: 100%; }
+  .book-top { gap: 10px; }
+  .modal-body { padding: 14px; }
+}
+
+/* ---------- print ---------- */
+#print-sheet { display: none; }
+
+@media print {
+  @page { size: A4; margin: 10mm 10mm 11mm; }
+  html, body { background: #fff !important; }
+  #app, .toast, #modal { display: none !important; }
+  #print-sheet { display: block !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* sheet (also used for browser print preview) */
+#print-sheet {
+  color: #111827;
+  font-size: 9.4pt;
+  line-height: 1.34;
+}
+.sheet { max-width: 198mm; margin: 0 auto; }
+.p-head { display: flex; justify-content: space-between; gap: 8mm; align-items: flex-start; }
+.p-brand { display: flex; gap: 4mm; align-items: flex-start; max-width: 112mm; }
+.p-mitsu { width: 15mm; height: 15mm; flex: none; object-fit: contain; margin-top: 1mm; }
+.p-logo { max-width: 44mm; max-height: 20mm; object-fit: contain; }
+.p-mono {
+  width: 15mm; height: 15mm; border-radius: 3mm; flex: none;
+  background: #0f172a; color: #fff; display: grid; place-items: center;
+  font-size: 15pt; font-weight: 800; letter-spacing: .02em;
+}
+.p-co-name { font-size: 13pt; font-weight: 800; letter-spacing: -.02em; color: #0f172a; }
+.p-co-line { font-size: 8pt; color: #4b5563; margin-top: .5mm; }
+.p-title { text-align: right; }
+.p-title-main {
+  font-size: 14pt; font-weight: 800; letter-spacing: .04em; color: #c8102e;
+  border-bottom: 2px solid #0f172a; padding-bottom: 1.4mm; margin-bottom: 1.6mm; white-space: nowrap;
+}
+.p-meta-table { border-collapse: collapse; margin-left: auto; }
+.p-meta-table td { font-size: 8.1pt; padding: .45mm 0 .45mm 5mm; text-align: right; }
+.p-meta-table td:first-child { color: #6b7280; padding-left: 0; }
+.p-meta-table td:last-child { font-weight: 650; color: #111827; white-space: nowrap; }
+.p-rule { height: .9mm; background: linear-gradient(90deg, #c8102e 0 28mm, #0f172a 28mm 100%); margin: 1.7mm 0 1.7mm; border-radius: 1mm; }
+
+.p-panels { display: grid; grid-template-columns: 1fr 1.1fr; gap: 3.5mm; margin-bottom: 2.8mm; }
+.p-panel { border: 1px solid #dbe3ef; border-radius: 2mm; overflow: hidden; }
+.p-panel h4 {
+  margin: 0; padding: 1.4mm 2.6mm; background: #f1f5fb; color: #475569;
+  font-size: 7.3pt; text-transform: uppercase; letter-spacing: .1em;
+}
+.p-panel-body { padding: 1.8mm 2.6mm; }
+.p-field { display: flex; gap: 3mm; font-size: 8.4pt; padding: .45mm 0; }
+.p-field span { color: #6b7280; min-width: 22mm; flex: none; }
+.p-field b { font-weight: 600; }
+
+.p-table { width: 100%; border-collapse: collapse; margin-top: .6mm; }
+.p-table th {
+  background: #0f172a; color: #fff; font-size: 7.2pt; letter-spacing: .05em;
+  text-transform: uppercase; padding: 1.5mm 1.8mm; text-align: left; font-weight: 700;
+  vertical-align: bottom;
+}
+.p-table th .p-cur { font-size: 6.2pt; color: #cbd5e1; letter-spacing: .04em; font-weight: 600; }
+.p-table td { border-bottom: 1px solid #e5eaf3; padding: 1mm 1.8mm; vertical-align: top; font-size: 8.5pt; }
+.p-table tbody tr:nth-child(even) td { background: #fafcff; }
+.p-no { width: 7mm; text-align: center; color: #6b7280; }
+.p-qty { width: 10mm; text-align: center; }
+.p-money { width: 20mm; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p-strong { font-weight: 700; }
+.p-name { font-weight: 650; font-size: 8.8pt; }
+.p-meta { font-size: 7.2pt; color: #6b7280; margin-top: .3mm; }
+.p-group { margin-top: .6mm; }
+.p-group-head {
+  font-size: 6.2pt; text-transform: uppercase; letter-spacing: .08em;
+  color: #94a3b8; font-weight: 700; margin-top: .35mm;
+}
+.p-item {
+  display: flex; gap: 2mm; align-items: baseline;
+  font-size: 6.9pt; color: #4b5563; line-height: 1.2; padding-left: 1.5mm;
+}
+.p-item-name { flex: 1; min-width: 0; }
+.p-item-calc { white-space: nowrap; color: #6b7280; font-variant-numeric: tabular-nums; }
+.p-item-amt { width: 15mm; text-align: right; white-space: nowrap; color: #374151; font-variant-numeric: tabular-nums; }
+.p-note { font-size: 7.2pt; color: #6b7280; font-style: italic; margin-top: .7mm; }
+.p-empty { text-align: center; color: #6b7280; padding: 8mm; }
+
+.p-bottom { display: flex; justify-content: space-between; gap: 6mm; align-items: flex-start; margin-top: 2.6mm; }
+.p-bottom-left { flex: 1; min-width: 0; }
+.p-words { border: 1px solid #dbe3ef; border-radius: 2mm; padding: 1.8mm 2.4mm; background: #f8fafd; }
+.p-words span { display: block; font-size: 6.6pt; text-transform: uppercase; letter-spacing: .1em; color: #6b7280; margin-bottom: .6mm; }
+.p-words b { font-size: 8.4pt; font-weight: 650; line-height: 1.4; }
+.p-totals { width: 70mm; border-collapse: collapse; flex: none; }
+.p-totals td { padding: .9mm 2.4mm; font-size: 8.5pt; border-bottom: 1px solid #e5eaf3; font-variant-numeric: tabular-nums; }
+.p-totals td:first-child { color: #4b5563; }
+.p-totals td:last-child { text-align: right; font-weight: 600; }
+.p-totals .p-sub td { font-weight: 700; color: #111827; border-top: 1px solid #cbd5e1; }
+.p-totals .p-neg td:last-child { color: #b42318; }
+.p-totals .p-grand td { background: #0f172a; color: #fff; font-size: 10.5pt; font-weight: 800; padding: 2.2mm; border-bottom: 0; }
+.p-totals .p-grand td:last-child { font-size: 12pt; }
+
+.p-block { margin-top: 2.2mm; break-inside: avoid; }
+.p-block h4 { font-size: 7.6pt; text-transform: uppercase; letter-spacing: .1em; color: #475569; margin-bottom: 1.2mm; }
+.p-body { font-size: 8.2pt; }
+.p-terms { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm; font-size: 7.2pt; line-height: 1.28; color: #374151; }
+.p-terms div { padding: .3mm 0; }
+
+.p-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; margin-top: 2.6mm; break-inside: avoid; }
+.p-sign-box { border: 1px solid #dbe3ef; border-radius: 2mm; padding: 2.6mm; }
+.p-sign-box h4 { font-size: 7.8pt; text-transform: uppercase; letter-spacing: .08em; color: #475569; }
+.p-sign-box p { font-size: 7.2pt; color: #6b7280; margin: .5mm 0 1.4mm; }
+.p-sign-line { display: flex; align-items: flex-end; gap: 2mm; font-size: 7.4pt; color: #6b7280; margin-top: 2.2mm; }
+.p-sign-line span { min-width: 18mm; }
+.p-sign-line i { flex: 1; border-bottom: 1px solid #9ca3af; font-style: normal; font-size: 8pt; color: #111827; padding-bottom: .5mm; min-height: 3.6mm; }
+
+.p-foot {
+  display: flex; justify-content: space-between; gap: 6mm; margin-top: 2mm;
+  border-top: 1px solid #dbe3ef; padding-top: 1.6mm; font-size: 7.2pt; color: #6b7280;
+}
+
+.p-table tr, .p-table tbody { break-inside: avoid; }
+.p-head, .p-rule, .p-panels, .p-bottom, .p-block, .p-sign, .p-foot { break-inside: avoid; }
+.p-table thead { display: table-header-group; }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="appbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 200 200" role="img" aria-label="Mitsubishi">
+          <g fill="#e60012">
+            <polygon points="100,10 124,54 100,98 76,54"/>
+            <polygon points="100,10 124,54 100,98 76,54" transform="rotate(120 100 100)"/>
+            <polygon points="100,10 124,54 100,98 76,54" transform="rotate(240 100 100)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Qatar Automobile Company</h1>
+        <p>Service Quotation &middot; Mitsubishi &amp; MG</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab-btn" data-act="tab" data-tab="quote">Quotation</button>
+      <button class="tab-btn" data-act="tab" data-tab="saved">Saved quotations</button>
+      <button class="tab-btn" data-act="tab" data-tab="book">Price book</button>
+      <button class="tab-btn" data-act="tab" data-tab="settings">Settings</button>
+    </nav>
+    <div class="appbar-side"><span class="dot"></span> Works offline</div>
+  </header>
+
+  <main id="view"></main>
+
+  <footer class="appfoot">
+    <span>All data stays in this browser on this PC. Export a backup from <b>Settings &rarr; Data</b>.</span>
+    <span>Enter your own prices in the <b>Price book</b> once &mdash; they are saved for every future quotation.</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="modal"></div>
+<div id="print-sheet"></div>
+
+<script>
+/* ---------------------------------------------------------------------------
+   Service catalogue seed for the Vehicle Service Quotation app.
+
+   This file lists the services, suggested item quantities and standard hours.
+   Every price starts at 0: enter your own labour, part and material prices in
+   the app (Price Book tab) and they are saved on this PC.
+
+   Items are split into:
+     part     — oil filter, air filter, brake pads, belts, etc.
+     material — engine oil, fluids, grease, cleaners, coatings, etc.
+
+   Periodic maintenance is generated per model at 10,000 km intervals so every
+   car type can have its own parts, materials, labour and prices.
+   Money is in the currency set in Settings (default QAR).
+--------------------------------------------------------------------------- */
+window.QC_CATALOG_SEED = (function () {
+  'use strict';
+
+  const M = (desc, qty, unit, partNo, kind) => ({
+    desc: desc,
+    partNo: partNo || '',
+    qty: qty,
+    unit: unit,
+    kind: kind === 'material' ? 'material' : 'part'
+  });
+  const MAT = (desc, qty, unit, partNo) => M(desc, qty, unit, partNo, 'material');
+  const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+
+  /* ---- shared items ------------------------------------------------------ */
+  /* Quantities are suggestions only. Every price starts at 0. */
+  const oil = MAT('Engine oil — full synthetic 5W-30', 4.5, 0);
+  const oilFilter = M('Oil filter', 1, 0);
+  const washer = M('Drain plug washer', 1, 0);
+  const airFilter = M('Air filter element', 1, 0);
+  const cabinFilter = M('Cabin / AC filter', 1, 0);
+  const fuelFilter = M('Fuel filter', 1, 0);
+  const sparkPlug = M('Spark plug — iridium', 4, 0);
+  const driveBelt = M('Drive belt', 1, 0);
+  const coolant = MAT('Coolant — long life (4 L)', 2, 0);
+  const brakeFluid = MAT('Brake fluid DOT 4 (1 L)', 1, 0);
+  const atf = MAT('Automatic transmission fluid (per L)', 6, 0);
+  const atfFilter = M('ATF filter kit', 1, 0);
+  const cvtFluid = MAT('CVT fluid (per L)', 6, 0);
+  const dctFluid = MAT('DCT fluid (per L)', 6, 0);
+  const gearOil = MAT('Gear oil 75W-90 (per L)', 2, 0);
+  const psFluid = MAT('Power steering fluid (1 L)', 1, 0);
+  const padsFront = M('Front brake pads — genuine', 1, 0);
+  const padsRear = M('Rear brake pads — genuine', 1, 0);
+  const discsFront = M('Front brake discs (pair)', 1, 0);
+  const discsRear = M('Rear brake discs (pair)', 1, 0);
+  const brakeKit = MAT('Brake cleaner & caliper grease', 1, 0);
+  const shockFront = M('Front shock absorber', 2, 0);
+  const shockRear = M('Rear shock absorber', 2, 0);
+  const lowerArm = M('Lower control arm', 2, 0);
+  const r134a = MAT('Refrigerant R134a (per can)', 3, 0);
+  const acDye = MAT('UV dye & leak tracer', 1, 0);
+  const acCompressor = M('AC compressor', 1, 0);
+  const acCondenser = M('AC condenser', 1, 0);
+  const acCleaner = MAT('Evaporator cleaner kit', 1, 0);
+  const battery = M('Battery 70Ah', 1, 0);
+  const alternator = M('Alternator', 1, 0);
+  const starter = M('Starter motor', 1, 0);
+  const wiperSet = M('Wiper blade set', 1, 0);
+  const keyBattery = M('Key fob battery', 1, 0);
+  const tyreValve = M('Tyre valve', 1, 0);
+  const tyrePatch = M('Tyre repair patch', 1, 0);
+  const nitrogen = MAT('Nitrogen fill', 1, 0);
+  const washKit = MAT('Wash & interior cleaner', 1, 0);
+  const polishKit = MAT('Polish compound & pads', 1, 0);
+  const ceramicKit = MAT('Ceramic coating kit (9H)', 1, 0);
+  const undercoat = MAT('Underbody coating', 1, 0);
+  const tintFilm = MAT('Window tint film', 1, 0);
+  const ppfFilm = MAT('PPF film — front kit', 1, 0);
+  const engineFlush = MAT('Engine flush additive', 1, 0);
+  const injectorClean = MAT('Injector & throttle cleaner', 1, 0);
+  const timingKit = M('Timing belt kit', 1, 0);
+  const clutchKit = M('Clutch kit', 1, 0);
+  const engineMount = M('Engine mount', 1, 0);
+  const turboClean = MAT('Turbo cleaner kit', 1, 0);
+  const wheelWeights = M('Wheel weights', 1, 0);
+
+  const FOUR_WD = ['Pajero', 'Montero Sport', 'L200 Pickup', 'Outlander'];
+
+  /* ---- periodic maintenance schedule ------------------------------------ */
+  /* Mitsubishi has three service types: 10,000 km (normal), 40,000 km (minor
+     major) and 80,000 km (major). MG has four: 10,000 km (normal), 20,000 km
+     (minor major), 40,000 km (major) and 80,000 km (biggest major).
+
+     Each type is ONE catalogue entry shared by every model of that brand, so a
+     price is entered once and applies to all the cars. The km shown on a
+     quotation can be changed in the service window (for example to 60,000 km)
+     without changing the price book.                                        */
+  const BRAND_NAMES = { mitsubishi: 'Mitsubishi', mg: 'MG' };
+
+  const SCHEDULE = {
+    mitsubishi: [
+      { km: 10000, type: 'normal', h: 0.9, p: [oil, oilFilter, washer, cabinFilter] },
+      { km: 40000, type: 'minor major', h: 1.8, p: [oil, oilFilter, washer, airFilter, cabinFilter, brakeFluid],
+        note: 'Minor major service. Inspect brakes, suspension, tyres and all fluid levels.' },
+      { km: 80000, type: 'major', h: 3.2, p: [oil, oilFilter, washer, airFilter, cabinFilter, sparkPlug, fuelFilter, brakeFluid, atf, coolant, driveBelt],
+        note: 'Major service. Petrol engines: spark plugs. Confirm transmission type before ordering ATF. Inspect brakes, suspension and 4WD fluids.' }
+    ],
+    mg: [
+      { km: 10000, type: 'normal', h: 0.9, p: [oil, oilFilter, washer, cabinFilter] },
+      { km: 20000, type: 'minor major', h: 1.4, p: [oil, oilFilter, washer, airFilter, cabinFilter] },
+      { km: 40000, type: 'major', h: 2.0, p: [oil, oilFilter, washer, airFilter, cabinFilter, fuelFilter, brakeFluid],
+        note: 'Major service. Inspect brakes, suspension, tyres and all fluid levels.' },
+      { km: 80000, type: 'biggest major', h: 3.5, p: [oil, oilFilter, washer, airFilter, cabinFilter, sparkPlug, brakeFluid, atf, coolant, driveBelt],
+        note: 'Biggest service. Confirm CVT / DCT before ordering transmission fluid. Inspect brakes, suspension and mounts.' }
+    ]
+  };
+
+  /* Suggested engine oil quantity per model. Applied when the service is added
+     to a quotation for that car; the quantity stays editable. */
+  const OIL_QTY = {
+    'Pajero': 5.5, 'Montero Sport': 5.5, 'L200 Pickup': 6.5, 'Outlander': 4.5, 'ASX': 4.5,
+    'Eclipse Cross': 4.5, 'Xpander': 4.5, 'Attrage': 3.5, 'Lancer': 4.5,
+    'RX8': 5.5, 'RX5': 4.5, 'ZS': 4.5, 'MG5': 4.5, 'MG6': 4.5,
+    'MG7': 5.5, 'HS': 4.5, 'RX9': 5.5, 'Whale': 5.5, 'GT': 4.5
+  };
+
+  function periodicName(brand, km, type) {
+    return (BRAND_NAMES[brand] || brand) + ' — ' +
+      Number(km).toLocaleString('en-US') + ' km service' + (type ? ' (' + type + ')' : '');
+  }
+
+  function periodicCode(km) {
+    const n = Number(km) || 0;
+    return 'PM-' + (n >= 1000 && n % 1000 === 0 ? (n / 1000) + 'K' : n + 'KM');
+  }
+
+  function scheduleFor(brand) {
+    return SCHEDULE[brand] || SCHEDULE.mitsubishi;
+  }
+
+  function makePeriodic(brand, km) {
+    const defs = scheduleFor(brand);
+    const wanted = Number(km);
+    let def = defs.filter(function (d) { return d.km === wanted; })[0];
+    if (!def) {
+      def = { km: wanted, type: '', h: 1, p: defs[0].p, note: '' };
+    }
+    return {
+      id: brand + ':pm:' + def.km,
+      code: periodicCode(def.km),
+      name: periodicName(brand, def.km, def.type),
+      category: 'Periodic Maintenance',
+      models: [],
+      km: def.km,
+      serviceType: def.type,
+      hours: def.h,
+      rate: 0,
+      autoLabour: true,
+      labourPrice: 0,
+      materials: def.p.map(function (m) {
+        return { desc: m.desc, partNo: m.partNo || '', qty: m.qty, unit: 0, kind: m.kind };
+      }),
+      modelPrices: {},
+      note: def.note || ''
+    };
+  }
+
+  function oilQty(model) {
+    return Number(OIL_QTY[model]) || 4.5;
+  }
+
+  /* ---- service definitions ---------------------------------------------- */
+  /* h = standard hours, p = items, models = restrict to models,
+     only = brand key, note = printed under the line.                        */
+  const D = [
+    /* Periodic maintenance extras ------------------------------------------- */
+    { key: 'pcheck', code: 'PM-CHK', name: '30-point vehicle health check', cat: 'Periodic Maintenance', h: 0.5, p: [] },
+    { key: 'pwarr', code: 'PM-WAR', name: 'Warranty inspection / stamp', cat: 'Periodic Maintenance', h: 0.5, p: [] },
+
+    /* Engine ---------------------------------------------------------------- */
+    { key: 'oil', code: 'EN-OIL', name: 'Engine oil & filter change', cat: 'Engine', h: 0.5, p: [oil, oilFilter, washer] },
+    { key: 'air', code: 'EN-AIR', name: 'Air filter replacement', cat: 'Engine', h: 0.2, p: [airFilter] },
+    { key: 'cabin', code: 'EN-CAB', name: 'Cabin / AC filter replacement', cat: 'Engine', h: 0.3, p: [cabinFilter] },
+    { key: 'fuel', code: 'EN-FUEL', name: 'Fuel filter replacement', cat: 'Engine', h: 0.8, p: [fuelFilter] },
+    { key: 'plugs', code: 'EN-PLG', name: 'Spark plug replacement (set of 4)', cat: 'Engine', h: 1.2, p: [sparkPlug] },
+    { key: 'belt', code: 'EN-BLT', name: 'Drive belt replacement', cat: 'Engine', h: 1.0, p: [driveBelt] },
+    { key: 'cool', code: 'EN-COOL', name: 'Coolant flush & refill', cat: 'Engine', h: 1.0, p: [coolant] },
+    { key: 'flush', code: 'EN-FLSH', name: 'Engine flush', cat: 'Engine', h: 0.6, p: [engineFlush] },
+    { key: 'inject', code: 'EN-INJ', name: 'Throttle body & injector clean', cat: 'Engine', h: 1.0, p: [injectorClean] },
+    { key: 'mount', code: 'EN-MNT', name: 'Engine mount replacement', cat: 'Engine', h: 2.5, p: [engineMount] },
+    { key: 'timing', code: 'EN-TB', name: 'Timing belt replacement', cat: 'Engine', h: 4.0, p: [timingKit], only: 'mitsubishi', note: 'Belt-driven engines only. Confirm engine code.' },
+    { key: 'turbo', code: 'EN-TRB', name: 'Turbo inspection & clean', cat: 'Engine', h: 1.5, p: [turboClean], only: 'mg' },
+
+    /* Transmission & drivetrain -------------------------------------------- */
+    { key: 'atf', code: 'TR-ATF', name: 'Automatic transmission fluid change', cat: 'Transmission & Drivetrain', h: 1.5, p: [atf, atfFilter] },
+    { key: 'cvt', code: 'TR-CVT', name: 'CVT fluid change', cat: 'Transmission & Drivetrain', h: 1.5, p: [cvtFluid] },
+    { key: 'dct', code: 'TR-DCT', name: 'DCT / dual-clutch fluid change', cat: 'Transmission & Drivetrain', h: 2.0, p: [dctFluid], only: 'mg' },
+    { key: 'diff', code: 'TR-DIF', name: 'Differential oil change', cat: 'Transmission & Drivetrain', h: 1.0, p: [gearOil] },
+    { key: 'transfer', code: 'TR-TC', name: 'Transfer case oil change', cat: 'Transmission & Drivetrain', h: 1.0, p: [gearOil], models: FOUR_WD, only: 'mitsubishi' },
+    { key: 'clutch', code: 'TR-CLT', name: 'Clutch replacement', cat: 'Transmission & Drivetrain', h: 5.0, p: [clutchKit] },
+    { key: 'fourwd', code: 'TR-4WD', name: '4WD system inspection', cat: 'Transmission & Drivetrain', h: 1.0, p: [], models: FOUR_WD, only: 'mitsubishi' },
+
+    /* Brakes ---------------------------------------------------------------- */
+    { key: 'padf', code: 'BR-PADF', name: 'Front brake pads replacement', cat: 'Brakes', h: 1.2, p: [padsFront, brakeKit] },
+    { key: 'padr', code: 'BR-PADR', name: 'Rear brake pads replacement', cat: 'Brakes', h: 1.2, p: [padsRear, brakeKit] },
+    { key: 'discf', code: 'BR-DSCF', name: 'Front discs & pads replacement', cat: 'Brakes', h: 2.0, p: [discsFront, padsFront, brakeKit] },
+    { key: 'discr', code: 'BR-DSCR', name: 'Rear discs & pads replacement', cat: 'Brakes', h: 2.0, p: [discsRear, padsRear, brakeKit] },
+    { key: 'bfluid', code: 'BR-FLD', name: 'Brake fluid flush', cat: 'Brakes', h: 0.8, p: [brakeFluid] },
+    { key: 'caliper', code: 'BR-CAL', name: 'Brake caliper service', cat: 'Brakes', h: 1.2, p: [brakeKit] },
+
+    /* Suspension & steering -------------------------------------------------- */
+    { key: 'align', code: 'SU-ALG', name: 'Four-wheel alignment', cat: 'Suspension & Steering', h: 1.0, p: [] },
+    { key: 'balance', code: 'SU-BAL', name: 'Wheel balancing', cat: 'Suspension & Steering', h: 0.6, p: [wheelWeights] },
+    { key: 'shockf', code: 'SU-SHKF', name: 'Front shock absorbers (pair)', cat: 'Suspension & Steering', h: 3.0, p: [shockFront] },
+    { key: 'shockr', code: 'SU-SHKR', name: 'Rear shock absorbers (pair)', cat: 'Suspension & Steering', h: 2.5, p: [shockRear] },
+    { key: 'arm', code: 'SU-ARM', name: 'Lower control arms (pair)', cat: 'Suspension & Steering', h: 3.5, p: [lowerArm] },
+    { key: 'psf', code: 'SU-PSF', name: 'Power steering fluid change', cat: 'Suspension & Steering', h: 0.7, p: [psFluid] },
+
+    /* Air conditioning ------------------------------------------------------- */
+    { key: 'acgas', code: 'AC-GAS', name: 'AC gas recharge & leak test', cat: 'Air Conditioning', h: 1.2, p: [r134a, acDye] },
+    { key: 'acleak', code: 'AC-LEAK', name: 'AC leak diagnosis', cat: 'Air Conditioning', h: 1.0, p: [acDye] },
+    { key: 'accomp', code: 'AC-COMP', name: 'AC compressor replacement', cat: 'Air Conditioning', h: 3.5, p: [acCompressor, r134a] },
+    { key: 'accond', code: 'AC-COND', name: 'AC condenser replacement', cat: 'Air Conditioning', h: 3.0, p: [acCondenser, r134a] },
+    { key: 'acclean', code: 'AC-CLN', name: 'AC evaporator clean', cat: 'Air Conditioning', h: 1.5, p: [acCleaner] },
+
+    /* Electrical & battery --------------------------------------------------- */
+    { key: 'battery', code: 'EL-BAT', name: 'Battery replacement', cat: 'Electrical & Battery', h: 0.4, p: [battery] },
+    { key: 'diag', code: 'EL-DIAG', name: 'Diagnostic scan & report', cat: 'Electrical & Battery', h: 0.8, p: [] },
+    { key: 'alternator', code: 'EL-ALT', name: 'Alternator replacement', cat: 'Electrical & Battery', h: 2.5, p: [alternator] },
+    { key: 'starter', code: 'EL-STR', name: 'Starter motor replacement', cat: 'Electrical & Battery', h: 2.5, p: [starter] },
+    { key: 'keybat', code: 'EL-KEY', name: 'Key fob battery replacement', cat: 'Electrical & Battery', h: 0.3, p: [keyBattery] },
+    { key: 'hybrid', code: 'EL-HYB', name: 'Hybrid / EV battery health check', cat: 'Electrical & Battery', h: 0.8, p: [], only: 'mg' },
+
+    /* Tyres & wheels --------------------------------------------------------- */
+    { key: 'tyrefit', code: 'TY-FIT', name: 'Tyre fitting (per tyre)', cat: 'Tyres & Wheels', h: 0.3, p: [tyreValve] },
+    { key: 'puncture', code: 'TY-PUN', name: 'Puncture repair', cat: 'Tyres & Wheels', h: 0.3, p: [tyrePatch] },
+    { key: 'nitrogen', code: 'TY-NIT', name: 'Nitrogen fill (set of 4)', cat: 'Tyres & Wheels', h: 0.2, p: [nitrogen] },
+    { key: 'rotate', code: 'TY-ROT', name: 'Tyre rotation', cat: 'Tyres & Wheels', h: 0.4, p: [] },
+
+    /* Body & detailing ------------------------------------------------------- */
+    { key: 'wash', code: 'BD-WASH', name: 'Exterior wash & vacuum', cat: 'Body & Detailing', h: 0.5, p: [washKit] },
+    { key: 'polish', code: 'BD-POL', name: 'Machine polish', cat: 'Body & Detailing', h: 2.0, p: [polishKit] },
+    { key: 'ceramic', code: 'BD-CER', name: 'Ceramic coating', cat: 'Body & Detailing', h: 8.0, p: [ceramicKit] },
+    { key: 'under', code: 'BD-UND', name: 'Underbody protection', cat: 'Body & Detailing', h: 3.0, p: [undercoat] },
+    { key: 'tint', code: 'BD-TINT', name: 'Window tinting', cat: 'Body & Detailing', h: 4.0, p: [tintFilm] },
+    { key: 'ppf', code: 'BD-PPF', name: 'Paint protection film — front kit', cat: 'Body & Detailing', h: 10.0, p: [ppfFilm] },
+
+    /* Inspection ------------------------------------------------------------- */
+    { key: 'ppi', code: 'IN-PPI', name: 'Pre-purchase inspection', cat: 'Inspection', h: 1.5, p: [] },
+    { key: 'trip', code: 'IN-TRIP', name: 'Pre-trip inspection', cat: 'Inspection', h: 1.0, p: [] },
+
+    /* Other ------------------------------------------------------------------ */
+    { key: 'wiper', code: 'OT-WIP', name: 'Wiper blade replacement', cat: 'Other', h: 0.2, p: [wiperSet] }
+  ];
+
+  const CATEGORIES = [
+    'Periodic Maintenance',
+    'Engine',
+    'Transmission & Drivetrain',
+    'Brakes',
+    'Suspension & Steering',
+    'Air Conditioning',
+    'Electrical & Battery',
+    'Tyres & Wheels',
+    'Body & Detailing',
+    'Inspection',
+    'Other'
+  ];
+
+  function build(rates, version, models) {
+    const out = {};
+    ['mitsubishi', 'mg'].forEach(function (brand) {
+      const list = D.filter(function (d) {
+        return !d.only || d.only === brand;
+      }).map(function (d) {
+        return {
+          id: brand + ':' + d.key,
+          code: d.code,
+          name: d.name,
+          category: d.cat,
+          models: (d.models || []).slice(),
+          hours: d.h,
+          rate: 0,
+          autoLabour: true,
+          labourPrice: 0,
+          materials: d.p.map(function (m) {
+            return { desc: m.desc, partNo: m.partNo || '', qty: m.qty, unit: 0, kind: m.kind };
+          }),
+          modelPrices: {},
+          note: d.note || ''
+        };
+      });
+      scheduleFor(brand).forEach(function (def) {
+        list.push(makePeriodic(brand, def.km));
+      });
+      out[brand] = list;
+    });
+    return { version: version || 5, updatedAt: Date.now(), services: out };
+  }
+
+  return {
+    version: 5,
+    categories: CATEGORIES,
+    schedule: SCHEDULE,
+    intervals: [10000, 20000, 40000, 80000],
+    build: build,
+    makePeriodic: makePeriodic,
+    periodicName: periodicName,
+    periodicCode: periodicCode,
+    scheduleFor: scheduleFor,
+    oilQty: oilQty
+  };
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+/* ---------------------------------------------------------------------------
+   Vehicle Service Quotation — Mitsubishi & MG
+   Part 1/5: constants, storage, defaults, calculations, small helpers.
+   All parts are concatenated inside one IIFE by build-quotation.ps1.
+--------------------------------------------------------------------------- */
+
+var APP_ID = 'nbk-service-quotation';
+var VERSION = 1;
+var KEYS = {
+  settings: APP_ID + '-settings-v1',
+  catalog: APP_ID + '-catalog-v1',
+  quotes: APP_ID + '-quotes-v1',
+  draft: APP_ID + '-draft-v1'
+};
+var BRAND_LABELS = { mitsubishi: 'Mitsubishi', mg: 'MG' };
+var BRAND_ORDER = ['mitsubishi', 'mg'];
+var STATUSES = ['draft', 'sent', 'approved', 'declined', 'expired'];
+
+/* ---------- tiny helpers ------------------------------------------------- */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function uid() { return 'q' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+function num(v, d) { var n = parseFloat(v); return isFinite(n) ? n : (d === undefined ? 0 : d); }
+function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function money(n) {
+  return (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function qtyText(n) {
+  return (Math.round(Number(n) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function sum(arr, fn) { return arr.reduce(function (a, x) { return a + (Number(fn(x)) || 0); }, 0); }
+function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+function cap(s) { s = String(s || ''); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+function isoDate(d) {
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function addDays(iso, days) {
+  var d = new Date(iso + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  return isoDate(d);
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso + 'T12:00:00');
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function brandName(key) { return BRAND_LABELS[key] || key || ''; }
+
+/* ---------- parts vs materials ------------------------------------------ */
+/* Oil, fluids, grease, cleaners and coatings are materials. Filters, pads,
+   belts and other fitted components are parts. */
+function guessMaterialKind(desc) {
+  var d = String(desc || '').toLowerCase();
+  if (/\b(oil filter|air filter|cabin filter|fuel filter|atf filter)\b/.test(d)) return 'part';
+  if (/(engine oil|\boil\b|fluid|coolant|grease|cleaner|additive|flush|refrigerant|\bdye\b|nitrogen|wash\s*&|polish|compound|coating|underbody|film|sealant|adhesive|solvent|paint|thinner)/.test(d)) return 'material';
+  return 'part';
+}
+function materialKind(m) {
+  if (m && m.kind === 'material') return 'material';
+  if (m && m.kind === 'part') return 'part';
+  return guessMaterialKind(m && m.desc);
+}
+
+/* Make sure a catalogue service has a kind on every item and a model price
+   map. Older catalogues had no part / material split. */
+function normalizeServiceKinds(svc) {
+  if (!svc) return svc;
+  svc.materials = (svc.materials || []).map(function (m) {
+    return {
+      desc: String(m.desc || ''),
+      partNo: String(m.partNo || ''),
+      qty: num(m.qty),
+      unit: num(m.unit),
+      kind: materialKind(m)
+    };
+  });
+  svc.modelPrices = (svc.modelPrices && typeof svc.modelPrices === 'object') ? svc.modelPrices : {};
+  return svc;
+}
+
+function mergeItemList(current, base) {
+  var out = (current || []).map(function (m) {
+    return {
+      desc: String(m.desc || ''),
+      partNo: String(m.partNo || ''),
+      qty: num(m.qty),
+      unit: num(m.unit),
+      kind: materialKind(m)
+    };
+  });
+  var known = {};
+  out.forEach(function (m) { known[m.desc.toLowerCase()] = true; });
+  (base || []).forEach(function (m) {
+    if (!known[String(m.desc || '').toLowerCase()]) {
+      out.push({ desc: m.desc, partNo: m.partNo || '', qty: m.qty, unit: 0, kind: materialKind(m) });
+    }
+  });
+  return out;
+}
+
+/* Upgrade an older catalogue without losing the prices already typed.
+   Version 5 replaces the per-model 10,000 km services with three shared
+   Mitsubishi service types (10 / 40 / 80) and four MG types (10 / 20 / 40 / 80).
+   Prices saved on the old per-model services are carried across, so nothing
+   has to be typed again. */
+function isPeriodicId(id) {
+  var s = String(id || '');
+  return /:pm:/.test(s) || /^[a-z]+:(p|pm)-?\d+k?$/i.test(s);
+}
+function kmFromId(id) {
+  var m = String(id || '').match(/(\d+)\s*k?$/i);
+  return m ? Number(m[1]) : 0;
+}
+/* The price most of the old per-model services used for this item. */
+function commonItemPrice(list, desc) {
+  var counts = {};
+  list.forEach(function (svc) {
+    (svc.materials || []).forEach(function (m) {
+      if (String(m.desc || '').toLowerCase() !== desc) return;
+      var u = num(m.unit);
+      if (u > 0) counts[u] = (counts[u] || 0) + 1;
+    });
+  });
+  var best = 0, bestCount = 0;
+  Object.keys(counts).forEach(function (k) {
+    if (counts[k] > bestCount) { bestCount = counts[k]; best = Number(k); }
+  });
+  return best;
+}
+function commonLabourPrice(list) {
+  var counts = {};
+  list.forEach(function (svc) {
+    var v = num(svc.labourPrice);
+    if (v > 0) counts[v] = (counts[v] || 0) + 1;
+  });
+  var best = 0, bestCount = 0;
+  Object.keys(counts).forEach(function (k) {
+    if (counts[k] > bestCount) { bestCount = counts[k]; best = Number(k); }
+  });
+  return best;
+}
+function mergeOldPeriodic(svc, base, oldPeriodic) {
+  var km = num(base.km) || kmFromId(base.id) * 1000;
+  /* Older catalogues numbered the intervals in thousands (brand:pm:pajero:40),
+     the new ones use the real distance (brand:pm:40000). */
+  var same = oldPeriodic.filter(function (o) { return kmFromId(o.id) * 1000 === km; });
+  if (!same.length) return;
+  svc.km = km;
+  svc.serviceType = base.serviceType || '';
+  svc.modelPrices = svc.modelPrices || {};
+  (svc.materials || []).forEach(function (item) {
+    var price = commonItemPrice(same, String(item.desc || '').toLowerCase());
+    if (price > 0) item.unit = price;
+  });
+  var labour = commonLabourPrice(same);
+  if (labour > 0) {
+    var src = same.filter(function (o) { return num(o.labourPrice) === labour; })[0];
+    svc.hours = num(src.hours, base.hours);
+    svc.rate = num(src.rate, 0);
+    svc.autoLabour = src.autoLabour !== false;
+    svc.labourPrice = labour;
+  }
+  same.forEach(function (o) {
+    Object.keys(o.modelPrices || {}).forEach(function (mn) {
+      if (svc.modelPrices[mn] === undefined || svc.modelPrices[mn] === null) {
+        svc.modelPrices[mn] = num(o.modelPrices[mn]);
+      }
+    });
+  });
+}
+
+function upgradeCatalog(stored) {
+  var seed = window.QC_CATALOG_SEED.build({ mitsubishi: 0, mg: 0 }, window.QC_CATALOG_SEED.version, state.settings.models);
+  var out = { version: window.QC_CATALOG_SEED.version, updatedAt: Date.now(), services: {} };
+  BRAND_ORDER.forEach(function (b) {
+    var old = (stored.services && stored.services[b]) || [];
+    var oldById = {};
+    old.forEach(function (s) { if (s && s.id) oldById[s.id] = s; });
+    var oldPeriodic = old.filter(function (s) { return s && s.id && isPeriodicId(s.id); });
+    var list = [];
+    var seen = {};
+
+    (seed.services[b] || []).forEach(function (base) {
+      var prev = oldById[base.id];
+      var svc;
+      if (prev) {
+        svc = clone(prev);
+        svc.name = svc.name || base.name;
+        svc.code = svc.code || base.code;
+        svc.category = svc.category || base.category;
+        svc.hours = num(svc.hours, base.hours);
+        svc.models = Array.isArray(svc.models) ? svc.models : base.models;
+        svc.note = svc.note || base.note;
+        svc.materials = mergeItemList(svc.materials, base.materials);
+      } else {
+        svc = clone(base);
+      }
+      if (isPeriodicId(base.id)) mergeOldPeriodic(svc, base, oldPeriodic);
+      normalizeServiceKinds(svc);
+      list.push(svc);
+      seen[svc.id] = true;
+    });
+
+    old.forEach(function (s) {
+      if (!s || !s.id || seen[s.id]) return;
+      /* Old per-model and generic periodic services are replaced by the
+         shared service types above. */
+      if (isPeriodicId(s.id)) return;
+      list.push(normalizeServiceKinds(clone(s)));
+    });
+
+    out.services[b] = list;
+  });
+  return out;
+}
+
+/* Make sure each brand has its periodic service types: Mitsubishi 10 / 40 / 80,
+   MG 10 / 20 / 40 / 80. One entry per type, shared by every model of the brand,
+   so a price is entered once. Any obsolete per-model periodic entry is removed. */
+function addPeriodicServices() {
+  if (!state.catalog || !state.catalog.services) return 0;
+  var seed = window.QC_CATALOG_SEED;
+  var added = 0, changed = false;
+  BRAND_ORDER.forEach(function (b) {
+    var list = state.catalog.services[b] || (state.catalog.services[b] = []);
+    var keep = {};
+    (seed.scheduleFor ? seed.scheduleFor(b) : []).forEach(function (def) {
+      var svc = seed.makePeriodic(b, def.km);
+      keep[svc.id] = true;
+      var exists = list.some(function (s) { return s && s.id === svc.id; });
+      if (!exists) {
+        normalizeServiceKinds(svc);
+        list.push(svc);
+        added++;
+        changed = true;
+      }
+    });
+    var pruned = list.filter(function (s) {
+      return !s || !s.id || !isPeriodicId(s.id) || keep[s.id];
+    });
+    if (pruned.length !== list.length) {
+      state.catalog.services[b] = pruned;
+      changed = true;
+    }
+  });
+  if (changed) persistCatalog();
+  return added;
+}
+
+function setPath(obj, path, value) {
+  var parts = String(path).split('.');
+  var o = obj;
+  for (var i = 0; i < parts.length - 1; i++) {
+    if (typeof o[parts[i]] !== 'object' || o[parts[i]] === null) o[parts[i]] = {};
+    o = o[parts[i]];
+  }
+  o[parts[parts.length - 1]] = value;
+}
+
+/* ---------- storage ------------------------------------------------------ */
+function readStore(key, fallback) {
+  try {
+    var raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+function writeStore(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    toast('Could not save on this device — export a backup instead.', true);
+    return false;
+  }
+}
+function mergeDeep(base, extra) {
+  if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return base;
+  Object.keys(extra).forEach(function (k) {
+    var v = extra[k];
+    if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
+      mergeDeep(base[k], v);
+    } else {
+      base[k] = v;
+    }
+  });
+  return base;
+}
+
+/* ---------- default settings -------------------------------------------- */
+function defaultModels() {
+  return {
+    mitsubishi: [
+      { name: 'Pajero', variants: ['3.0 V6', '3.5 V6', '3.8 V6', '2.4 Diesel'] },
+      { name: 'Montero Sport', variants: ['2.4 Diesel', '3.0 V6'] },
+      { name: 'L200 Pickup', variants: ['2.4 Diesel', '2.5 Diesel'] },
+      { name: 'Outlander', variants: ['2.4', '2.5', '3.0'] },
+      { name: 'ASX', variants: ['1.6', '2.0'] },
+      { name: 'Eclipse Cross', variants: ['1.5 Turbo', '2.0'] },
+      { name: 'Xpander', variants: ['1.5'] },
+      { name: 'Attrage', variants: ['1.2'] },
+      { name: 'Lancer', variants: ['1.6', '2.0'] }
+    ],
+    mg: [
+      { name: 'RX8', variants: ['2.0 Turbo'] },
+      { name: 'RX5', variants: ['1.5 Turbo', '2.0 Turbo'] },
+      { name: 'ZS', variants: ['1.5', '1.5 Turbo'] },
+      { name: 'MG5', variants: ['1.5'] },
+      { name: 'MG6', variants: ['1.5 Turbo'] },
+      { name: 'MG7', variants: ['1.5 Turbo', '2.0 Turbo'] },
+      { name: 'HS', variants: ['1.5 Turbo', '2.0 Turbo'] },
+      { name: 'RX9', variants: ['2.0 Turbo'] },
+      { name: 'Whale', variants: ['2.0 Turbo'] },
+      { name: 'GT', variants: ['1.5 Turbo'] }
+    ]
+  };
+}
+
+var DEFAULT_TERMS = [
+  '1. This quotation is based on the vehicle details and mileage provided by the customer.',
+  '2. Prices are in QAR and cover only the parts and labour listed above.',
+  '3. Additional work found during service will be quoted separately and needs approval before it is carried out.',
+  '4. This offer is valid until the date shown above.',
+  '5. Parts carry the manufacturer warranty. Workmanship is warranted for 30 days.',
+  '6. Please collect the vehicle within 3 days of completion.'
+].join('\n');
+
+function defaultSettings() {
+  return {
+    company: {
+      name: 'Qatar Automobile Company',
+      branch: 'Service Centre',
+      phone: '',
+      email: '',
+      website: '',
+      address: 'Doha, Qatar',
+      cr: ''
+    },
+    logo: '',
+    currency: 'QAR',
+    vatPct: 0,
+    quotePrefix: 'QTN',
+    quoteNext: 1,
+    validityDays: 14,
+    advisor: '',
+    /* Starts at zero: you set your own workshop rates and prices. */
+    labourRates: { mitsubishi: 0, mg: 0 },
+    models: defaultModels(),
+    modelsVersion: 2,
+    terms: DEFAULT_TERMS,
+    footer: 'Thank you for choosing Qatar Automobile Company.',
+    showPartsOnPrint: true,
+    showBrandLogo: true
+  };
+}
+
+/* ---------- app state ---------------------------------------------------- */
+var state = {
+  settings: defaultSettings(),
+  catalog: null,
+  quotes: [],
+  quote: null,
+  tab: 'quote',
+  catSearch: '',
+  catFilter: '',
+  bookBrand: 'mitsubishi',
+  bookSearch: '',
+  bookCat: '',
+  bookModel: '',
+  savedSearch: '',
+  bookDraft: null,
+  bookIsNew: false,
+  serviceDraft: null,
+  printTarget: null
+};
+
+/* ---------- load / save -------------------------------------------------- */
+function loadEverything() {
+  var storedSettings = readStore(KEYS.settings, null);
+  state.settings = mergeDeep(defaultSettings(), storedSettings || {});
+  /* Settings saved before the L200 was added have no modelsVersion. Treat them
+     as version 1 so the model migration runs once. */
+  if (!storedSettings || typeof storedSettings.modelsVersion !== 'number') {
+    state.settings.modelsVersion = 1;
+  }
+  ensureSettingsShape();
+
+  /* Company branding: replace the old sample name/footer if it is still there. */
+  var co = state.settings.company || (state.settings.company = {});
+  if (!co.name || /nasser\s+bin\s+khaled/i.test(co.name)) co.name = 'Qatar Automobile Company';
+  if (!state.settings.footer || /nasser\s+bin\s+khaled/i.test(state.settings.footer)) {
+    state.settings.footer = 'Thank you for choosing Qatar Automobile Company.';
+  }
+  if (state.settings.showBrandLogo === undefined) state.settings.showBrandLogo = true;
+
+  var storedCatalog = readStore(KEYS.catalog, null);
+  var seedVersion = Number(window.QC_CATALOG_SEED.version) || 2;
+  var catalogReady = storedCatalog && storedCatalog.services &&
+    Array.isArray(storedCatalog.services.mitsubishi) && Array.isArray(storedCatalog.services.mg);
+
+  /* This blank price list starts with every part and labour price at 0 until
+     you type your own. Custom services you added are kept; old sample prices
+     are not. */
+  if (!catalogReady) {
+    state.catalog = window.QC_CATALOG_SEED.build({ mitsubishi: 0, mg: 0 }, seedVersion, state.settings.models);
+    state.settings.labourRates = { mitsubishi: 0, mg: 0 };
+    writeStore(KEYS.catalog, state.catalog);
+  } else if (Number(storedCatalog.version || 1) < seedVersion) {
+    /* Upgrade in place: keep every price already entered, add the part /
+       material split and the per-model 10,000 km periodic services. */
+    state.catalog = upgradeCatalog(storedCatalog);
+    writeStore(KEYS.catalog, state.catalog);
+  } else {
+    state.catalog = storedCatalog;
+  }
+  var kindsFixed = false;
+  BRAND_ORDER.forEach(function (b) {
+    if (!Array.isArray(state.catalog.services[b])) state.catalog.services[b] = [];
+    state.catalog.services[b].forEach(function (svc) {
+      var before = (svc.materials || []).map(function (m) { return m && m.kind; }).join('|');
+      normalizeServiceKinds(svc);
+      var after = (svc.materials || []).map(function (m) { return m.kind; }).join('|');
+      if (before !== after) kindsFixed = true;
+    });
+  });
+  addPeriodicServices();
+  if (kindsFixed) persistCatalog();
+
+  state.quotes = readStore(KEYS.quotes, []);
+  if (!Array.isArray(state.quotes)) state.quotes = [];
+
+  var draft = readStore(KEYS.draft, null);
+  state.quote = draft && draft.id ? normalizeQuote(draft) : newQuote();
+  if (!draft) writeDraft();
+
+  persistSettings();
+}
+
+function ensureSettingsShape() {
+  var d = defaultSettings();
+  state.settings.company = state.settings.company || d.company;
+  state.settings.labourRates = state.settings.labourRates || d.labourRates;
+  BRAND_ORDER.forEach(function (b) {
+    if (!Array.isArray(state.settings.models[b])) state.settings.models[b] = d.models[b];
+    if (!isFinite(Number(state.settings.labourRates[b]))) state.settings.labourRates[b] = d.labourRates[b];
+  });
+  /* Existing installations: add the L200 pickup once, without re-adding any
+     model the user deliberately deleted. */
+  if (typeof state.settings.modelsVersion !== 'number') state.settings.modelsVersion = 1;
+  if (state.settings.modelsVersion < 2) {
+    addModelIfMissing('mitsubishi', { name: 'L200 Pickup', variants: ['2.4 Diesel', '2.5 Diesel'] });
+    state.settings.modelsVersion = 2;
+  }
+  /* Keep the fuller model name used in the catalogue. */
+  (state.settings.models.mitsubishi || []).forEach(function (m) {
+    if (m && String(m.name || '').toLowerCase() === 'l200') m.name = 'L200 Pickup';
+  });
+  if (typeof state.settings.quoteNext !== 'number') state.settings.quoteNext = 1;
+  if (!state.settings.currency) state.settings.currency = 'QAR';
+  if (typeof state.settings.vatPct !== 'number') state.settings.vatPct = 0;
+  if (typeof state.settings.showBrandLogo !== 'boolean') state.settings.showBrandLogo = true;
+}
+
+function addModelIfMissing(brand, model) {
+  var list = state.settings.models[brand] || (state.settings.models[brand] = []);
+  var exists = list.some(function (m) {
+    return String(m && m.name || '').toLowerCase() === String(model.name).toLowerCase();
+  });
+  if (!exists) list.push(model);
+}
+
+function persistSettings() {
+  writeStore(KEYS.settings, state.settings);
+}
+function persistCatalog() {
+  state.catalog.updatedAt = Date.now();
+  writeStore(KEYS.catalog, state.catalog);
+}
+function persistQuotes() {
+  writeStore(KEYS.quotes, state.quotes);
+}
+function writeDraft() {
+  writeStore(KEYS.draft, state.quote);
+}
+function scheduleSave() {
+  state.quote.updatedAt = Date.now();
+  clearTimeout(state._saveTimer);
+  state._saveTimer = setTimeout(function () {
+    writeDraft();
+    if (state.quote.saved) {
+      var idx = state.quotes.findIndex(function (q) { return q.id === state.quote.id; });
+      if (idx >= 0) {
+        state.quotes[idx] = clone(state.quote);
+        persistQuotes();
+      }
+    }
+    var info = $('#save-state');
+    if (info) info.textContent = 'Saved ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }, 350);
+}
+
+/* ---------- quote lifecycle --------------------------------------------- */
+function previewQuoteNo() {
+  var d = new Date();
+  return state.settings.quotePrefix + '-' + d.getFullYear() + '-' + String(state.settings.quoteNext).padStart(4, '0');
+}
+function takeQuoteNo() {
+  var no = previewQuoteNo();
+  state.settings.quoteNext = Math.max(1, Number(state.settings.quoteNext) || 1) + 1;
+  persistSettings();
+  return no;
+}
+function uniqueQuoteNo(no, excludeId) {
+  var base = String(no || '').trim() || takeQuoteNo();
+  var candidate = base;
+  var n = 1;
+  while (state.quotes.some(function (q) { return q.id !== excludeId && q.no === candidate; })) {
+    candidate = base + '-' + (++n);
+  }
+  return candidate;
+}
+
+function normalizeQuote(q) {
+  var d = newQuote(false);
+  q.customer = mergeDeep(d.customer, q.customer || {});
+  q.vehicle = mergeDeep(d.vehicle, q.vehicle || {});
+  q.discount = mergeDeep(d.discount, q.discount || {});
+  q.lines = Array.isArray(q.lines) ? q.lines : [];
+  q.lines.forEach(function (l) {
+    l.materials = (l.materials || []).map(function (m) {
+      return {
+        desc: String(m.desc || ''),
+        partNo: String(m.partNo || ''),
+        qty: num(m.qty),
+        unit: num(m.unit),
+        kind: materialKind(m)
+      };
+    });
+    if (typeof l.auto !== 'boolean') l.auto = false;
+    if (!l.id) l.id = uid();
+    if (!isFinite(Number(l.qty)) || Number(l.qty) <= 0) l.qty = 1;
+    if (!isFinite(Number(l.labourPrice))) l.labourPrice = r2(num(l.hours) * num(l.rate));
+  });
+  q.createdAt = q.createdAt || Date.now();
+  q.updatedAt = q.updatedAt || Date.now();
+  return q;
+}
+
+function newQuote(assignNumber) {
+  var s = state.settings;
+  var today = isoDate(new Date());
+  return {
+    id: uid(),
+    no: assignNumber === false ? '' : takeQuoteNo(),
+    saved: false,
+    status: 'draft',
+    date: today,
+    validUntil: addDays(today, Number(s.validityDays) || 14),
+    advisor: s.advisor || '',
+    branch: (s.company && s.company.branch) || '',
+    customer: { name: '', phone: '', email: '', address: '' },
+    vehicle: {
+      brand: 'mitsubishi',
+      model: (s.models.mitsubishi[0] && s.models.mitsubishi[0].name) || 'Pajero',
+      variant: '',
+      year: '',
+      plate: '',
+      vin: '',
+      mileage: '',
+      colour: ''
+    },
+    lines: [],
+    discount: { type: 'amount', value: 0 },
+    vatPct: num(s.vatPct),
+    notes: '',
+    terms: s.terms || '',
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+}
+
+function startNewQuote(force) {
+  if (!force && state.quote.lines.length && !state.quote.saved) {
+    if (!confirm('Start a new quotation? This draft has not been saved to the quote library.')) return;
+  }
+  state.quote = newQuote();
+  writeDraft();
+  state.tab = 'quote';
+  render();
+  toast('New quotation ' + state.quote.no);
+}
+
+function duplicateQuote(q) {
+  var copy = clone(q);
+  copy.id = uid();
+  copy.no = takeQuoteNo();
+  copy.saved = false;
+  copy.status = 'draft';
+  copy.date = isoDate(new Date());
+  copy.validUntil = addDays(copy.date, Number(state.settings.validityDays) || 14);
+  copy.createdAt = Date.now();
+  copy.updatedAt = Date.now();
+  copy.lines.forEach(function (l) { l.id = uid(); });
+  state.quote = copy;
+  writeDraft();
+  state.tab = 'quote';
+  render();
+  toast('Duplicated as ' + copy.no);
+}
+
+function saveQuote() {
+  var q = state.quote;
+  q.no = uniqueQuoteNo(q.no, q.id);
+  q.saved = true;
+  var idx = state.quotes.findIndex(function (x) { return x.id === q.id; });
+  if (idx >= 0) state.quotes[idx] = clone(q);
+  else state.quotes.unshift(clone(q));
+  q.updatedAt = Date.now();
+  persistQuotes();
+  writeDraft();
+  var btn = $('#save-state');
+  if (btn) btn.textContent = 'Saved just now';
+  toast('Quotation ' + q.no + ' saved to the library.');
+  render();
+}
+
+function openQuote(id) {
+  var found = state.quotes.find(function (q) { return q.id === id; });
+  if (!found) return;
+  if (state.quote && state.quote.id !== id && !state.quote.saved && state.quote.lines.length) {
+    if (!confirm('Open ' + found.no + '? Your current unsaved draft will be replaced.')) return;
+  }
+  state.quote = normalizeQuote(clone(found));
+  state.quote.saved = true;
+  writeDraft();
+  state.tab = 'quote';
+  render();
+  window.scrollTo(0, 0);
+}
+
+function deleteQuote(id) {
+  var q = state.quotes.find(function (x) { return x.id === id; });
+  if (!q) return;
+  if (!confirm('Delete quotation ' + q.no + '?')) return;
+  state.quotes = state.quotes.filter(function (x) { return x.id !== id; });
+  persistQuotes();
+  if (state.quote.id === id) { state.quote.saved = false; writeDraft(); }
+  render();
+  toast('Quotation deleted.');
+}
+
+/* ---------- line maths --------------------------------------------------- */
+function lineLabour(l) {
+  return r2(num(l.labourPrice) * num(l.qty, 1));
+}
+function lineItemSum(l, kind) {
+  var per = sum(l.materials || [], function (m) {
+    return materialKind(m) === kind ? num(m.qty) * num(m.unit) : 0;
+  });
+  return r2(per * num(l.qty, 1));
+}
+function lineParts(l) { return lineItemSum(l, 'part'); }
+function lineMaterials(l) { return lineItemSum(l, 'material'); }
+function lineTotal(l) { return r2(lineLabour(l) + lineParts(l) + lineMaterials(l)); }
+
+function quoteTotals(q) {
+  var labour = r2(sum(q.lines, lineLabour));
+  var parts = r2(sum(q.lines, lineParts));
+  var materials = r2(sum(q.lines, lineMaterials));
+  var sub = r2(labour + parts + materials);
+  /* The discount is a spare-parts discount only: labour and materials are
+     never discounted. */
+  var raw = q.discount && q.discount.type === 'percent'
+    ? parts * num(q.discount.value) / 100
+    : num(q.discount && q.discount.value);
+  var disc = Math.min(Math.max(r2(raw), 0), parts);
+  var taxable = r2(labour + parts + materials - disc);
+  var vat = r2(taxable * num(q.vatPct) / 100);
+  return {
+    labour: labour,
+    parts: parts,
+    materials: materials,
+    sub: sub,
+    disc: disc,
+    taxable: taxable,
+    vat: vat,
+    total: r2(taxable + vat)
+  };
+}
+
+function serviceLabour(svc, model) {
+  if (model && svc.modelPrices && svc.modelPrices[model] !== undefined && svc.modelPrices[model] !== null && svc.modelPrices[model] !== '') {
+    return r2(svc.modelPrices[model]);
+  }
+  return r2(svc.labourPrice);
+}
+function serviceItemSum(svc, kind) {
+  return r2(sum(svc.materials || [], function (m) {
+    return materialKind(m) === kind ? num(m.qty) * num(m.unit) : 0;
+  }));
+}
+function serviceParts(svc) { return serviceItemSum(svc, 'part'); }
+function serviceMaterials(svc) { return serviceItemSum(svc, 'material'); }
+function serviceTotal(svc, model) {
+  return r2(serviceLabour(svc, model) + serviceParts(svc) + serviceMaterials(svc));
+}
+
+function lineFromService(svc, vehicle) {
+  var rate = num(svc.rate, num(state.settings.labourRates[vehicle.brand]));
+  var override = vehicle.model && svc.modelPrices ? svc.modelPrices[vehicle.model] : null;
+  var hasOverride = override !== undefined && override !== null && override !== '';
+  return {
+    id: uid(),
+    serviceId: svc.id,
+    code: svc.code,
+    name: svc.name,
+    category: svc.category,
+    qty: 1,
+    hours: num(svc.hours),
+    rate: rate,
+    auto: !hasOverride && svc.autoLabour !== false,
+    labourPrice: hasOverride ? r2(override) : (svc.autoLabour === false ? r2(svc.labourPrice) : r2(num(svc.hours) * rate)),
+    materials: (svc.materials || []).map(function (m) {
+      /* Periodic services use the engine oil quantity for this model. */
+      var qty = num(m.qty);
+      if (svc.km && vehicle.model && /engine oil/i.test(m.desc)) {
+        qty = window.QC_CATALOG_SEED.oilQty(vehicle.model);
+      }
+      return { desc: m.desc, partNo: m.partNo || '', qty: qty, unit: num(m.unit), kind: materialKind(m) };
+    }),
+    note: svc.note || ''
+  };
+}
+
+/* ---------- number to words --------------------------------------------- */
+var ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+  'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+var TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+function under1000(n) {
+  var out = '';
+  if (n >= 100) {
+    out += ONES[Math.floor(n / 100)] + ' Hundred';
+    n = n % 100;
+    if (n) out += ' ';
+  }
+  if (n >= 20) {
+    out += TENS[Math.floor(n / 10)];
+    if (n % 10) out += '-' + ONES[n % 10];
+  } else if (n > 0) {
+    out += ONES[n];
+  }
+  return out;
+}
+function numWords(n) {
+  n = Math.floor(Math.abs(Number(n) || 0));
+  if (!n) return 'Zero';
+  var scales = [[1e9, 'Billion'], [1e6, 'Million'], [1e3, 'Thousand']];
+  var parts = [];
+  scales.forEach(function (sc) {
+    if (n >= sc[0]) {
+      parts.push(under1000(Math.floor(n / sc[0])) + ' ' + sc[1]);
+      n = n % sc[0];
+    }
+  });
+  if (n) parts.push(under1000(n));
+  return parts.join(' ');
+}
+var CURRENCY_NAMES = { QAR: 'Qatari Riyal', SAR: 'Saudi Riyal', AED: 'UAE Dirham', KWD: 'Kuwaiti Dinar', BHD: 'Bahraini Dinar', OMR: 'Omani Rial', USD: 'US Dollar' };
+function amountWords(amount, currency) {
+  var total = Math.max(0, Number(amount) || 0);
+  var whole = Math.floor(total);
+  var cents = Math.round((total - whole) * 100);
+  var unit = CURRENCY_NAMES[currency] || currency || '';
+  var s = numWords(whole) + ' ' + unit + (whole === 1 ? '' : 's');
+  if (cents) s += ' and ' + numWords(cents) + ' Fils';
+  return s + ' only';
+}
+
+/* ---------- toast & modal ------------------------------------------------ */
+function toast(msg, bad) {
+  var host = $('#toast');
+  if (!host) return;
+  host.textContent = msg;
+  host.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(host._timer);
+  host._timer = setTimeout(function () { host.className = 'toast'; }, 3200);
+}
+function showModal(html) {
+  var m = $('#modal');
+  if (!m) return;
+  m.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true">' + html + '</div>';
+  m.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeModal() {
+  var m = $('#modal');
+  if (!m) return;
+  m.classList.remove('open');
+  m.innerHTML = '';
+  document.body.classList.remove('modal-open');
+}
+
+/* ---------- files -------------------------------------------------------- */
+function downloadFile(name, text, type) {
+  var blob = new Blob([text], { type: type || 'application/json;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1200);
+}
+function pickTextFile(accept, cb) {
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = accept || '.json,application/json';
+  input.onchange = function () {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { cb(String(reader.result), f.name); };
+    reader.readAsText(f);
+  };
+  input.click();
+}
+function pickImageFile(cb) {
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = function () {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function () {
+      var maxW = 460, maxH = 180;
+      var k = Math.min(1, maxW / img.width, maxH / img.height);
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      cb(c.toDataURL('image/png'));
+    };
+    img.src = url;
+  };
+  input.click();
+}
+
+/* ---------- settings helpers -------------------------------------------- */
+function modelsToText(list) {
+  return (list || []).map(function (m) {
+    return m.name + (m.variants && m.variants.length ? ' | ' + m.variants.join(', ') : '');
+  }).join('\n');
+}
+function parseModels(text) {
+  var out = [];
+  String(text || '').split(/\r?\n/).forEach(function (line) {
+    line = line.trim();
+    if (!line) return;
+    var bits = line.split('|');
+    var name = bits[0].trim();
+    if (!name) return;
+    var variants = (bits[1] || '').split(/[,;]/).map(function (v) { return v.trim(); }).filter(Boolean);
+    out.push({ name: name, variants: variants });
+  });
+  return out;
+}
+function currentModels(brand) {
+  var list = state.settings.models[brand] || [];
+  return list;
+}
+
+/* ---------------------------------------------------------------------------
+   Part 2/5: the quotation builder (screen).
+--------------------------------------------------------------------------- */
+
+function findLine(id) {
+  return state.quote.lines.find(function (l) { return l.id === id; });
+}
+function findService(id) {
+  var list = state.catalog.services[state.quote.vehicle.brand] || [];
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+  return null;
+}
+function vehicleLabel(v) {
+  return [brandName(v.brand), v.model, v.variant].filter(Boolean).join(' ');
+}
+function vehicleSummary(q) {
+  var v = q.vehicle;
+  return { title: vehicleLabel(v), plate: v.plate || '—', vin: v.vin || '—', year: v.year || '—', mileage: v.mileage || '—', colour: v.colour || '—' };
+}
+
+function statusLabel(s) {
+  return { draft: 'Draft', sent: 'Sent', approved: 'Approved', declined: 'Declined', expired: 'Expired' }[s] || cap(s);
+}
+
+/* ---------- catalogue picker -------------------------------------------- */
+function filteredServices() {
+  var brand = state.quote.vehicle.brand;
+  var model = state.quote.vehicle.model;
+  var q = state.catSearch.trim().toLowerCase();
+  var list = (state.catalog.services[brand] || []).filter(function (s) {
+    if (model && s.models && s.models.length && s.models.indexOf(model) < 0) return false;
+    if (state.catFilter && s.category !== state.catFilter) return false;
+    if (q) {
+      var hay = (s.name + ' ' + s.code + ' ' + s.category + ' ' + (s.materials || []).map(function (m) { return m.desc; }).join(' ')).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  var cats = (window.QC_CATALOG_SEED.categories || []);
+  list.sort(function (a, b) {
+    var ca = cats.indexOf(a.category), cb = cats.indexOf(b.category);
+    if (ca < 0) ca = 99;
+    if (cb < 0) cb = 99;
+    if (ca !== cb) return ca - cb;
+    return a.name.localeCompare(b.name);
+  });
+  return list;
+}
+
+function catalogCategories() {
+  var brand = state.quote.vehicle.brand;
+  var present = {};
+  (state.catalog.services[brand] || []).forEach(function (s) { present[s.category] = true; });
+  return (window.QC_CATALOG_SEED.categories || []).filter(function (c) { return present[c]; });
+}
+
+function catalogChipsHTML() {
+  var chips = ['<button class="chip-btn' + (state.catFilter ? '' : ' active') + '" data-act="cat-filter" data-cat="">All</button>'];
+  catalogCategories().forEach(function (cat) {
+    chips.push('<button class="chip-btn' + (state.catFilter === cat ? ' active' : '') + '" data-act="cat-filter" data-cat="' + esc(cat) + '">' + esc(cat) + '</button>');
+  });
+  return chips.join('');
+}
+
+function catalogListHTML() {
+  var list = filteredServices();
+  if (!list.length) {
+    return '<div class="empty small">No services match. Try another word or category, or add a custom line.</div>';
+  }
+  var model = state.quote.vehicle.model;
+  return list.map(function (s) {
+    var total = serviceTotal(s, model);
+    var meta = [s.code, s.category, serviceItemSummary(s)].filter(Boolean).map(esc).join(' · ');
+    var restricted = (s.models && s.models.length) ? '<span class="tag">' + esc(s.models.join(' · ')) + '</span>' : '';
+    return '' +
+      '<div class="cat-item">' +
+        '<div class="cat-info">' +
+          '<div class="cat-name">' + esc(s.name) + '</div>' +
+          '<div class="cat-meta">' + meta + restricted + '</div>' +
+        '</div>' +
+        '<div class="cat-price"><span class="cur">' + esc(state.settings.currency) + '</span> ' + money(total) + '</div>' +
+        '<button class="btn btn-mini btn-add" data-act="add-service" data-id="' + esc(s.id) + '">Add</button>' +
+      '</div>';
+  }).join('');
+}
+
+function serviceItemSummary(svc) {
+  var parts = 0, mats = 0;
+  (svc.materials || []).forEach(function (m) {
+    if (materialKind(m) === 'material') mats++; else parts++;
+  });
+  return [parts ? parts + ' part' + (parts === 1 ? '' : 's') : '',
+    mats ? mats + ' material' + (mats === 1 ? '' : 's') : ''].filter(Boolean).join(' · ');
+}
+
+function renderCatalog() {
+  var list = $('#cat-list');
+  if (list) list.innerHTML = catalogListHTML();
+  var chips = $('#cat-chips');
+  if (chips) chips.innerHTML = catalogChipsHTML();
+  var count = $('#cat-count');
+  if (count) count.textContent = filteredServices().length + ' services';
+}
+
+/* ---------- line markup -------------------------------------------------- */
+function lineRowHTML(l, index) {
+  var model = state.quote.vehicle.model;
+  var canSaveModel = l.serviceId && model;
+  var mats = (l.materials || []).map(function (m, idx) {
+    var kind = materialKind(m);
+    return '' +
+      '<tr>' +
+        '<td class="mat-type"><select class="cell-select" data-mf="kind" data-line="' + l.id + '" data-idx="' + idx + '">' +
+          '<option value="part"' + (kind === 'part' ? ' selected' : '') + '>Part</option>' +
+          '<option value="material"' + (kind === 'material' ? ' selected' : '') + '>Material</option>' +
+        '</select></td>' +
+        '<td><input class="cell-input" data-mf="desc" data-line="' + l.id + '" data-idx="' + idx + '" value="' + esc(m.desc) + '" placeholder="Part or material"></td>' +
+        '<td><input class="cell-input partno" data-mf="partNo" data-line="' + l.id + '" data-idx="' + idx + '" value="' + esc(m.partNo) + '" placeholder="—"></td>' +
+        '<td><input class="cell-input num" type="number" step="0.1" min="0" data-mf="qty" data-line="' + l.id + '" data-idx="' + idx + '" value="' + num(m.qty) + '"></td>' +
+        '<td><input class="cell-input num" type="number" step="0.01" min="0" data-mf="unit" data-line="' + l.id + '" data-idx="' + idx + '" value="' + num(m.unit) + '"></td>' +
+        '<td class="num"><span data-mat="' + l.id + ':' + idx + '">' + money(num(m.qty) * num(m.unit)) + '</span></td>' +
+        '<td><button class="icon-btn danger" data-act="del-material" data-id="' + l.id + '" data-idx="' + idx + '" title="Remove item">×</button></td>' +
+      '</tr>';
+  }).join('');
+  var parts = 0, matCount = 0;
+  (l.materials || []).forEach(function (m) {
+    if (materialKind(m) === 'material') matCount++; else parts++;
+  });
+
+  return '' +
+    '<tr class="line-row" data-line="' + l.id + '">' +
+      '<td class="ln-no">' + index + '</td>' +
+      '<td class="ln-desc">' +
+        '<input class="cell-input name" data-lf="name" data-line="' + l.id + '" value="' + esc(l.name) + '" placeholder="Description">' +
+        '<div class="ln-sub">' + (l.code ? '<span class="code">' + esc(l.code) + '</span> · ' : '') + esc(l.category || 'Custom') +
+          '<span data-out="partsnote" data-line="' + l.id + '">' + ((l.materials || []).length ? ' · ' + itemCountText(parts, matCount) : '') + '</span></div>' +
+      '</td>' +
+      '<td class="ln-qty"><input class="cell-input num" type="number" min="1" step="1" data-lf="qty" data-line="' + l.id + '" value="' + num(l.qty, 1) + '"></td>' +
+      '<td class="ln-money"><input class="cell-input num" type="number" min="0" step="0.01" data-lf="labourPrice" data-line="' + l.id + '" value="' + r2(l.labourPrice) + '"></td>' +
+      '<td class="ln-money"><span data-out="parts" data-line="' + l.id + '">' + money(lineParts(l)) + '</span></td>' +
+      '<td class="ln-money"><span data-out="materials" data-line="' + l.id + '">' + money(lineMaterials(l)) + '</span></td>' +
+      '<td class="ln-money strong"><span data-out="total" data-line="' + l.id + '">' + money(lineTotal(l)) + '</span></td>' +
+      '<td class="ln-actions">' +
+        '<button class="icon-btn' + (l.open ? ' open' : '') + '" data-act="toggle-line" data-id="' + l.id + '" title="Labour, parts and materials breakdown">▾</button>' +
+        '<button class="icon-btn danger" data-act="del-line" data-id="' + l.id + '" title="Remove line">×</button>' +
+      '</td>' +
+    '</tr>' +
+    '<tr class="editor-row" data-editor="' + l.id + '"' + (l.open ? '' : ' hidden') + '>' +
+      '<td colspan="8"><div class="editor">' +
+        '<div class="editor-top">' +
+          '<span class="badge' + (l.auto ? '' : ' manual') + '" data-out="autobadge" data-line="' + l.id + '">' + (l.auto ? 'Auto: hours × rate' : 'Manual labour price') + '</span>' +
+          (!l.auto ? '<button class="link-btn" data-act="line-auto" data-id="' + l.id + '">Use hours × rate</button>' : '') +
+          (canSaveModel ? '<button class="link-btn" data-act="save-model-price" data-id="' + l.id + '">Save this labour price for ' + esc(model) + '</button>' : '') +
+          '<span class="editor-total">Line total <b data-out="total" data-line="' + l.id + '">' + money(lineTotal(l)) + '</b></span>' +
+        '</div>' +
+        '<div class="labour-grid">' +
+          '<label><span>Standard hours</span><input class="cell-input num" type="number" step="0.1" min="0" data-lf="hours" data-line="' + l.id + '" value="' + num(l.hours) + '"></label>' +
+          '<label><span>Hourly rate</span><input class="cell-input num" type="number" step="1" min="0" data-lf="rate" data-line="' + l.id + '" value="' + num(l.rate) + '"></label>' +
+          '<label><span>Labour charge</span><input class="cell-input num" type="number" step="0.01" min="0" data-lf="labourPrice" data-line="' + l.id + '" value="' + r2(l.labourPrice) + '"><em>Typing here switches to a manual price.</em></label>' +
+          '<label class="wide"><span>Line note (printed)</span><input class="cell-input" type="text" data-lf="note" data-line="' + l.id + '" value="' + esc(l.note) + '" placeholder="Optional note shown under this line"></label>' +
+        '</div>' +
+        '<table class="mat-table">' +
+          '<thead><tr><th class="mat-type">Type</th><th>Part / material</th><th class="partno">Part no.</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount</th><th></th></tr></thead>' +
+          '<tbody>' + mats + '</tbody>' +
+        '</table>' +
+        '<div class="editor-foot">' +
+          '<button class="btn btn-mini" data-act="add-material" data-id="' + l.id + '" data-kind="part">+ Add part</button>' +
+          '<button class="btn btn-mini" data-act="add-material" data-id="' + l.id + '" data-kind="material">+ Add material</button>' +
+          '<span class="muted">Parts and materials are multiplied by the line quantity.</span>' +
+        '</div>' +
+      '</div></td>' +
+    '</tr>';
+}
+
+function itemCountText(parts, mats) {
+  var bits = [];
+  if (parts) bits.push(parts + ' part' + (parts === 1 ? '' : 's'));
+  if (mats) bits.push(mats + ' material' + (mats === 1 ? '' : 's'));
+  return bits.join(' · ');
+}
+
+/* ---------- quote page --------------------------------------------------- */
+function renderQuote() {
+  var q = state.quote;
+  var s = state.settings;
+  var cur = esc(s.currency);
+  var models = currentModels(q.vehicle.brand).map(function (m) { return m.name; });
+  if (q.vehicle.model && models.indexOf(q.vehicle.model) < 0) models.unshift(q.vehicle.model);
+  var selectedModel = currentModels(q.vehicle.brand).filter(function (m) { return m.name === q.vehicle.model; })[0];
+  var variants = (selectedModel && selectedModel.variants) || [];
+
+  var modelOptions = models.map(function (m) {
+    return '<option value="' + esc(m) + '"' + (m === q.vehicle.model ? ' selected' : '') + '>' + esc(m) + '</option>';
+  }).join('');
+
+  var brandOptions = BRAND_ORDER.map(function (b) {
+    return '<option value="' + b + '"' + (b === q.vehicle.brand ? ' selected' : '') + '>' + brandName(b) + '</option>';
+  }).join('');
+
+  var statusOptions = STATUSES.map(function (st) {
+    return '<option value="' + st + '"' + (q.status === st ? ' selected' : '') + '>' + statusLabel(st) + '</option>';
+  }).join('');
+
+  var linesHTML = q.lines.map(function (l, i) { return lineRowHTML(l, i + 1); }).join('');
+  var partCount = 0, matCount = 0;
+  q.lines.forEach(function (l) {
+    (l.materials || []).forEach(function (m) {
+      if (materialKind(m) === 'material') matCount++; else partCount++;
+    });
+  });
+  var t = quoteTotals(q);
+
+  return '' +
+  '<div class="page-head">' +
+    '<div class="page-title">' +
+      '<h2>Quotation builder</h2>' +
+      '<p>Mitsubishi and MG service quotations with labour and materials. Pick a service, adjust any price, then print or save.</p>' +
+    '</div>' +
+    '<div class="page-actions">' +
+      '<span class="save-state" id="save-state">' + (q.saved ? 'In quote library' : 'Unsaved draft') + '</span>' +
+      '<button class="btn" data-act="new-quote">New</button>' +
+      '<button class="btn" data-act="dup-quote">Duplicate</button>' +
+      '<button class="btn btn-primary" data-act="save-quote">Save quotation</button>' +
+      '<button class="btn btn-accent" data-act="print">Print / PDF</button>' +
+    '</div>' +
+  '</div>' +
+
+  '<div class="quote-grid">' +
+    '<div class="col-main">' +
+
+      '<section class="card">' +
+        '<div class="card-head"><div><h3>Quotation details</h3><p>Reference, dates and the advisor handling this job.</p></div>' +
+          '<span class="chip ' + (q.saved ? 'ok' : 'warn') + '">' + (q.saved ? 'Saved' : 'Draft') + '</span></div>' +
+        '<div class="fields six">' +
+          '<label><span>Quotation no.</span><input type="text" data-q="no" value="' + esc(q.no) + '"></label>' +
+          '<label><span>Date</span><input type="date" data-q="date" value="' + esc(q.date) + '"></label>' +
+          '<label><span>Valid until</span><input type="date" data-q="validUntil" value="' + esc(q.validUntil) + '"></label>' +
+          '<label><span>Status</span><select data-q="status">' + statusOptions + '</select></label>' +
+          '<label><span>Service advisor</span><input type="text" data-q="advisor" value="' + esc(q.advisor) + '" placeholder="Your name"></label>' +
+          '<label><span>Branch</span><input type="text" data-q="branch" value="' + esc(q.branch) + '" placeholder="Branch"></label>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="card">' +
+        '<div class="card-head"><div><h3>Customer &amp; vehicle</h3><p>The vehicle selects which services and prices are offered.</p></div></div>' +
+        '<div class="split">' +
+          '<div>' +
+            '<h4 class="subhead">Customer</h4>' +
+            '<div class="fields two">' +
+              '<label><span>Name</span><input type="text" data-q="customer.name" value="' + esc(q.customer.name) + '" placeholder="Customer name"></label>' +
+              '<label><span>Phone</span><input type="tel" data-q="customer.phone" value="' + esc(q.customer.phone) + '" placeholder="+974 0000 0000"></label>' +
+              '<label><span>Email</span><input type="email" data-q="customer.email" value="' + esc(q.customer.email) + '" placeholder="name@email.com"></label>' +
+              '<label><span>Address</span><input type="text" data-q="customer.address" value="' + esc(q.customer.address) + '" placeholder="Optional"></label>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<h4 class="subhead">Vehicle</h4>' +
+            '<div class="fields three">' +
+              '<label><span>Brand</span><select data-q="vehicle.brand">' + brandOptions + '</select></label>' +
+              '<label><span>Model</span><select data-q="vehicle.model">' + modelOptions + '</select></label>' +
+              '<label><span>Engine / variant</span><input type="text" list="variant-list" data-q="vehicle.variant" value="' + esc(q.vehicle.variant) + '" placeholder="e.g. 2.4"><datalist id="variant-list">' + variants.map(function (v) { return '<option value="' + esc(v) + '">'; }).join('') + '</datalist></label>' +
+              '<label><span>Year</span><input type="number" min="1990" max="2035" data-q="vehicle.year" value="' + esc(q.vehicle.year) + '" placeholder="2024"></label>' +
+              '<label><span>Plate no.</span><input type="text" data-q="vehicle.plate" value="' + esc(q.vehicle.plate) + '" placeholder="123456"></label>' +
+              '<label><span>Mileage (km)</span><input type="number" min="0" data-q="vehicle.mileage" value="' + esc(q.vehicle.mileage) + '" placeholder="45000"></label>' +
+              '<label class="wide"><span>Chassis / VIN</span><input type="text" data-q="vehicle.vin" value="' + esc(q.vehicle.vin) + '" placeholder="Optional"></label>' +
+              '<label><span>Colour</span><input type="text" data-q="vehicle.colour" value="' + esc(q.vehicle.colour) + '" placeholder="White"></label>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="card">' +
+        '<div class="card-head">' +
+          '<div><h3>Services, labour, parts &amp; materials</h3><p>' + q.lines.length + ' line' + (q.lines.length === 1 ? '' : 's') + ' · ' + itemCountText(partCount, matCount) + ' · pick a service, then choose the parts, materials and price for this car.</p></div>' +
+          '<button class="btn btn-mini" data-act="add-custom">+ Custom line</button>' +
+        '</div>' +
+        '<div class="catalog">' +
+          '<div class="catalog-search">' +
+            '<input id="cat-search" type="search" placeholder="Search service, code or part…" value="' + esc(state.catSearch) + '" autocomplete="off">' +
+            '<span class="cat-count" id="cat-count">' + filteredServices().length + ' services</span>' +
+          '</div>' +
+          '<div class="chips" id="cat-chips">' + catalogChipsHTML() + '</div>' +
+          '<div class="cat-list" id="cat-list">' + catalogListHTML() + '</div>' +
+        '</div>' +
+        (q.lines.length ?
+          '<div class="lines-wrap">' +
+            '<table class="lines-table">' +
+              '<thead><tr><th class="ln-no">#</th><th>Description</th><th class="ln-qty">Qty</th><th class="ln-money">Labour (' + cur + ')</th><th class="ln-money">Parts (' + cur + ')</th><th class="ln-money">Materials (' + cur + ')</th><th class="ln-money">Total (' + cur + ')</th><th></th></tr></thead>' +
+              '<tbody>' + linesHTML + '</tbody>' +
+            '</table>' +
+          '</div>'
+          : '<div class="empty"><b>No services added yet.</b><span>Choose a service above, or add a custom line.</span></div>') +
+      '</section>' +
+
+      '<section class="card">' +
+        '<div class="card-head"><div><h3>Notes &amp; terms</h3><p>Notes appear under the totals. Terms are printed at the bottom of the quotation.</p></div></div>' +
+        '<div class="fields one">' +
+          '<label><span>Notes to the customer</span><textarea rows="2" data-q="notes" placeholder="e.g. Price includes wheel alignment; customer requested pickup at 5 pm.">' + esc(q.notes) + '</textarea></label>' +
+          '<label><span>Terms &amp; conditions</span><textarea rows="6" data-q="terms">' + esc(q.terms) + '</textarea></label>' +
+        '</div>' +
+      '</section>' +
+
+    '</div>' +
+
+    '<aside class="col-side">' +
+      '<section class="card summary">' +
+        '<div class="card-head"><div><h3>Quotation total</h3><p>' + esc(cur) + ' · ' + q.lines.length + ' line' + (q.lines.length === 1 ? '' : 's') + '</p></div></div>' +
+        '<div class="sum-row"><span>Labour</span><b id="sum-labour">' + money(t.labour) + '</b></div>' +
+        '<div class="sum-row"><span>Spare parts</span><b id="sum-parts">' + money(t.parts) + '</b></div>' +
+        '<div class="sum-row"><span>Materials &amp; consumables</span><b id="sum-materials">' + money(t.materials) + '</b></div>' +
+        '<div class="sum-row subtotal"><span>Subtotal</span><b id="sum-sub">' + money(t.sub) + '</b></div>' +
+        '<div class="sum-row disc"><span>Parts discount</span><span class="disc-ctl">' +
+          '<input type="number" min="0" step="0.01" data-q="discount.value" value="' + num(q.discount.value) + '">' +
+          '<select data-q="discount.type">' +
+            '<option value="amount"' + (q.discount.type === 'amount' ? ' selected' : '') + '>' + esc(s.currency) + '</option>' +
+            '<option value="percent"' + (q.discount.type === 'percent' ? ' selected' : '') + '>%</option>' +
+          '</select></span></div>' +
+        '<div class="sum-row muted"><span>Parts discount applied</span><b id="sum-disc">− ' + money(t.disc) + '</b></div>' +
+        '<p class="sum-note">Discount applies to spare parts only. Labour and materials are not discounted.</p>' +
+        '<div class="sum-row vat"><span>VAT</span><span class="disc-ctl">' +
+          '<input type="number" min="0" step="0.5" data-q="vatPct" value="' + num(q.vatPct) + '"><span class="pct">%</span></span></div>' +
+        '<div class="sum-row muted"><span>VAT amount</span><b id="sum-vat">' + money(t.vat) + '</b></div>' +
+        '<div class="sum-row grand"><span>Total</span><b><span class="cur">' + esc(s.currency) + '</span> <span id="sum-total">' + money(t.total) + '</span></b></div>' +
+        '<div class="words"><span>Amount in words</span><em id="words">' + esc(amountWords(t.total, s.currency)) + '</em></div>' +
+        '<button class="btn btn-accent wide-btn" data-act="print">Print / Save as PDF</button>' +
+        '<p class="print-hint">In the print dialog choose <b>Save as PDF</b> to send the quotation by email or WhatsApp.</p>' +
+        '<div class="side-links">' +
+          '<button class="link-btn" data-act="print-window">Print did not open? Use the print view</button>' +
+          '<button class="link-btn" data-act="copy-summary">Copy quotation summary</button>' +
+          '<button class="link-btn" data-act="whatsapp">Send summary on WhatsApp</button>' +
+          '<button class="link-btn" data-act="export-csv">Export lines as CSV</button>' +
+          '<button class="link-btn" data-act="open-saved">Saved quotations</button>' +
+        '</div>' +
+      '</section>' +
+    '</aside>' +
+  '</div>';
+}
+
+/* ---------- live refresh ------------------------------------------------- */
+function refreshLine(id) {
+  var l = findLine(id);
+  if (!l) return;
+  var labour = lineLabour(l), parts = lineParts(l), materials = lineMaterials(l), total = lineTotal(l);
+  var partsN = 0, matsN = 0;
+  (l.materials || []).forEach(function (m) {
+    if (materialKind(m) === 'material') matsN++; else partsN++;
+  });
+  $$('[data-out][data-line="' + id + '"]').forEach(function (node) {
+    var kind = node.getAttribute('data-out');
+    if (kind === 'parts') node.textContent = money(parts);
+    else if (kind === 'materials') node.textContent = money(materials);
+    else if (kind === 'total') node.textContent = money(total);
+    else if (kind === 'labour') node.textContent = money(labour);
+    else if (kind === 'partsnote') node.textContent = (l.materials || []).length ? ' · ' + itemCountText(partsN, matsN) : '';
+    else if (kind === 'autobadge') {
+      node.textContent = l.auto ? 'Auto: hours × rate' : 'Manual labour price';
+      node.classList.toggle('manual', !l.auto);
+    }
+  });
+  if (l.auto) {
+    var priceInput = $('[data-lf="labourPrice"][data-line="' + id + '"]');
+    if (priceInput && Number(priceInput.value) !== r2(l.labourPrice)) priceInput.value = r2(l.labourPrice);
+  }
+  (l.materials || []).forEach(function (m, idx) {
+    var cell = $('[data-mat="' + id + ':' + idx + '"]');
+    if (cell) cell.textContent = money(num(m.qty) * num(m.unit));
+  });
+  refreshTotals();
+}
+
+function refreshTotals() {
+  var q = state.quote;
+  if (!q) return;
+  var t = quoteTotals(q);
+  var set = function (sel, v) { var n = $(sel); if (n) n.textContent = v; };
+  set('#sum-labour', money(t.labour));
+  set('#sum-parts', money(t.parts));
+  set('#sum-materials', money(t.materials));
+  set('#sum-sub', money(t.sub));
+  set('#sum-disc', '− ' + money(t.disc));
+  set('#sum-vat', money(t.vat));
+  set('#sum-total', money(t.total));
+  set('#words', amountWords(t.total, state.settings.currency));
+}
+
+/* ---------- service options (choose parts and prices) -------------------- */
+function openServiceOptions(id) {
+  var svc = findService(id);
+  if (!svc) return;
+  var model = state.quote.vehicle.model;
+  var override = model && svc.modelPrices ? svc.modelPrices[model] : null;
+  var hasOverride = override !== undefined && override !== null && override !== '';
+  var isPeriodic = !!(svc.km || /:pm:/.test(svc.id));
+  var km = isPeriodic ? num(svc.km, kmFromId(svc.id)) : 0;
+  state.serviceDraft = {
+    serviceId: svc.id,
+    model: model || '',
+    name: svc.name,
+    code: svc.code,
+    category: svc.category,
+    km: km,
+    serviceType: isPeriodic ? String(svc.serviceType || '') : '',
+    hours: num(svc.hours),
+    rate: num(svc.rate),
+    autoLabour: !hasOverride && svc.autoLabour !== false,
+    labourPrice: hasOverride ? r2(override) : (svc.autoLabour === false ? r2(svc.labourPrice) : r2(num(svc.hours) * num(svc.rate))),
+    materials: (svc.materials || []).map(function (m) {
+      /* Periodic service: suggest the engine oil quantity for this model. */
+      var qty = num(m.qty);
+      if (isPeriodic && model && /engine oil/i.test(m.desc)) {
+        qty = window.QC_CATALOG_SEED.oilQty(model);
+      }
+      return { desc: m.desc, partNo: m.partNo || '', qty: qty, unit: num(m.unit), kind: materialKind(m), on: true };
+    }),
+    note: svc.note || '',
+    saveToBook: true
+  };
+  renderServiceOptions();
+}
+
+function refreshServiceDraftName() {
+  var d = state.serviceDraft;
+  if (!d || !d.km) return;
+  var brand = state.quote.vehicle.brand;
+  d.name = window.QC_CATALOG_SEED.periodicName(brand, d.km, d.serviceType);
+  d.code = window.QC_CATALOG_SEED.periodicCode(d.km);
+  var title = $('#sp-title');
+  if (title) title.textContent = d.name;
+  var sub = $('#sp-sub');
+  if (sub) sub.textContent = [d.code, d.category].filter(Boolean).join(' · ') + ' · choose the parts, materials and prices for this car';
+}
+
+function renderServiceOptions() {
+  var d = state.serviceDraft;
+  if (!d) return;
+  var mats = d.materials.map(function (m, idx) {
+    var kind = materialKind(m);
+    return '' +
+      '<tr class="' + (m.on ? '' : 'sp-off') + '">' +
+        '<td class="sp-check"><input type="checkbox" data-sp-on="' + idx + '"' + (m.on ? ' checked' : '') + ' title="Include this item"></td>' +
+        '<td class="mat-type"><select class="cell-select" data-spm="kind" data-idx="' + idx + '">' +
+          '<option value="part"' + (kind === 'part' ? ' selected' : '') + '>Part</option>' +
+          '<option value="material"' + (kind === 'material' ? ' selected' : '') + '>Material</option>' +
+        '</select></td>' +
+        '<td><input class="cell-input" data-spm="desc" data-idx="' + idx + '" value="' + esc(m.desc) + '" placeholder="Part or material"></td>' +
+        '<td><input class="cell-input partno" data-spm="partNo" data-idx="' + idx + '" value="' + esc(m.partNo) + '" placeholder="—"></td>' +
+        '<td><input class="cell-input num" type="number" step="0.1" min="0" data-spm="qty" data-idx="' + idx + '" value="' + num(m.qty) + '"></td>' +
+        '<td><input class="cell-input num" type="number" step="0.01" min="0" data-spm="unit" data-idx="' + idx + '" value="' + num(m.unit) + '"></td>' +
+        '<td class="num"><span data-spamt="' + idx + '">' + money(num(m.qty) * num(m.unit)) + '</span></td>' +
+        '<td><button class="icon-btn danger" data-act="sp-del-material" data-idx="' + idx + '" title="Remove item">×</button></td>' +
+      '</tr>';
+  }).join('');
+  var labour = d.autoLabour ? r2(num(d.hours) * num(d.rate)) : r2(d.labourPrice);
+  var selected = d.materials.filter(function (m) { return m.on; }).length;
+  var selParts = 0, selMats = 0;
+  d.materials.forEach(function (m) {
+    if (!m.on) return;
+    if (materialKind(m) === 'material') selMats++; else selParts++;
+  });
+
+  showModal('' +
+    '<div class="modal-head"><div><h3 id="sp-title">' + esc(d.name) + '</h3><p id="sp-sub">' + esc([d.code, d.category].filter(Boolean).join(' · ')) + ' · choose the parts, materials and prices for this car</p></div>' +
+      '<button class="icon-btn" data-act="close-modal" title="Close">×</button></div>' +
+    '<div class="modal-body">' +
+      (d.km ?
+        '<h4 class="subhead">Periodic service</h4>' +
+        '<div class="fields three">' +
+          '<label><span>Service km</span><input type="number" min="0" step="1000" data-sp="km" value="' + num(d.km) + '"><em>Change this to print, for example, 60,000 km.</em></label>' +
+          '<label><span>Service type</span><input type="text" data-sp="serviceType" value="' + esc(d.serviceType) + '" placeholder="normal, minor major, major"></label>' +
+          '<label><span>Description on the quotation</span><input type="text" id="sp-name" value="' + esc(d.name) + '" readonly></label>' +
+        '</div>' : '') +
+      '<h4 class="subhead">Labour</h4>' +
+      '<div class="fields four">' +
+        '<label><span>Standard hours</span><input type="number" step="0.1" min="0" data-sp="hours" value="' + num(d.hours) + '"></label>' +
+        '<label><span>Hourly rate</span><input type="number" step="1" min="0" data-sp="rate" value="' + num(d.rate) + '"></label>' +
+        '<label><span>Labour price</span><input type="number" step="0.01" min="0" data-sp="labourPrice" id="sp-labour" value="' + labour + '"></label>' +
+        '<label class="check-line"><input type="checkbox" id="sp-auto"' + (d.autoLabour ? ' checked' : '') + '> Price from hours × rate</label>' +
+      '</div>' +
+      '<h4 class="subhead">Parts &amp; materials to replace <span class="muted" id="sp-selected-count">(' + selected + ' selected · ' + itemCountText(selParts, selMats) + ')</span></h4>' +
+      '<p class="hint tight">Untick anything you are not changing on this car. Set the type to <b>Part</b> for filters, pads and belts, or <b>Material</b> for oil, fluids and consumables. Change the quantity and unit price to match your supplier invoice. Only ticked items are added to this quotation.</p>' +
+      '<table class="mat-table">' +
+        '<thead><tr><th class="sp-check"></th><th class="mat-type">Type</th><th>Part / material</th><th class="partno">Part no.</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount</th><th></th></tr></thead>' +
+        '<tbody>' + (mats || '<tr><td colspan="8" class="muted">No items on this service. Use “Add part” or “Add material” below.</td></tr>') + '</tbody>' +
+      '</table>' +
+      '<div class="editor-foot">' +
+        '<button class="btn btn-mini" data-act="sp-add-material" data-kind="part">+ Add part</button>' +
+        '<button class="btn btn-mini" data-act="sp-add-material" data-kind="material">+ Add material</button>' +
+        '<span class="muted">The labour price is charged once; parts and materials are added on top.</span>' +
+      '</div>' +
+      '<label class="check-line sp-save"><input type="checkbox" data-sp="saveToBook"' + (d.saveToBook ? ' checked' : '') + '> Save these items and prices to the price book for future cars</label>' +
+      '<p class="hint tight">With this ticked, the price book is updated automatically, so the next quotation for this service already has your prices and chosen items.</p>' +
+    '</div>' +
+    '<div class="modal-foot">' +
+      '<button class="btn" data-act="close-modal">Cancel</button>' +
+      '<button class="btn btn-primary" data-act="sp-add">Add to quotation</button>' +
+    '</div>');
+}
+
+function handleServiceOptionInput(t) {
+  var d = state.serviceDraft;
+  if (!d) return;
+  var f = t.getAttribute('data-sp');
+  if (!f) return;
+  if (f === 'hours' || f === 'rate') {
+    d[f] = Math.max(0, num(t.value));
+    if (d.autoLabour) {
+      d.labourPrice = r2(num(d.hours) * num(d.rate));
+      var out = $('#sp-labour');
+      if (out) out.value = d.labourPrice;
+    }
+  } else if (f === 'labourPrice') {
+    d.labourPrice = Math.max(0, num(t.value));
+    d.autoLabour = false;
+    var cb = $('#sp-auto');
+    if (cb) cb.checked = false;
+  } else if (f === 'km') {
+    d.km = Math.max(0, Math.round(num(t.value)));
+    refreshServiceDraftName();
+    var name = $('#sp-name');
+    if (name) name.value = d.name;
+  } else if (f === 'serviceType') {
+    d.serviceType = t.value;
+    refreshServiceDraftName();
+    var name2 = $('#sp-name');
+    if (name2) name2.value = d.name;
+  }
+}
+
+function handleServiceOptionMaterialInput(t) {
+  var d = state.serviceDraft;
+  var idx = Number(t.getAttribute('data-idx'));
+  var f = t.getAttribute('data-spm');
+  if (!d || !d.materials[idx]) return;
+  if (f === 'desc' || f === 'partNo' || f === 'kind') d.materials[idx][f] = t.value;
+  else d.materials[idx][f] = Math.max(0, num(t.value));
+  var cell = $('[data-spamt="' + idx + '"]');
+  if (cell) cell.textContent = money(num(d.materials[idx].qty) * num(d.materials[idx].unit));
+  if (f === 'kind') {
+    var count = $('#sp-selected-count');
+    if (count) {
+      var selParts = 0, selMats = 0;
+      d.materials.forEach(function (m) {
+        if (!m.on) return;
+        if (materialKind(m) === 'material') selMats++; else selParts++;
+      });
+      count.textContent = '(' + d.materials.filter(function (m) { return m.on; }).length + ' selected · ' + itemCountText(selParts, selMats) + ')';
+    }
+  }
+}
+
+function addServiceMaterial(kind) {
+  var d = state.serviceDraft;
+  if (!d) return;
+  d.materials.push({ desc: '', partNo: '', qty: 1, unit: 0, kind: kind === 'material' ? 'material' : 'part', on: true });
+  renderServiceOptions();
+  var inputs = $$('[data-spm="desc"]');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+}
+
+function deleteServiceMaterial(idx) {
+  var d = state.serviceDraft;
+  if (!d) return;
+  d.materials.splice(idx, 1);
+  renderServiceOptions();
+}
+
+function addServiceFromOptions() {
+  var d = state.serviceDraft;
+  if (!d) return;
+  var brand = state.quote.vehicle.brand;
+  var model = state.quote.vehicle.model;
+  var labour = d.autoLabour ? r2(num(d.hours) * num(d.rate)) : r2(num(d.labourPrice));
+  var chosen = d.materials.filter(function (m) { return m.on; }).map(function (m) {
+    return {
+      desc: String(m.desc || '').trim() || (materialKind(m) === 'material' ? 'Material' : 'Part'),
+      partNo: String(m.partNo || '').trim(),
+      qty: Math.max(0, num(m.qty)),
+      unit: Math.max(0, num(m.unit)),
+      kind: materialKind(m)
+    };
+  });
+
+  state.quote.lines.push({
+    id: uid(),
+    serviceId: d.serviceId,
+    code: d.code,
+    name: d.name,
+    category: d.category,
+    qty: 1,
+    hours: Math.max(0, num(d.hours)),
+    rate: Math.max(0, num(d.rate)),
+    auto: !!d.autoLabour,
+    labourPrice: labour,
+    materials: chosen,
+    note: d.note || ''
+  });
+
+  if (d.saveToBook) {
+    var svc = (state.catalog.services[brand] || []).filter(function (s) { return s.id === d.serviceId; })[0];
+    if (svc) {
+      svc.hours = Math.max(0, num(d.hours));
+      svc.rate = Math.max(0, num(d.rate));
+      svc.autoLabour = !!d.autoLabour;
+      svc.labourPrice = labour;
+      svc.materials = chosen.map(function (m) { return { desc: m.desc, partNo: m.partNo, qty: m.qty, unit: m.unit, kind: m.kind }; });
+      if (model && labour > 0) {
+        svc.modelPrices = svc.modelPrices || {};
+        svc.modelPrices[model] = labour;
+      }
+      persistCatalog();
+    }
+  }
+
+  closeModal();
+  state.serviceDraft = null;
+  scheduleSave();
+  render();
+  toast('Added: ' + d.name + (d.saveToBook ? ' · prices saved to the price book' : ''));
+}
+
+/* ---------- quote actions ------------------------------------------------ */
+function addService(id) {
+  var svc = findService(id);
+  if (!svc) return;
+  state.quote.lines.push(lineFromService(svc, state.quote.vehicle));
+  scheduleSave();
+  render();
+  toast('Added: ' + svc.name);
+}
+
+function addCustomLine() {
+  var line = {
+    id: uid(), serviceId: null, code: '', name: '', category: 'Custom',
+    qty: 1, hours: 0, rate: 0, auto: false, labourPrice: 0,
+    materials: [], note: '', open: true
+  };
+  state.quote.lines.push(line);
+  scheduleSave();
+  render();
+  var input = $('[data-lf="name"][data-line="' + line.id + '"]');
+  if (input) input.focus();
+}
+
+function deleteLine(id) {
+  var l = findLine(id);
+  state.quote.lines = state.quote.lines.filter(function (x) { return x.id !== id; });
+  scheduleSave();
+  render();
+  toast('Removed: ' + ((l && l.name) || 'line'));
+}
+
+function toggleLine(id) {
+  var l = findLine(id);
+  if (!l) return;
+  l.open = !l.open;
+  var row = $('[data-editor="' + id + '"]');
+  if (row) row.hidden = !l.open;
+  var btn = $('[data-act="toggle-line"][data-id="' + id + '"]');
+  if (btn) btn.classList.toggle('open', !!l.open);
+  scheduleSave();
+}
+
+function addMaterial(lineId, kind) {
+  var l = findLine(lineId);
+  if (!l) return;
+  l.materials = l.materials || [];
+  l.materials.push({ desc: '', partNo: '', qty: 1, unit: 0, kind: kind === 'material' ? 'material' : 'part' });
+  l.open = true;
+  scheduleSave();
+  render();
+  var inputs = $$('[data-mf="desc"][data-line="' + lineId + '"]');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+}
+
+function deleteMaterial(lineId, idx) {
+  var l = findLine(lineId);
+  if (!l) return;
+  l.materials.splice(idx, 1);
+  scheduleSave();
+  render();
+}
+
+function saveModelPrice(lineId) {
+  var l = findLine(lineId);
+  var model = state.quote.vehicle.model;
+  var brand = state.quote.vehicle.brand;
+  if (!l || !l.serviceId || !model) return;
+  var svc = (state.catalog.services[brand] || []).find(function (s) { return s.id === l.serviceId; });
+  if (!svc) { toast('This line is no longer in the price book.', true); return; }
+  svc.modelPrices = svc.modelPrices || {};
+  svc.modelPrices[model] = r2(l.labourPrice);
+  persistCatalog();
+  toast('Saved labour price ' + money(l.labourPrice) + ' for ' + model + ' in the price book.');
+  render();
+}
+
+function setLineAuto(id) {
+  var l = findLine(id);
+  if (!l) return;
+  l.auto = true;
+  l.labourPrice = r2(num(l.hours) * num(l.rate));
+  scheduleSave();
+  render();
+  toast('Labour price set from hours × rate.');
+}
+
+/* ---------- quote input handling ---------------------------------------- */
+function handleQuoteInput(t) {
+  var path = t.getAttribute('data-q');
+  if (!path) return;
+  var value = t.type === 'number' ? num(t.value) : t.value;
+  setPath(state.quote, path, value);
+  if (path === 'vatPct' || path.indexOf('discount') === 0) refreshTotals();
+  scheduleSave();
+}
+
+function handleQuoteChange(t) {
+  var path = t.getAttribute('data-q');
+  if (!path) return;
+  if (path === 'vehicle.brand') {
+    state.quote.vehicle.brand = t.value;
+    var list = currentModels(t.value);
+    state.quote.vehicle.model = list.length ? list[0].name : '';
+    state.quote.vehicle.variant = (list.length && list[0].variants[0]) || '';
+    scheduleSave();
+    render();
+    return;
+  }
+  if (path === 'vehicle.model') {
+    state.quote.vehicle.model = t.value;
+    var chosen = currentModels(state.quote.vehicle.brand).filter(function (m) { return m.name === t.value; })[0];
+    state.quote.vehicle.variant = (chosen && chosen.variants[0]) || '';
+    scheduleSave();
+    render();
+    return;
+  }
+  if (path === 'status') {
+    state.quote.status = t.value;
+    scheduleSave();
+    render();
+    return;
+  }
+  var value = t.type === 'number' ? num(t.value) : t.value;
+  setPath(state.quote, path, value);
+  if (path === 'vatPct' || path.indexOf('discount') === 0) refreshTotals();
+  scheduleSave();
+}
+
+function handleLineInput(t) {
+  var id = t.getAttribute('data-line');
+  var field = t.getAttribute('data-lf');
+  var l = findLine(id);
+  if (!l || !field) return;
+  if (field === 'name' || field === 'note') {
+    l[field] = t.value;
+  } else if (field === 'qty') {
+    l.qty = Math.max(1, num(t.value, 1));
+  } else if (field === 'hours') {
+    l.hours = Math.max(0, num(t.value));
+    if (l.auto) l.labourPrice = r2(l.hours * l.rate);
+  } else if (field === 'rate') {
+    l.rate = Math.max(0, num(t.value));
+    if (l.auto) l.labourPrice = r2(l.hours * l.rate);
+  } else if (field === 'labourPrice') {
+    l.labourPrice = Math.max(0, num(t.value));
+    l.auto = false;
+  }
+  refreshLine(id);
+  scheduleSave();
+}
+
+function handleMaterialInput(t) {
+  var id = t.getAttribute('data-line');
+  var idx = Number(t.getAttribute('data-idx'));
+  var field = t.getAttribute('data-mf');
+  var l = findLine(id);
+  if (!l || !l.materials[idx]) return;
+  if (field === 'desc' || field === 'partNo' || field === 'kind') l.materials[idx][field] = t.value;
+  else l.materials[idx][field] = Math.max(0, num(t.value));
+  refreshLine(id);
+  scheduleSave();
+}
+
+/* ---------- share a summary --------------------------------------------- */
+function quoteSummaryText(q) {
+  var t = quoteTotals(q);
+  var cur = state.settings.currency;
+  var co = state.settings.company;
+  var v = q.vehicle;
+  var out = [];
+  out.push('*SERVICE QUOTATION ' + (q.no || '') + '*');
+  if (co.name) out.push(co.name + (co.branch ? ' — ' + co.branch : ''));
+  out.push('');
+  if (q.customer.name) out.push('Customer: ' + q.customer.name);
+  out.push('Vehicle: ' + vehicleLabel(v));
+  if (v.plate || v.year) out.push('Plate: ' + [v.plate, v.year, v.mileage ? v.mileage + ' km' : ''].filter(Boolean).join(' · '));
+  out.push('Date: ' + fmtDate(q.date) + ' · valid until ' + fmtDate(q.validUntil));
+  out.push('');
+  q.lines.forEach(function (l, i) {
+    out.push((i + 1) + '. ' + (l.name || 'Item') + ' — ' + cur + ' ' + money(lineTotal(l)));
+    (l.materials || []).forEach(function (m) {
+      var tag = materialKind(m) === 'material' ? 'Material' : 'Part';
+      out.push('   • ' + tag + ': ' + m.desc + ' — ' + qtyText(m.qty) + ' × ' + money(m.unit) + ' = ' + cur + ' ' + money(num(m.qty) * num(m.unit)));
+    });
+  });
+  if (!q.lines.length) out.push('No services selected.');
+  out.push('');
+  out.push('Labour: ' + cur + ' ' + money(t.labour));
+  out.push('Spare parts: ' + cur + ' ' + money(t.parts));
+  out.push('Materials: ' + cur + ' ' + money(t.materials));
+  if (t.disc) out.push('Parts discount: − ' + cur + ' ' + money(t.disc));
+  if (num(q.vatPct)) out.push('VAT (' + num(q.vatPct) + '%): ' + cur + ' ' + money(t.vat));
+  out.push('*Total: ' + cur + ' ' + money(t.total) + '*');
+  if (q.notes) { out.push(''); out.push(q.notes); }
+  out.push('');
+  out.push('Prices cover the labour and parts listed. Reply to confirm or ask for any change.');
+  return out.join('\n');
+}
+
+function copySummary() {
+  var text = quoteSummaryText(state.quote);
+  var fallback = function () {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('Quotation summary copied.'); }
+    catch (e) { toast('Could not copy automatically.', true); }
+    ta.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast('Quotation summary copied.'); }, fallback);
+  } else {
+    fallback();
+  }
+}
+
+function whatsappSummary() {
+  var phone = String(state.quote.customer.phone || '').replace(/[^\d]/g, '');
+  if (phone.indexOf('00') === 0) phone = phone.slice(2);
+  var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(quoteSummaryText(state.quote));
+  window.open(url, '_blank', 'noopener');
+}
+
+/* ---------------------------------------------------------------------------
+   Part 3/5: saved quotations, price book and settings.
+--------------------------------------------------------------------------- */
+
+/* ======================= SAVED QUOTATIONS ================================ */
+function savedList() {
+  var q = state.savedSearch.trim().toLowerCase();
+  var list = state.quotes.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+  if (!q) return list;
+  return list.filter(function (x) {
+    var hay = [x.no, x.customer && x.customer.name, x.customer && x.customer.phone,
+      x.vehicle && x.vehicle.plate, x.vehicle && x.vehicle.model, x.vehicle && x.vehicle.vin]
+      .join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+}
+
+function savedRowsHTML() {
+  var list = savedList();
+  if (!list.length) {
+    return '<tr><td colspan="7"><div class="empty small">No saved quotations yet. Build one in the <b>Quotation</b> tab and press <b>Save quotation</b>.</div></td></tr>';
+  }
+  return list.map(function (q) {
+    var t = quoteTotals(q);
+    var cust = (q.customer && q.customer.name) || '—';
+    var v = q.vehicle || {};
+    return '' +
+      '<tr>' +
+        '<td><b>' + esc(q.no) + '</b><div class="tiny">' + fmtDate(q.date) + '</div></td>' +
+        '<td>' + esc(cust) + '<div class="tiny">' + esc((q.customer && q.customer.phone) || '') + '</div></td>' +
+        '<td>' + esc(vehicleLabel(v)) + '<div class="tiny">' + esc(v.plate || 'no plate') + (v.year ? ' · ' + esc(v.year) : '') + '</div></td>' +
+        '<td class="num strong">' + money(t.total) + '<div class="tiny">' + esc(q.no ? state.settings.currency : '') + '</div></td>' +
+        '<td><span class="chip ' + statusClass(q.status) + '">' + statusLabel(q.status) + '</span></td>' +
+        '<td class="row-actions">' +
+          '<button class="btn btn-mini" data-act="open-quote" data-id="' + q.id + '">Open</button>' +
+          '<button class="btn btn-mini" data-act="print-saved" data-id="' + q.id + '">Print</button>' +
+          '<button class="icon-btn danger" data-act="del-saved" data-id="' + q.id + '" title="Delete">×</button>' +
+        '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+function statusClass(s) {
+  return s === 'approved' ? 'ok' : s === 'declined' ? 'bad' : s === 'sent' ? 'info' : s === 'expired' ? 'bad' : 'warn';
+}
+
+function renderSaved() {
+  return '' +
+  '<div class="page-head">' +
+    '<div class="page-title"><h2>Saved quotations</h2><p>Every quotation saved on this PC. Open one to adjust it, print it, or start a copy.</p></div>' +
+    '<div class="page-actions">' +
+      '<button class="btn" data-act="export-backup">Export backup</button>' +
+      '<button class="btn" data-act="import-backup">Import backup</button>' +
+      '<button class="btn btn-primary" data-act="new-quote">+ New quotation</button>' +
+    '</div>' +
+  '</div>' +
+  '<section class="card">' +
+    '<div class="toolbar">' +
+      '<input id="saved-search" type="search" placeholder="Search quote no., customer, phone, plate…" value="' + esc(state.savedSearch) + '">' +
+      '<span class="muted" id="saved-count">' + savedList().length + ' quotation' + (savedList().length === 1 ? '' : 's') + '</span>' +
+    '</div>' +
+    '<div class="table-scroll">' +
+      '<table class="data-table">' +
+        '<thead><tr><th>Quotation</th><th>Customer</th><th>Vehicle</th><th class="num">Total</th><th>Status</th><th></th></tr></thead>' +
+        '<tbody id="saved-rows">' + savedRowsHTML() + '</tbody>' +
+      '</table>' +
+    '</div>' +
+  '</section>';
+}
+
+function renderSavedRows() {
+  var body = $('#saved-rows');
+  if (body) body.innerHTML = savedRowsHTML();
+  var count = $('#saved-count');
+  if (count) count.textContent = savedList().length + ' quotation' + (savedList().length === 1 ? '' : 's');
+}
+
+/* ============================ PRICE BOOK ================================= */
+function bookServices() {
+  return state.catalog.services[state.bookBrand] || [];
+}
+
+function bookFiltered() {
+  var q = state.bookSearch.trim().toLowerCase();
+  return bookServices().filter(function (s) {
+    if (state.bookCat && s.category !== state.bookCat) return false;
+    if (state.bookModel && s.models && s.models.length && s.models.indexOf(state.bookModel) < 0) return false;
+    if (!q) return true;
+    var hay = (s.name + ' ' + s.code + ' ' + s.category + ' ' + (s.materials || []).map(function (m) { return m.desc; }).join(' ')).toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+}
+
+function bookCategories() {
+  var set = {};
+  (window.QC_CATALOG_SEED.categories || []).forEach(function (c) { set[c] = true; });
+  bookServices().forEach(function (s) { set[s.category] = true; });
+  return Object.keys(set).sort();
+}
+
+function bookRowsHTML() {
+  var list = bookFiltered();
+  if (!list.length) {
+    return '<tr><td colspan="8"><div class="empty small">No services match. Clear the search or add a new service.</div></td></tr>';
+  }
+  return list.map(function (s) {
+    var labour = serviceLabourExact(s), parts = serviceParts(s), materials = serviceMaterials(s);
+    var mp = Object.keys(s.modelPrices || {}).length;
+    var modelLabel = (s.models && s.models.length)
+      ? '<span class="tag">' + esc(s.models.join(' · ')) + '</span>'
+      : '<span class="muted">All models</span>';
+    if (/:pm:/.test(s.id) && s.models && s.models.length) modelLabel = '<span class="tag">' + esc(s.models[0]) + '</span>';
+    return '' +
+      '<tr>' +
+        '<td class="code-cell">' + (esc(s.code) || '—') + '</td>' +
+        '<td><b>' + esc(s.name) + '</b><div class="tiny">' + esc(s.category) + (s.note ? ' · ' + esc(s.note) : '') + (mp ? ' · ' + mp + ' model price' + (mp === 1 ? '' : 's') : '') + '</div></td>' +
+        '<td>' + modelLabel + '</td>' +
+        '<td class="num">' + money(labour) + '</td>' +
+        '<td class="num">' + money(parts) + '</td>' +
+        '<td class="num">' + money(materials) + '</td>' +
+        '<td class="num strong">' + money(r2(labour + parts + materials)) + '</td>' +
+        '<td class="row-actions">' +
+          '<button class="btn btn-mini" data-act="edit-book" data-id="' + esc(s.id) + '">Edit</button>' +
+          '<button class="icon-btn" data-act="clone-book" data-id="' + esc(s.id) + '" title="Duplicate">⧉</button>' +
+          '<button class="icon-btn danger" data-act="del-book" data-id="' + esc(s.id) + '" title="Delete">×</button>' +
+        '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+function serviceLabourExact(svc) {
+  if (svc.autoLabour) return r2(num(svc.hours) * num(svc.rate));
+  return r2(svc.labourPrice);
+}
+
+function renderBookRows() {
+  var body = $('#book-rows');
+  if (body) body.innerHTML = bookRowsHTML();
+  var count = $('#book-count');
+  if (count) count.textContent = bookFiltered().length + ' of ' + bookServices().length + ' services';
+}
+
+function renderBook() {
+  var brand = state.bookBrand;
+  var rate = num(state.settings.labourRates[brand]);
+  var brandTabs = BRAND_ORDER.map(function (b) {
+    return '<button class="seg-btn' + (b === brand ? ' active' : '') + '" data-act="book-brand" data-brand="' + b + '">' + brandName(b) + ' <span class="seg-count">' + (state.catalog.services[b] || []).length + '</span></button>';
+  }).join('');
+
+  return '' +
+  '<div class="page-head">' +
+    '<div class="page-title"><h2>Price book</h2><p>Your standard services, labour hours and materials. Changes here feed every new quotation.</p></div>' +
+    '<div class="page-actions">' +
+      '<button class="btn" data-act="bulk-prices">Adjust all prices</button>' +
+      '<button class="btn" data-act="export-book">Export</button>' +
+      '<button class="btn" data-act="import-book">Import</button>' +
+      '<button class="btn btn-primary" data-act="add-book">+ New service</button>' +
+    '</div>' +
+  '</div>' +
+  '<section class="card">' +
+    '<div class="book-top">' +
+      '<div class="seg">' + brandTabs + '</div>' +
+      '<label class="inline-field"><span>Labour rate</span><input type="number" min="0" step="1" data-s="labourRates.' + brand + '" value="' + rate + '"><em>' + esc(state.settings.currency) + '/hour</em></label>' +
+      '<button class="btn btn-mini" data-act="apply-rate" data-brand="' + brand + '">Apply to auto-priced services</button>' +
+    '</div>' +
+    '<div class="toolbar">' +
+      '<input id="book-search" type="search" placeholder="Search services, codes, parts…" value="' + esc(state.bookSearch) + '">' +
+      '<select id="book-cat">' +
+        '<option value="">All categories</option>' +
+        bookCategories().map(function (c) { return '<option value="' + esc(c) + '"' + (state.bookCat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
+      '</select>' +
+      '<select id="book-model">' +
+        '<option value="">All models</option>' +
+        currentModels(brand).map(function (m) { return '<option value="' + esc(m.name) + '"' + (state.bookModel === m.name ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') +
+      '</select>' +
+      '<span class="muted" id="book-count">' + bookFiltered().length + ' of ' + bookServices().length + ' services</span>' +
+      '<button class="link-btn push" data-act="reset-book">Reset to blank price book</button>' +
+    '</div>' +
+    '<p class="hint">Every price starts at <b>0</b>: this is your own price list, not an online catalogue. Open a service and type your labour, part and material prices. Every model has its own <b>10,000 km periodic services</b> with independent prices. “Apply to auto-priced services” recalculates services that use hours × rate; manually priced services are left alone.</p>' +
+    '<div class="table-scroll">' +
+      '<table class="data-table book-table">' +
+        '<thead><tr><th>Code</th><th>Service</th><th>Models</th><th class="num">Labour</th><th class="num">Parts</th><th class="num">Materials</th><th class="num">Total</th><th></th></tr></thead>' +
+        '<tbody id="book-rows">' + bookRowsHTML() + '</tbody>' +
+      '</table>' +
+    '</div>' +
+  '</section>';
+}
+
+/* ---------- service editor modal ---------------------------------------- */
+function bookFind(id) {
+  return bookServices().filter(function (s) { return s.id === id; })[0] || null;
+}
+
+function openServiceEditor(id, asCopy) {
+  var draft;
+  if (id) {
+    var svc = bookFind(id);
+    if (!svc) return;
+    draft = clone(svc);
+    if (asCopy) {
+      draft.id = state.bookBrand + ':' + uid();
+      draft.name = draft.name + ' (copy)';
+      state.bookIsNew = true;
+    } else {
+      state.bookIsNew = false;
+    }
+  } else {
+    var rate = num(state.settings.labourRates[state.bookBrand]);
+    draft = {
+      id: state.bookBrand + ':' + uid(), code: '', name: '', category: 'Other', models: [],
+      hours: 1, rate: rate, autoLabour: true, labourPrice: rate,
+      materials: [], modelPrices: {}, note: ''
+    };
+    state.bookIsNew = true;
+  }
+  state.bookDraft = draft;
+  renderServiceModal();
+}
+
+function renderServiceModal() {
+  var d = state.bookDraft;
+  if (!d) return;
+  var cats = bookCategories();
+  var models = currentModels(state.bookBrand).map(function (m) { return m.name; });
+  Object.keys(d.modelPrices || {}).forEach(function (m) {
+    if (models.indexOf(m) < 0) models.unshift(m);
+  });
+
+  var modelChecks = currentModels(state.bookBrand).map(function (m) {
+    var on = (d.models || []).indexOf(m.name) >= 0;
+    return '<label class="check"><input type="checkbox" data-model="' + esc(m.name) + '"' + (on ? ' checked' : '') + '> ' + esc(m.name) + '</label>';
+  }).join('');
+
+  var mats = (d.materials || []).map(function (m, idx) {
+    return '' +
+      '<tr>' +
+        '<td class="mat-type"><select class="cell-select" data-bm="kind" data-idx="' + idx + '">' +
+          '<option value="part"' + (materialKind(m) === 'part' ? ' selected' : '') + '>Part</option>' +
+          '<option value="material"' + (materialKind(m) === 'material' ? ' selected' : '') + '>Material</option>' +
+        '</select></td>' +
+        '<td><input class="cell-input" data-bm="desc" data-idx="' + idx + '" value="' + esc(m.desc) + '" placeholder="Part or material"></td>' +
+        '<td><input class="cell-input" data-bm="partNo" data-idx="' + idx + '" value="' + esc(m.partNo) + '" placeholder="—"></td>' +
+        '<td><input class="cell-input num" type="number" step="0.1" min="0" data-bm="qty" data-idx="' + idx + '" value="' + num(m.qty) + '"></td>' +
+        '<td><input class="cell-input num" type="number" step="0.01" min="0" data-bm="unit" data-idx="' + idx + '" value="' + num(m.unit) + '"></td>' +
+        '<td class="num">' + money(num(m.qty) * num(m.unit)) + '</td>' +
+        '<td><button class="icon-btn danger" data-act="book-del-material" data-idx="' + idx + '">×</button></td>' +
+      '</tr>';
+  }).join('');
+
+  var priceRows = models.map(function (m) {
+    var v = d.modelPrices && d.modelPrices[m];
+    return '<label class="model-price"><span>' + esc(m) + '</span><input type="number" step="0.01" min="0" data-mp="' + esc(m) + '" value="' + (v === undefined || v === null ? '' : v) + '" placeholder="' + money(r2(num(d.hours) * num(d.rate))) + '"></label>';
+  }).join('');
+
+  showModal('' +
+    '<div class="modal-head"><div><h3>' + (state.bookIsNew ? 'New service' : 'Edit service') + '</h3><p>' + brandName(state.bookBrand) + ' price book</p></div>' +
+      '<button class="icon-btn" data-act="close-modal" title="Close">×</button></div>' +
+    '<div class="modal-body">' +
+      '<div class="fields two">' +
+        '<label class="wide"><span>Service name *</span><input type="text" data-bf="name" value="' + esc(d.name) + '" placeholder="e.g. Periodic service — 10,000 km"></label>' +
+        '<label><span>Code</span><input type="text" data-bf="code" value="' + esc(d.code) + '" placeholder="PM-10K"></label>' +
+        '<label><span>Category</span><input type="text" list="book-cats" data-bf="category" value="' + esc(d.category) + '"><datalist id="book-cats">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></label>' +
+      '</div>' +
+      '<h4 class="subhead">Labour</h4>' +
+      '<div class="fields four">' +
+        '<label><span>Standard hours</span><input type="number" step="0.1" min="0" data-bf="hours" value="' + num(d.hours) + '"></label>' +
+        '<label><span>Hourly rate</span><input type="number" step="1" min="0" data-bf="rate" value="' + num(d.rate) + '"></label>' +
+        '<label><span>Labour price</span><input type="number" step="0.01" min="0" data-bf="labourPrice" id="book-labour" value="' + r2(d.labourPrice) + '"></label>' +
+        '<label class="check-line"><input type="checkbox" id="book-auto"' + (d.autoLabour ? ' checked' : '') + '> Price from hours × rate</label>' +
+      '</div>' +
+      '<h4 class="subhead">Parts &amp; materials included in this service</h4>' +
+      '<p class="hint tight">These are the items you normally replace at this service. Set the type to <b>Part</b> for filters, pads and belts, or <b>Material</b> for oil, fluids and consumables. Set your own quantity and unit price for each. When you add the service to a quotation you can still untick anything that is not needed for that car.</p>' +
+      '<table class="mat-table">' +
+        '<thead><tr><th class="mat-type">Type</th><th>Part / material</th><th>Part no.</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount</th><th></th></tr></thead>' +
+        '<tbody>' + mats + '</tbody>' +
+      '</table>' +
+      '<div class="editor-foot">' +
+        '<button class="btn btn-mini" data-act="book-add-material" data-kind="part">+ Add part</button>' +
+        '<button class="btn btn-mini" data-act="book-add-material" data-kind="material">+ Add material</button>' +
+        '<span class="muted">Parts and materials are added on top of labour.</span>' +
+      '</div>' +
+      '<h4 class="subhead">Applies to models</h4>' +
+      '<p class="hint tight">Leave every model unticked to offer this service for all ' + brandName(state.bookBrand) + ' models.</p>' +
+      '<div class="checks">' + modelChecks + '</div>' +
+      '<h4 class="subhead">Per-model labour price <span class="muted">(optional)</span></h4>' +
+      '<p class="hint tight">Overrides the labour price when this service is added for that model. Blank = use the normal labour price. You can also set this from a quotation with “Save this labour price for …”.</p>' +
+      '<div class="model-prices">' + priceRows + '</div>' +
+      '<label class="wide"><span>Internal note (printed on the quotation)</span><input type="text" data-bf="note" value="' + esc(d.note) + '"></label>' +
+    '</div>' +
+    '<div class="modal-foot">' +
+      '<button class="btn" data-act="close-modal">Cancel</button>' +
+      '<button class="btn btn-primary" data-act="book-save">' + (state.bookIsNew ? 'Add to price book' : 'Save changes') + '</button>' +
+    '</div>');
+}
+
+function handleBookDraftInput(t) {
+  var d = state.bookDraft;
+  if (!d) return;
+  var f = t.getAttribute('data-bf');
+  if (f) {
+    if (f === 'hours' || f === 'rate' || f === 'labourPrice') {
+      d[f] = Math.max(0, num(t.value));
+      if (f === 'hours' || f === 'rate') {
+        if (d.autoLabour) {
+          d.labourPrice = r2(d.hours * d.rate);
+          var out = $('#book-labour');
+          if (out) out.value = d.labourPrice;
+        }
+      } else {
+        d.autoLabour = false;
+        var cb = $('#book-auto');
+        if (cb) cb.checked = false;
+      }
+    } else {
+      d[f] = t.value;
+    }
+  }
+}
+
+function handleBookMaterialInput(t) {
+  var d = state.bookDraft;
+  var idx = Number(t.getAttribute('data-idx'));
+  var f = t.getAttribute('data-bm');
+  if (!d || !d.materials[idx]) return;
+  if (f === 'desc' || f === 'partNo' || f === 'kind') d.materials[idx][f] = t.value;
+  else d.materials[idx][f] = Math.max(0, num(t.value));
+}
+
+function saveBookService() {
+  var d = state.bookDraft;
+  if (!d) return;
+  if (!String(d.name || '').trim()) { toast('Give the service a name first.', true); return; }
+  d.name = String(d.name).trim();
+  d.code = String(d.code || '').trim();
+  d.category = String(d.category || 'Other').trim() || 'Other';
+  d.hours = Math.max(0, num(d.hours));
+  d.rate = Math.max(0, num(d.rate));
+  d.labourPrice = d.autoLabour ? r2(d.hours * d.rate) : Math.max(0, num(d.labourPrice));
+  d.materials = (d.materials || []).map(function (m) {
+    return {
+      desc: String(m.desc || '').trim() || (materialKind(m) === 'material' ? 'Material' : 'Part'),
+      partNo: String(m.partNo || '').trim(),
+      qty: Math.max(0, num(m.qty)),
+      unit: Math.max(0, num(m.unit)),
+      kind: materialKind(m)
+    };
+  });
+  var arr = state.catalog.services[state.bookBrand];
+  var idx = arr.findIndex(function (s) { return s.id === d.id; });
+  if (idx >= 0) arr[idx] = clone(d); else arr.push(clone(d));
+  persistCatalog();
+  closeModal();
+  state.bookDraft = null;
+  render();
+  toast('Price book updated.');
+}
+
+function deleteBookService(id) {
+  var svc = bookFind(id);
+  if (!svc) return;
+  if (!confirm('Remove “' + svc.name + '” from the price book? Quotations already using it are not changed.')) return;
+  state.catalog.services[state.bookBrand] = bookServices().filter(function (s) { return s.id !== id; });
+  persistCatalog();
+  render();
+  toast('Service removed from the price book.');
+}
+
+function applyLabourRate(brand) {
+  var rate = num(state.settings.labourRates[brand]);
+  if (!(rate > 0)) { toast('Enter an hourly rate first.', true); return; }
+  var changed = 0;
+  (state.catalog.services[brand] || []).forEach(function (s) {
+    if (s.autoLabour) {
+      s.rate = rate;
+      s.labourPrice = r2(s.hours * rate);
+      changed++;
+    }
+  });
+  persistCatalog();
+  render();
+  toast(changed + ' auto-priced service' + (changed === 1 ? '' : 's') + ' set to ' + money(rate) + '/hour.');
+}
+
+function openBulkModal() {
+  showModal('' +
+    '<div class="modal-head"><div><h3>Adjust all prices</h3><p>' + brandName(state.bookBrand) + ' price book</p></div>' +
+      '<button class="icon-btn" data-act="close-modal">×</button></div>' +
+    '<div class="modal-body">' +
+      '<p class="hint">Use a positive number to increase, a negative number to decrease. Labour, spare parts and materials are adjusted separately.</p>' +
+      '<div class="fields three">' +
+        '<label><span>Labour change (%)</span><input type="number" step="0.1" value="5" id="bulk-labour"></label>' +
+        '<label><span>Parts change (%)</span><input type="number" step="0.1" value="0" id="bulk-parts"></label>' +
+        '<label><span>Materials change (%)</span><input type="number" step="0.1" value="0" id="bulk-materials"></label>' +
+      '</div>' +
+    '</div>' +
+    '<div class="modal-foot"><button class="btn" data-act="close-modal">Cancel</button><button class="btn btn-primary" data-act="bulk-apply">Apply to ' + brandName(state.bookBrand) + '</button></div>');
+}
+
+function applyBulkPrices() {
+  var lp = num(($('#bulk-labour') || {}).value);
+  var pp = num(($('#bulk-parts') || {}).value);
+  var mp = num(($('#bulk-materials') || {}).value);
+  var fl = 1 + lp / 100, fp = 1 + pp / 100, fm = 1 + mp / 100;
+  (state.catalog.services[state.bookBrand] || []).forEach(function (s) {
+    if (lp) {
+      s.rate = r2(num(s.rate) * fl);
+      if (s.autoLabour) s.labourPrice = r2(num(s.hours) * s.rate);
+      else s.labourPrice = r2(num(s.labourPrice) * fl);
+      Object.keys(s.modelPrices || {}).forEach(function (m) { s.modelPrices[m] = r2(num(s.modelPrices[m]) * fl); });
+    }
+    (s.materials || []).forEach(function (m) {
+      if (materialKind(m) === 'material') {
+        if (mp) m.unit = r2(num(m.unit) * fm);
+      } else if (pp) {
+        m.unit = r2(num(m.unit) * fp);
+      }
+    });
+  });
+  persistCatalog();
+  closeModal();
+  render();
+  toast('Price book adjusted.');
+}
+
+function exportBook() {
+  downloadFile('Price Book ' + brandName(state.bookBrand) + ' ' + isoDate(new Date()) + '.json',
+    JSON.stringify({ app: APP_ID, type: 'price-book', brand: state.bookBrand, catalog: state.catalog }, null, 2));
+  toast('Price book exported.');
+}
+
+function importBook() {
+  pickTextFile('.json,application/json', function (text) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) { toast('That file is not valid JSON.', true); return; }
+    var cat = data && data.catalog ? data.catalog : data;
+    if (!cat || !cat.services || !Array.isArray(cat.services.mitsubishi) || !Array.isArray(cat.services.mg)) {
+      toast('That file does not contain a price book.', true);
+      return;
+    }
+    if (!confirm('Replace the whole price book (both brands) with the imported file?')) return;
+    state.catalog = Number(cat.version || 1) < Number(window.QC_CATALOG_SEED.version)
+      ? upgradeCatalog(cat)
+      : cat;
+    BRAND_ORDER.forEach(function (b) {
+      if (!Array.isArray(state.catalog.services[b])) state.catalog.services[b] = [];
+      state.catalog.services[b].forEach(normalizeServiceKinds);
+    });
+    addPeriodicServices();
+    persistCatalog();
+    state.bookBrand = 'mitsubishi';
+    render();
+    toast('Price book imported.');
+  });
+}
+
+function resetBook() {
+  if (!confirm('Reset the price book for BOTH brands to blank prices? Any custom services and prices you entered will be lost. Saved quotations keep their own copy of the prices.')) return;
+  state.catalog = window.QC_CATALOG_SEED.build({ mitsubishi: 0, mg: 0 }, window.QC_CATALOG_SEED.version, state.settings.models);
+  persistCatalog();
+  render();
+  toast('Blank price book restored with every model’s 10,000 km services.');
+}
+
+/* ============================== SETTINGS ================================= */
+function renderSettings() {
+  var s = state.settings;
+  return '' +
+  '<div class="page-head">' +
+    '<div class="page-title"><h2>Settings</h2><p>Company details, quotation defaults, labour rates, models and data backups.</p></div>' +
+  '</div>' +
+  '<div class="settings-grid">' +
+    '<section class="card">' +
+      '<div class="card-head"><div><h3>Company &amp; logo</h3><p>Printed at the top of every quotation.</p></div></div>' +
+      '<div class="logo-row">' +
+        '<div class="logo-preview">' + (s.logo ? '<img src="' + s.logo + '" alt="Company logo">' : '<span>No logo</span>') + '</div>' +
+        '<div class="logo-actions"><button class="btn btn-mini" data-act="pick-logo">Upload logo</button>' + (s.logo ? '<button class="link-btn" data-act="clear-logo">Remove</button>' : '') + '<span class="tiny">PNG or JPG, resized automatically. The Mitsubishi mark is printed automatically.</span></div>' +
+      '</div>' +
+      '<div class="fields two">' +
+        '<label><span>Company name</span><input type="text" data-s="company.name" value="' + esc(s.company.name) + '"></label>' +
+        '<label><span>Branch / department</span><input type="text" data-s="company.branch" value="' + esc(s.company.branch) + '"></label>' +
+        '<label><span>Phone</span><input type="text" data-s="company.phone" value="' + esc(s.company.phone) + '" placeholder="+974 0000 0000"></label>' +
+        '<label><span>Email</span><input type="text" data-s="company.email" value="' + esc(s.company.email) + '"></label>' +
+        '<label><span>Website</span><input type="text" data-s="company.website" value="' + esc(s.company.website) + '" placeholder="www.example.com"></label>' +
+        '<label><span>CR / tax no.</span><input type="text" data-s="company.cr" value="' + esc(s.company.cr) + '"></label>' +
+        '<label class="wide"><span>Address</span><input type="text" data-s="company.address" value="' + esc(s.company.address) + '"></label>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="card">' +
+      '<div class="card-head"><div><h3>Quotation defaults</h3><p>Applied to each new quotation.</p></div></div>' +
+      '<div class="fields three">' +
+        '<label><span>Quote prefix</span><input type="text" data-s="quotePrefix" value="' + esc(s.quotePrefix) + '"></label>' +
+        '<label><span>Next number</span><input type="number" min="1" step="1" data-s="quoteNext" value="' + num(s.quoteNext, 1) + '"></label>' +
+        '<label><span>Valid for (days)</span><input type="number" min="1" step="1" data-s="validityDays" value="' + num(s.validityDays, 14) + '"></label>' +
+        '<label><span>Currency</span><input type="text" data-s="currency" value="' + esc(s.currency) + '" maxlength="5"></label>' +
+        '<label><span>Default VAT (%)</span><input type="number" min="0" step="0.5" data-s="vatPct" value="' + num(s.vatPct) + '"></label>' +
+        '<label><span>Default advisor</span><input type="text" data-s="advisor" value="' + esc(s.advisor) + '"></label>' +
+      '</div>' +
+      '<p class="hint">Quote numbers look like <b>' + esc(s.quotePrefix) + '-' + new Date().getFullYear() + '-0001</b>. The counter increases each time you start a quotation.</p>' +
+    '</section>' +
+
+    '<section class="card">' +
+      '<div class="card-head"><div><h3>Labour rates</h3><p>Used for new lines and services priced from hours × rate.</p></div></div>' +
+      '<div class="fields two">' +
+        '<label><span>Mitsubishi (' + esc(s.currency) + '/hour)</span><input type="number" min="0" step="1" data-s="labourRates.mitsubishi" value="' + num(s.labourRates.mitsubishi) + '"></label>' +
+        '<label><span>MG (' + esc(s.currency) + '/hour)</span><input type="number" min="0" step="1" data-s="labourRates.mg" value="' + num(s.labourRates.mg) + '"></label>' +
+      '</div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-mini" data-act="apply-rate" data-brand="mitsubishi">Apply to Mitsubishi auto-priced services</button>' +
+        '<button class="btn btn-mini" data-act="apply-rate" data-brand="mg">Apply to MG auto-priced services</button>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="card">' +
+      '<div class="card-head"><div><h3>Vehicle models</h3><p>One model per line: <b>Model | variant, variant</b>. Add new models here when they arrive.</p></div></div>' +
+      '<div class="fields two">' +
+        '<label><span>Mitsubishi models</span><textarea rows="9" data-models="mitsubishi">' + esc(modelsToText(s.models.mitsubishi)) + '</textarea></label>' +
+        '<label><span>MG models</span><textarea rows="9" data-models="mg">' + esc(modelsToText(s.models.mg)) + '</textarea></label>' +
+      '</div>' +
+      '<p class="hint">Models are saved when you click outside the box. Deleting a model here does not change quotations that already use it.</p>' +
+    '</section>' +
+
+    '<section class="card wide-card">' +
+      '<div class="card-head"><div><h3>Print &amp; terms</h3><p>Printed under the totals and at the bottom of the page.</p></div></div>' +
+      '<label class="check-line"><input type="checkbox" data-s="showBrandLogo"' + (s.showBrandLogo !== false ? ' checked' : '') + '> Show the Mitsubishi logo at the top of the printed quotation</label>' +
+      '<label class="check-line"><input type="checkbox" data-s="showPartsOnPrint"' + (s.showPartsOnPrint ? ' checked' : '') + '> Show the parts / materials breakdown on the printed quotation</label>' +
+      '<div class="fields one">' +
+        '<label><span>Terms &amp; conditions</span><textarea rows="6" data-s="terms">' + esc(s.terms) + '</textarea></label>' +
+        '<label><span>Footer line</span><input type="text" data-s="footer" value="' + esc(s.footer) + '"></label>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="card wide-card">' +
+      '<div class="card-head"><div><h3>Data</h3><p>Everything is stored in this browser on this PC. Export a backup regularly.</p></div></div>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-primary" data-act="export-backup">Export full backup</button>' +
+        '<button class="btn" data-act="import-backup">Restore backup</button>' +
+        '<button class="btn" data-act="export-book">Export price book</button>' +
+        '<button class="btn" data-act="import-book">Import price book</button>' +
+        '<button class="btn danger-outline" data-act="clear-all">Erase all data</button>' +
+      '</div>' +
+      '<p class="hint">The backup contains settings, the price book, saved quotations and the current draft. Keep a copy in OneDrive or on a USB drive.</p>' +
+    '</section>' +
+  '</div>';
+}
+
+function handleSettingsInput(t) {
+  var path = t.getAttribute('data-s');
+  if (!path) return;
+  var value = t.type === 'checkbox' ? t.checked : (t.type === 'number' ? num(t.value) : t.value);
+  setPath(state.settings, path, value);
+  clearTimeout(state._setTimer);
+  state._setTimer = setTimeout(persistSettings, 300);
+}
+
+function handleSettingsChange(t) {
+  if (t.hasAttribute('data-models')) {
+    var brand = t.getAttribute('data-models');
+    state.settings.models[brand] = parseModels(t.value);
+    persistSettings();
+    var added = addPeriodicServices();
+    toast(brandName(brand) + ' model list saved.' + (added ? ' ' + added + ' periodic service' + (added === 1 ? '' : 's') + ' added to the price book.' : ''));
+    return;
+  }
+  handleSettingsInput(t);
+}
+
+/* ============================== DATA ===================================== */
+function exportBackup() {
+  var payload = {
+    app: APP_ID, version: VERSION, exportedAt: new Date().toISOString(),
+    settings: state.settings, catalog: state.catalog, quotes: state.quotes, draft: state.quote
+  };
+  downloadFile('Service Quotations Backup ' + isoDate(new Date()) + '.json', JSON.stringify(payload, null, 2));
+  toast('Backup downloaded.');
+}
+
+function importBackup() {
+  pickTextFile('.json,application/json', function (text) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) { toast('That file is not valid JSON.', true); return; }
+    if (!data || data.app !== APP_ID || !data.settings || !data.catalog) {
+      toast('This is not a Service Quotations backup file.', true);
+      return;
+    }
+    if (!confirm('Replace this PC’s settings, price book and saved quotations with the backup?')) return;
+    state.settings = mergeDeep(defaultSettings(), data.settings);
+    ensureSettingsShape();
+    state.catalog = Number(data.catalog.version || 1) < Number(window.QC_CATALOG_SEED.version)
+      ? upgradeCatalog(data.catalog)
+      : data.catalog;
+    BRAND_ORDER.forEach(function (b) {
+      if (!Array.isArray(state.catalog.services[b])) state.catalog.services[b] = [];
+      state.catalog.services[b].forEach(normalizeServiceKinds);
+    });
+    addPeriodicServices();
+    state.quotes = Array.isArray(data.quotes) ? data.quotes : [];
+    if (data.draft && data.draft.id) state.quote = normalizeQuote(data.draft);
+    persistSettings(); persistCatalog(); persistQuotes(); writeDraft();
+    state.tab = 'quote';
+    render();
+    toast('Backup restored.');
+  });
+}
+
+function clearAllData() {
+  if (!confirm('Erase ALL quotations, the price book and settings on this PC? Export a backup first if you are not sure.')) return;
+  if (!confirm('Last check — this cannot be undone. Erase everything?')) return;
+  Object.keys(KEYS).forEach(function (k) { try { localStorage.removeItem(KEYS[k]); } catch (e) {} });
+  state.settings = defaultSettings();
+  state.catalog = window.QC_CATALOG_SEED.build({ mitsubishi: 0, mg: 0 }, window.QC_CATALOG_SEED.version, state.settings.models);
+  state.quotes = [];
+  state.quote = newQuote();
+  persistSettings(); persistCatalog(); persistQuotes(); writeDraft();
+  state.tab = 'quote';
+  render();
+  toast('All local data erased.');
+}
+
+function exportQuoteCsv() {
+  var q = state.quote;
+  var rows = [
+    ['Quotation', q.no], ['Date', q.date], ['Valid until', q.validUntil],
+    ['Customer', q.customer.name], ['Phone', q.customer.phone], ['Vehicle', vehicleLabel(q.vehicle)],
+    ['Plate', q.vehicle.plate], ['VIN', q.vehicle.vin], ['Mileage', q.vehicle.mileage], [],
+    ['#', 'Description', 'Code', 'Category', 'Qty', 'Labour', 'Parts', 'Materials', 'Total', 'Note / items']
+  ];
+  q.lines.forEach(function (l, i) {
+    var mats = (l.materials || []).map(function (m) {
+      return (materialKind(m) === 'material' ? 'Material: ' : 'Part: ') + m.desc + ' x' + qtyText(m.qty) + ' @ ' + money(m.unit) + ' = ' + money(num(m.qty) * num(m.unit));
+    }).join('; ');
+    rows.push([i + 1, l.name, l.code, l.category, num(l.qty, 1), lineLabour(l), lineParts(l), lineMaterials(l), lineTotal(l), [l.note, mats].filter(Boolean).join(' | ')]);
+  });
+  var t = quoteTotals(q);
+  rows.push([], ['', '', '', '', 'Labour', t.labour], ['', '', '', '', 'Spare parts', t.parts], ['', '', '', '', 'Materials', t.materials], ['', '', '', '', 'Parts discount', -t.disc], ['', '', '', '', 'VAT', t.vat], ['', '', '', '', 'Total', t.total]);
+  var csv = rows.map(function (r) {
+    return r.map(function (v) {
+      var s = v === null || v === undefined ? '' : String(v);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }).join(',');
+  }).join('\r\n');
+  downloadFile((q.no || 'quotation') + '.csv', csv, 'text/csv;charset=utf-8');
+  toast('CSV exported.');
+}
+
+/* ---------------------------------------------------------------------------
+   Part 4/5: printable A4 quotation (Print / Save as PDF).
+--------------------------------------------------------------------------- */
+
+function companyInitials(name) {
+  return String(name || 'SQ').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+}
+
+/* Mitsubishi three-diamond mark, embedded so the PDF works with no internet. */
+var MITSUBISHI_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
+  '<g fill="#e60012">' +
+  '<polygon points="100,10 124,54 100,98 76,54"/>' +
+  '<polygon points="100,10 124,54 100,98 76,54" transform="rotate(120 100 100)"/>' +
+  '<polygon points="100,10 124,54 100,98 76,54" transform="rotate(240 100 100)"/>' +
+  '</g></svg>';
+function mitsubishiLogoSrc() {
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MITSUBISHI_SVG);
+}
+
+function printMetaRows(q) {
+  var rows = [
+    ['Quotation no.', q.no || '—'],
+    ['Date', fmtDate(q.date)],
+    ['Valid until', fmtDate(q.validUntil)],
+    ['Advisor', q.advisor || '—']
+  ];
+  return rows.map(function (r) {
+    return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>';
+  }).join('');
+}
+
+function printItemGroups(l) {
+  var parts = [], mats = [];
+  (l.materials || []).forEach(function (m) {
+    var row = '<div class="p-item">' +
+      '<span class="p-item-name">' + esc(m.desc) + '</span>' +
+      '<span class="p-item-calc">' + qtyText(m.qty) + ' × ' + money(m.unit) + '</span>' +
+      '<span class="p-item-amt">' + money(num(m.qty) * num(m.unit)) + '</span>' +
+    '</div>';
+    if (materialKind(m) === 'material') mats.push(row); else parts.push(row);
+  });
+  var out = '';
+  if (parts.length) {
+    out += '<div class="p-group"><div class="p-group-head">Parts</div>' + parts.join('') + '</div>';
+  }
+  if (mats.length) {
+    out += '<div class="p-group"><div class="p-group-head">Materials &amp; consumables</div>' + mats.join('') + '</div>';
+  }
+  return out;
+}
+
+function printLineRows(q) {
+  return q.lines.map(function (l, i) {
+    var items = state.settings.showPartsOnPrint ? printItemGroups(l) : '';
+    var meta = [l.code, l.category].filter(Boolean).map(esc).join(' · ');
+    return '' +
+      '<tr>' +
+        '<td class="p-no">' + (i + 1) + '</td>' +
+        '<td class="p-desc">' +
+          '<div class="p-name">' + esc(l.name || 'Item') + '</div>' +
+          (meta ? '<div class="p-meta">' + meta + '</div>' : '') +
+          items +
+          (l.note ? '<div class="p-note">' + esc(l.note) + '</div>' : '') +
+        '</td>' +
+        '<td class="p-qty">' + qtyText(num(l.qty, 1)) + '</td>' +
+        '<td class="p-money">' + money(lineLabour(l)) + '</td>' +
+        '<td class="p-money">' + money(lineParts(l)) + '</td>' +
+        '<td class="p-money">' + money(lineMaterials(l)) + '</td>' +
+        '<td class="p-money p-strong">' + money(lineTotal(l)) + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+function buildPrintSheet(q) {
+  var s = state.settings;
+  var t = quoteTotals(q);
+  var cur = esc(s.currency || 'QAR');
+  var co = s.company || {};
+  var v = q.vehicle || {};
+  var vTitle = vehicleLabel(v) || 'Vehicle';
+  var contact = [co.phone, co.email, co.website].filter(Boolean).map(esc).join(' · ');
+  var rows = printLineRows(q);
+
+  var discountRow = t.disc > 0
+    ? '<tr><td>Parts discount' + (q.discount.type === 'percent' ? ' (' + num(q.discount.value) + '%)' : '') + '</td><td class="p-neg">− ' + money(t.disc) + '</td></tr>'
+    : '';
+  var vatRow = num(q.vatPct) > 0
+    ? '<tr><td>VAT (' + num(q.vatPct) + '%)</td><td>' + money(t.vat) + '</td></tr>'
+    : '';
+
+  var terms = String(q.terms || '').split(/\r?\n/).map(function (line) {
+    return line.trim() ? '<div>' + esc(line) + '</div>' : '';
+  }).join('');
+
+  var notes = q.notes ? '<section class="p-block"><h4>Notes</h4><div class="p-body">' + esc(q.notes).replace(/\r?\n/g, '<br>') + '</div></section>' : '';
+  var termsBlock = terms ? '<section class="p-block"><h4>Terms &amp; conditions</h4><div class="p-terms">' + terms + '</div></section>' : '';
+
+  var html = '' +
+  '<div class="sheet">' +
+    '<header class="p-head">' +
+      '<div class="p-brand">' +
+        (s.logo ? '<img class="p-logo" src="' + s.logo + '" alt="">' : '<div class="p-mono">' + esc(companyInitials(co.name)) + '</div>') +
+        '<div class="p-co">' +
+          '<div class="p-co-name">' + esc(co.name || '') + '</div>' +
+          (co.branch ? '<div class="p-co-line">' + esc(co.branch) + '</div>' : '') +
+          (co.address ? '<div class="p-co-line">' + esc(co.address) + '</div>' : '') +
+          (contact ? '<div class="p-co-line">' + contact + '</div>' : '') +
+          (co.cr ? '<div class="p-co-line">CR ' + esc(co.cr) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      (s.showBrandLogo !== false ? '<img class="p-mitsu" src="' + mitsubishiLogoSrc() + '" alt="Mitsubishi">' : '') +
+      '<div class="p-title">' +
+        '<div class="p-title-main">SERVICE QUOTATION</div>' +
+        '<table class="p-meta-table">' + printMetaRows(q) + '</table>' +
+      '</div>' +
+    '</header>' +
+    '<div class="p-rule"></div>' +
+
+    '<section class="p-panels">' +
+      '<div class="p-panel">' +
+        '<h4>Customer</h4>' +
+        '<div class="p-panel-body">' +
+          '<div class="p-field"><span>Name</span><b>' + esc(q.customer.name || '—') + '</b></div>' +
+          '<div class="p-field"><span>Phone</span><b>' + esc(q.customer.phone || '—') + '</b></div>' +
+          (q.customer.email ? '<div class="p-field"><span>Email</span><b>' + esc(q.customer.email) + '</b></div>' : '') +
+          (q.customer.address ? '<div class="p-field"><span>Address</span><b>' + esc(q.customer.address) + '</b></div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="p-panel">' +
+        '<h4>Vehicle</h4>' +
+        '<div class="p-panel-body">' +
+          '<div class="p-field"><span>Vehicle</span><b>' + esc(vTitle) + '</b></div>' +
+          '<div class="p-field"><span>Plate</span><b>' + esc(v.plate || '—') + '</b></div>' +
+          '<div class="p-field"><span>Year / colour</span><b>' + esc([v.year, v.colour].filter(Boolean).join(' · ') || '—') + '</b></div>' +
+          '<div class="p-field"><span>Mileage</span><b>' + (v.mileage ? esc(v.mileage) + ' km' : '—') + '</b></div>' +
+          (v.vin ? '<div class="p-field"><span>Chassis / VIN</span><b>' + esc(v.vin) + '</b></div>' : '') +
+        '</div>' +
+      '</div>' +
+    '</section>' +
+
+    '<table class="p-table">' +
+      '<thead><tr><th class="p-no">#</th><th>Description</th><th class="p-qty">Qty</th><th class="p-money">Labour<br><span class="p-cur">' + cur + '</span></th><th class="p-money">Parts<br><span class="p-cur">' + cur + '</span></th><th class="p-money">Materials<br><span class="p-cur">' + cur + '</span></th><th class="p-money">Total<br><span class="p-cur">' + cur + '</span></th></tr></thead>' +
+      '<tbody>' + (rows || '<tr><td colspan="7" class="p-empty">No services listed.</td></tr>') + '</tbody>' +
+    '</table>' +
+
+    '<div class="p-bottom">' +
+      '<div class="p-bottom-left">' +
+        '<div class="p-words"><span>Amount in words</span><b>' + esc(amountWords(t.total, s.currency)) + '</b></div>' +
+        notes +
+      '</div>' +
+      '<table class="p-totals">' +
+        '<tr><td>Labour</td><td>' + money(t.labour) + '</td></tr>' +
+        '<tr><td>Spare parts</td><td>' + money(t.parts) + '</td></tr>' +
+        '<tr><td>Materials &amp; consumables</td><td>' + money(t.materials) + '</td></tr>' +
+        '<tr class="p-sub"><td>Subtotal</td><td>' + money(t.sub) + '</td></tr>' +
+        discountRow +
+        vatRow +
+        '<tr class="p-grand"><td>Total ' + cur + '</td><td>' + money(t.total) + '</td></tr>' +
+      '</table>' +
+    '</div>' +
+
+    termsBlock +
+
+    '<div class="p-sign">' +
+      '<div class="p-sign-box"><h4>Customer acceptance</h4><p>I approve the work and prices above.</p><div class="p-sign-line"><span>Name</span><i></i></div><div class="p-sign-line"><span>Signature</span><i></i></div><div class="p-sign-line"><span>Date</span><i></i></div></div>' +
+      '<div class="p-sign-box"><h4>Service advisor</h4><p>Prepared and explained by:</p><div class="p-sign-line"><span>Name</span><i>' + esc(q.advisor || '') + '</i></div><div class="p-sign-line"><span>Signature</span><i></i></div><div class="p-sign-line"><span>Date</span><i></i></div></div>' +
+    '</div>' +
+
+    '<footer class="p-foot">' +
+      '<span>' + esc(s.footer || '') + '</span>' +
+      '<span>' + esc(q.no || '') + ' · printed ' + fmtDate(isoDate(new Date())) + '</span>' +
+    '</footer>' +
+  '</div>';
+
+  var host = $('#print-sheet');
+  if (host) host.innerHTML = html;
+}
+
+function printQuote(q) {
+  state.printTarget = q || state.quote;
+  buildPrintSheet(state.printTarget);
+
+  /* Force the print sheet to lay out before opening the dialog. Calling
+     window.print() directly in the click keeps the browser's user gesture,
+     which some browsers require. */
+  var host = $('#print-sheet');
+  if (host) {
+    var prev = host.getAttribute('style') || '';
+    host.setAttribute('style', 'display:block;position:absolute;left:-10000px;top:0;width:190mm;');
+    void host.offsetHeight;
+    host.setAttribute('style', prev);
+  }
+  try {
+    window.focus();
+    window.print();
+  } catch (err) {
+    openPrintWindow();
+  }
+}
+
+/* Fallback: open the quotation in a clean window and print there. Useful if
+   the browser blocks printing from the app page. */
+function openPrintWindow() {
+  var host = $('#print-sheet');
+  if (!host || !host.innerHTML) buildPrintSheet(state.printTarget || state.quote);
+  host = $('#print-sheet');
+  if (!host) return;
+
+  var styles = $$('style').map(function (s) { return s.textContent; }).join('\n');
+  var title = (state.printTarget && state.printTarget.no) || 'Service Quotation';
+  var w = window.open('', '_blank');
+  if (!w) {
+    toast('Allow pop-ups for this page, or press Ctrl+P to print.', true);
+    return;
+  }
+  w.document.open();
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
+    '<style>' + styles + '\n#print-sheet{display:block !important;} body{margin:0;background:#fff;}</style>' +
+    '</head><body><div id="print-sheet">' + host.innerHTML + '</div></body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(function () { try { w.print(); } catch (e) {} }, 350);
+}
+
+function printSavedQuote(id) {
+  var q = state.quotes.filter(function (x) { return x.id === id; })[0];
+  if (q) printQuote(normalizeQuote(clone(q)));
+}
+
+/* ---------------------------------------------------------------------------
+   Part 5/5: renderer, event wiring and start-up.
+--------------------------------------------------------------------------- */
+
+function updateTabs() {
+  $$('.tab-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-tab') === state.tab);
+  });
+}
+
+function render() {
+  var host = $('#view');
+  if (!host) return;
+  updateTabs();
+  if (state.tab === 'quote') host.innerHTML = renderQuote();
+  else if (state.tab === 'saved') host.innerHTML = renderSaved();
+  else if (state.tab === 'book') host.innerHTML = renderBook();
+  else host.innerHTML = renderSettings();
+
+  if (state.tab === 'quote') refreshTotals();
+}
+
+function switchTab(tab) {
+  state.tab = tab;
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- click actions ------------------------------------------------ */
+function handleClick(e) {
+  var btn = e.target.closest('[data-act]');
+  if (!btn) {
+    if (e.target && e.target.id === 'modal') closeModal();
+    return;
+  }
+  var act = btn.getAttribute('data-act');
+
+  switch (act) {
+    case 'tab': switchTab(btn.getAttribute('data-tab')); break;
+    case 'open-saved': switchTab('saved'); break;
+
+    /* quotation */
+    case 'cat-filter':
+      state.catFilter = btn.getAttribute('data-cat') || '';
+      renderCatalog();
+      break;
+    case 'add-service': openServiceOptions(btn.getAttribute('data-id')); break;
+    case 'add-custom': addCustomLine(); break;
+    case 'del-line': deleteLine(btn.getAttribute('data-id')); break;
+    case 'toggle-line': toggleLine(btn.getAttribute('data-id')); break;
+    case 'line-auto': setLineAuto(btn.getAttribute('data-id')); break;
+    case 'add-material': addMaterial(btn.getAttribute('data-id'), btn.getAttribute('data-kind')); break;
+    case 'del-material': deleteMaterial(btn.getAttribute('data-id'), Number(btn.getAttribute('data-idx'))); break;
+    case 'save-model-price': saveModelPrice(btn.getAttribute('data-id')); break;
+    case 'sp-add-material': addServiceMaterial(btn.getAttribute('data-kind')); break;
+    case 'sp-del-material': deleteServiceMaterial(Number(btn.getAttribute('data-idx'))); break;
+    case 'sp-add': addServiceFromOptions(); break;
+    case 'save-quote': saveQuote(); break;
+    case 'new-quote': startNewQuote(false); break;
+    case 'dup-quote': duplicateQuote(state.quote); break;
+    case 'print': printQuote(state.quote); break;
+    case 'print-window': openPrintWindow(); break;
+    case 'export-csv': exportQuoteCsv(); break;
+    case 'copy-summary': copySummary(); break;
+    case 'whatsapp': whatsappSummary(); break;
+
+    /* saved */
+    case 'open-quote': openQuote(btn.getAttribute('data-id')); break;
+    case 'print-saved': printSavedQuote(btn.getAttribute('data-id')); break;
+    case 'del-saved': deleteQuote(btn.getAttribute('data-id')); break;
+
+    /* price book */
+    case 'book-brand':
+      state.bookBrand = btn.getAttribute('data-brand');
+      state.bookCat = '';
+      state.bookSearch = '';
+      render();
+      break;
+    case 'edit-book': openServiceEditor(btn.getAttribute('data-id'), false); break;
+    case 'clone-book': openServiceEditor(btn.getAttribute('data-id'), true); break;
+    case 'del-book': deleteBookService(btn.getAttribute('data-id')); break;
+    case 'add-book': openServiceEditor(null, false); break;
+    case 'apply-rate': applyLabourRate(btn.getAttribute('data-brand') || state.bookBrand); break;
+    case 'bulk-prices': openBulkModal(); break;
+    case 'bulk-apply': applyBulkPrices(); break;
+    case 'book-add-material':
+      if (state.bookDraft) {
+        var bkind = btn.getAttribute('data-kind');
+        state.bookDraft.materials.push({ desc: '', partNo: '', qty: 1, unit: 0, kind: bkind === 'material' ? 'material' : 'part' });
+        renderServiceModal();
+      }
+      break;
+    case 'book-del-material':
+      if (state.bookDraft) {
+        state.bookDraft.materials.splice(Number(btn.getAttribute('data-idx')), 1);
+        renderServiceModal();
+      }
+      break;
+    case 'book-save': saveBookService(); break;
+    case 'close-modal': closeModal(); break;
+    case 'export-book': exportBook(); break;
+    case 'import-book': importBook(); break;
+    case 'reset-book': resetBook(); break;
+
+    /* settings & data */
+    case 'pick-logo': pickImageFile(function (dataUrl) { state.settings.logo = dataUrl; persistSettings(); render(); toast('Logo saved.'); }); break;
+    case 'clear-logo': state.settings.logo = ''; persistSettings(); render(); break;
+    case 'export-backup': exportBackup(); break;
+    case 'import-backup': importBackup(); break;
+    case 'clear-all': clearAllData(); break;
+  }
+}
+
+/* ---------- text input --------------------------------------------------- */
+function handleInput(e) {
+  var t = e.target;
+  if (!t || !t.tagName) return;
+
+  if (t.hasAttribute('data-q')) { handleQuoteInput(t); return; }
+  if (t.hasAttribute('data-lf')) { handleLineInput(t); return; }
+  if (t.hasAttribute('data-mf')) { handleMaterialInput(t); return; }
+  if (t.hasAttribute('data-spm')) { handleServiceOptionMaterialInput(t); return; }
+  if (t.hasAttribute('data-sp')) { handleServiceOptionInput(t); return; }
+  if (t.hasAttribute('data-bf')) { handleBookDraftInput(t); return; }
+  if (t.hasAttribute('data-bm')) { handleBookMaterialInput(t); return; }
+  if (t.hasAttribute('data-mp')) {
+    if (!state.bookDraft) return;
+    var m = t.getAttribute('data-mp');
+    state.bookDraft.modelPrices = state.bookDraft.modelPrices || {};
+    if (t.value === '' || !isFinite(Number(t.value))) delete state.bookDraft.modelPrices[m];
+    else state.bookDraft.modelPrices[m] = Math.max(0, Number(t.value));
+    return;
+  }
+  if (t.hasAttribute('data-s')) { handleSettingsInput(t); return; }
+
+  if (t.id === 'cat-search') { state.catSearch = t.value; renderCatalog(); return; }
+  if (t.id === 'saved-search') { state.savedSearch = t.value; renderSavedRows(); return; }
+  if (t.id === 'book-search') { state.bookSearch = t.value; renderBookRows(); return; }
+}
+
+/* ---------- change ------------------------------------------------------- */
+function handleChange(e) {
+  var t = e.target;
+  if (!t || !t.tagName) return;
+
+  if (t.id === 'book-auto' && state.bookDraft) {
+    state.bookDraft.autoLabour = t.checked;
+    if (t.checked) {
+      state.bookDraft.labourPrice = r2(num(state.bookDraft.hours) * num(state.bookDraft.rate));
+      var out = $('#book-labour');
+      if (out) out.value = state.bookDraft.labourPrice;
+    }
+    return;
+  }
+  if (t.id === 'sp-auto' && state.serviceDraft) {
+    state.serviceDraft.autoLabour = t.checked;
+    if (t.checked) {
+      state.serviceDraft.labourPrice = r2(num(state.serviceDraft.hours) * num(state.serviceDraft.rate));
+      var spOut = $('#sp-labour');
+      if (spOut) spOut.value = state.serviceDraft.labourPrice;
+    }
+    return;
+  }
+  if (t.hasAttribute('data-sp-on') && state.serviceDraft) {
+    var spIdx = Number(t.getAttribute('data-sp-on'));
+    if (state.serviceDraft.materials[spIdx]) {
+      state.serviceDraft.materials[spIdx].on = t.checked;
+      var spRow = t.closest('tr');
+      if (spRow) spRow.classList.toggle('sp-off', !t.checked);
+      var count = $('#sp-selected-count');
+      if (count) {
+        var selected = state.serviceDraft.materials.filter(function (m) { return m.on; }).length;
+        count.textContent = '(' + selected + ' selected)';
+      }
+    }
+    return;
+  }
+  if (t.hasAttribute('data-mf')) { handleMaterialInput(t); return; }
+  if (t.hasAttribute('data-spm')) { handleServiceOptionMaterialInput(t); return; }
+  if (t.hasAttribute('data-bm')) { handleBookMaterialInput(t); return; }
+  if (t.hasAttribute('data-sp')) {
+    if (t.type === 'checkbox') {
+      if (state.serviceDraft) state.serviceDraft[t.getAttribute('data-sp')] = t.checked;
+    } else {
+      handleServiceOptionInput(t);
+    }
+    return;
+  }
+  if (t.id === 'book-cat') {
+    state.bookCat = t.value;
+    renderBookRows();
+    return;
+  }
+  if (t.id === 'book-model') {
+    state.bookModel = t.value;
+    renderBookRows();
+    return;
+  }
+  if (t.hasAttribute('data-model') && state.bookDraft) {
+    var name = t.getAttribute('data-model');
+    var list = state.bookDraft.models || [];
+    if (t.checked) { if (list.indexOf(name) < 0) list.push(name); }
+    else list = list.filter(function (x) { return x !== name; });
+    state.bookDraft.models = list;
+    return;
+  }
+  if (t.hasAttribute('data-models')) { handleSettingsChange(t); return; }
+  if (t.hasAttribute('data-q')) { handleQuoteChange(t); return; }
+  if (t.hasAttribute('data-s')) { handleSettingsInput(t); return; }
+}
+
+/* ---------- keyboard ----------------------------------------------------- */
+function handleKey(e) {
+  if (e.key === 'Escape') { closeModal(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+    if (state.tab === 'quote') { e.preventDefault(); saveQuote(); }
+  }
+}
+
+/* ---------- start ------------------------------------------------------- */
+function boot() {
+  try {
+    loadEverything();
+  } catch (err) {
+    var host = $('#view');
+    if (host) host.innerHTML = '<div class="card"><h3>Could not start</h3><p class="muted">' + esc(err && err.message) + '</p><p class="muted">Open this file in Chrome or Edge. If the problem repeats, erase local data from Settings.</p></div>';
+    return;
+  }
+  render();
+  document.addEventListener('click', handleClick);
+  document.addEventListener('input', handleInput);
+  document.addEventListener('change', handleChange);
+  document.addEventListener('keydown', handleKey);
+  window.addEventListener('beforeprint', function () {
+    buildPrintSheet(state.printTarget || state.quote);
+  });
+  window.addEventListener('afterprint', function () {
+    state.printTarget = null;
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+
+})();
+</script>
+</body>
+</html>

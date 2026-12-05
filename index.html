@@ -1573,7 +1573,30 @@
   .doc-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
   .doc-actions .btn{padding:5px 9px;font-size:11px}
   .doc-empty{padding:30px;text-align:center;color:var(--muted);font-size:12.5px;border:1px dashed var(--line);border-radius:14px}
-  @media (max-width:780px){.docs-page{padding:14px}.docs-list{grid-template-columns:1fr}}
+  .docs-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .docs-subtab{
+    border:1px solid var(--line);background:var(--card);color:var(--muted);
+    border-radius:999px;padding:7px 15px;font-size:12px;font-weight:750;
+    font-family:inherit;cursor:pointer;
+  }
+  .docs-subtab:hover{border-color:rgba(230,0,18,.4);color:var(--ink)}
+  .docs-subtab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .docs-page.is-renamer .docs-actions{display:none}
+  .docs-frame{
+    display:block;width:100%;height:calc(100vh - 300px);min-height:620px;
+    border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow);
+  }
+  .tool-page{max-width:1640px;margin:0 auto;padding:16px 22px 40px}
+  .tool-frame{
+    display:block;width:100%;height:calc(100vh - 200px);min-height:620px;
+    border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow);
+  }
+  @media (max-width:780px){
+    .docs-page{padding:14px}.docs-list{grid-template-columns:1fr}
+    .docs-frame{height:calc(100vh - 330px);min-height:520px;border-radius:12px}
+    .tool-page{padding:12px}
+    .tool-frame{height:calc(100vh - 230px);min-height:520px;border-radius:12px}
+  }
 
   @media (max-width: 780px){
     /* Timesheet: each job becomes a labeled card */
@@ -1666,6 +1689,7 @@
   <button type="button" class="view-tab" id="tabProductivity" aria-pressed="false">Productivity</button>
   <button type="button" class="view-tab" id="tabInventory" aria-pressed="false">Inventory</button>
   <button type="button" class="view-tab" id="tabDocs" aria-pressed="false">Important Docs</button>
+  <button type="button" class="view-tab" id="tabQuotation" aria-pressed="false">Quotation</button>
   <button type="button" class="view-tab" id="tabSettings" aria-pressed="false">Settings</button>
 </nav>
 
@@ -2165,8 +2189,21 @@
       <button type="button" class="btn" id="docsRefresh">Refresh</button>
     </div>
   </div>
-  <div class="docs-status" id="docsStatus"></div>
-  <div class="docs-list" id="docsList"></div>
+  <div class="docs-subtabs" id="docsSubtabs" role="tablist" aria-label="Important docs sections">
+    <button type="button" class="docs-subtab is-active" data-docs-sub="files" aria-pressed="true">Documents</button>
+    <button type="button" class="docs-subtab" data-docs-sub="renamer" aria-pressed="false">PDF Renamer</button>
+  </div>
+  <div id="docsFilesView">
+    <div class="docs-status" id="docsStatus"></div>
+    <div class="docs-list" id="docsList"></div>
+  </div>
+  <div id="docsRenamerView" hidden>
+    <iframe class="docs-frame" id="pdfRenamerFrame" title="Vehicle PDF Renamer"></iframe>
+  </div>
+</div>
+
+<div class="tool-page" id="quotationPage" hidden>
+  <iframe class="tool-frame" id="quotationFrame" title="Mitsubishi / MG Quotation Maker"></iframe>
 </div>
 
 <div class="auth-gate" id="authGate">
@@ -3479,6 +3516,13 @@
     docsRefresh: document.getElementById("docsRefresh"),
     docsStatus: document.getElementById("docsStatus"),
     docsList: document.getElementById("docsList"),
+    docsSubtabs: document.getElementById("docsSubtabs"),
+    docsFilesView: document.getElementById("docsFilesView"),
+    docsRenamerView: document.getElementById("docsRenamerView"),
+    pdfRenamerFrame: document.getElementById("pdfRenamerFrame"),
+    tabQuotation: document.getElementById("tabQuotation"),
+    quotationPage: document.getElementById("quotationPage"),
+    quotationFrame: document.getElementById("quotationFrame"),
     tabHome: document.getElementById("tabHome"),
     homePage: document.getElementById("homePage"),
     homeWelcome: document.getElementById("homeWelcome"),
@@ -3868,6 +3912,7 @@
     if (el.tabInventory) el.tabInventory.hidden = ro;
     if (el.tabProductivity) el.tabProductivity.hidden = ro;
     if (el.tabDocs) el.tabDocs.hidden = ro;
+    if (el.tabQuotation) el.tabQuotation.hidden = ro;
     if (el.tabHome) el.tabHome.hidden = isAdminAccount();
     if (el.homeDocsBtn) el.homeDocsBtn.hidden = ro;
     if (el.csvBtn) el.csvBtn.hidden = ro;
@@ -4091,6 +4136,23 @@
   }
 
   var DOCS_BUCKET = "important-docs";
+  var docsSub = "files";
+  function applyDocsSub(sub){
+    sub = sub === "renamer" ? "renamer" : "files";
+    docsSub = sub;
+    var renamer = sub === "renamer";
+    if (el.docsPage) el.docsPage.classList.toggle("is-renamer", renamer);
+    if (el.docsFilesView) el.docsFilesView.hidden = renamer;
+    if (el.docsRenamerView) el.docsRenamerView.hidden = !renamer;
+    if (el.docsSubtabs) Array.prototype.forEach.call(el.docsSubtabs.querySelectorAll("[data-docs-sub]"), function(btn){
+      var on = btn.getAttribute("data-docs-sub") === sub;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (renamer && el.pdfRenamerFrame && !el.pdfRenamerFrame.getAttribute("src")){
+      el.pdfRenamerFrame.src = "tools/pdf-renamer.html";
+    }
+  }
 
   function docExt(name){
     var m = /\.([a-z0-9]+)$/i.exec(String(name || ""));
@@ -7469,7 +7531,7 @@
 
   /* ---------------------------- page tabs ---------------------------- */
   function setView(view){
-    if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "productivity" || view === "docs")) view = "schedule";
+    if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "productivity" || view === "docs" || view === "quotation")) view = "schedule";
     if (isAdminAccount() && view === "home") view = "schedule";
     currentView = view;
     var schedule = view === "schedule";
@@ -7479,6 +7541,7 @@
     var inventory = view === "inventory";
     var settings = view === "settings";
     var docs = view === "docs";
+    var quotation = view === "quotation";
     var home = view === "home";
     el.homePage.hidden = !home;
     el.schedulePage.hidden = !schedule;
@@ -7488,6 +7551,8 @@
     el.inventoryPage.hidden = !inventory;
     el.settingsPage.hidden = !settings;
     el.docsPage.hidden = !docs;
+    if (el.quotationPage) el.quotationPage.hidden = !quotation;
+    if (el.tabQuotation) el.tabQuotation.classList.toggle("is-active", quotation);
     el.tabSchedule.classList.toggle("is-active", schedule);
     el.tabTimesheet.classList.toggle("is-active", timesheet);
     el.tabLeave.classList.toggle("is-active", leave);
@@ -7503,7 +7568,12 @@
     el.tabInventory.setAttribute("aria-pressed", inventory ? "true" : "false");
     el.tabSettings.setAttribute("aria-pressed", settings ? "true" : "false");
     el.tabDocs.setAttribute("aria-pressed", docs ? "true" : "false");
+    if (el.tabQuotation) el.tabQuotation.setAttribute("aria-pressed", quotation ? "true" : "false");
     el.tabHome.setAttribute("aria-pressed", home ? "true" : "false");
+    if (quotation && el.quotationFrame && !el.quotationFrame.getAttribute("src")){
+      el.quotationFrame.src = "tools/quotation.html";
+    }
+    if (docs) applyDocsSub(docsSub);
     renderHeader();
     if (timesheet) renderTimesheet();
     if (leave) renderLeaveSection();
@@ -7527,6 +7597,7 @@
   el.tabInventory.addEventListener("click", function(){ setView("inventory"); });
   el.tabSettings.addEventListener("click", function(){ setView("settings"); });
   if (el.tabDocs) el.tabDocs.addEventListener("click", function(){ setView("docs"); });
+  if (el.tabQuotation) el.tabQuotation.addEventListener("click", function(){ setView("quotation"); });
   if (el.tabHome) el.tabHome.addEventListener("click", function(){ setView("home"); });
   var brandHome = document.getElementById("brandHome");
   if (brandHome){
@@ -8211,6 +8282,10 @@
   if (el.docsUpload) el.docsUpload.addEventListener("click", function(){ if (el.docsInput) el.docsInput.click(); });
   if (el.docsInput) el.docsInput.addEventListener("change", function(){ docsUploadFiles(el.docsInput.files); });
   if (el.docsRefresh) el.docsRefresh.addEventListener("click", docsRefresh);
+  if (el.docsSubtabs) el.docsSubtabs.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-docs-sub]") : null;
+    if (btn) applyDocsSub(btn.getAttribute("data-docs-sub"));
+  });
   if (el.docsList) el.docsList.addEventListener("click", function(e){
     if (!e.target || !e.target.closest) return;
     var open = e.target.closest("[data-doc-open]");
