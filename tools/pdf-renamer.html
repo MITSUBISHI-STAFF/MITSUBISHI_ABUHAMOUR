@@ -948,11 +948,42 @@
     return new RegExp('(^|[^a-z0-9\\u0600-\\u06FF])(' + escRe(alias) + ')([^a-z0-9\\u0600-\\u06FF]|$)', 'i');
   }
 
+  function editDistanceAtMost1(a, b) {
+    a = String(a); b = String(b);
+    if (Math.abs(a.length - b.length) > 1) return false;
+    if (a === b) return true;
+    var i = 0, j = 0, diff = 0;
+    while (i < a.length && j < b.length) {
+      if (a.charAt(i) === b.charAt(j)) { i++; j++; continue; }
+      if (++diff > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else { i++; j++; }
+    }
+    return true;
+  }
+
+  function fuzzyMakeWord(word) {
+    var w = String(word || '').toLowerCase();
+    if (w.length < 5) return '';
+    for (var i = 0; i < ALIASES.length; i++) {
+      var alias = ALIASES[i].alias.toLowerCase();
+      if (alias.length < 5 || Math.abs(alias.length - w.length) > 1) continue;
+      if (editDistanceAtMost1(w, alias)) return ALIASES[i].make;
+    }
+    return '';
+  }
+
   function canonicalMake(v) {
     var s = normalizeText(v).toLowerCase();
     if (!s) return '';
     for (var i = 0; i < ALIASES.length; i++) {
       if (aliasRegex(ALIASES[i].alias).test(s)) return ALIASES[i].make;
+    }
+    var tokens = s.split(/[^a-z0-9\u0600-\u06FF]+/).filter(Boolean);
+    for (var t = 0; t < tokens.length; t++) {
+      var make = fuzzyMakeWord(tokens[t]);
+      if (make) return make;
     }
     return '';
   }
@@ -1024,6 +1055,13 @@
         var m = aliasRegex(ALIASES[a].alias).exec(line);
         if (m) {
           return { make: ALIASES[a].make, lineIndex: order[i], index: m.index + m[1].length, alias: m[2] };
+        }
+      }
+      var tokens = line.split(/[^a-z0-9\u0600-\u06FF]+/).filter(Boolean);
+      for (var t = 0; t < tokens.length; t++) {
+        var fm = fuzzyMakeWord(tokens[t]);
+        if (fm) {
+          return { make: fm, lineIndex: order[i], index: line.indexOf(tokens[t]), alias: tokens[t] };
         }
       }
     }
@@ -1733,9 +1771,18 @@
   function getTessWorker() {
     if (tessWorkerPromise) return tessWorkerPromise;
     tessWorkerPromise = loadTesseract().then(function (T) {
-      return T.createWorker({ logger: function () {} }).then(function (worker) {
+      return T.createWorker({
+        logger: function () {},
+        langPath: 'https://tessdata.projectnaptha.com/4.0.0_best'
+      }).then(function (worker) {
         return worker.loadLanguage('eng+ara')
           .then(function () { return worker.initialize('eng+ara'); })
+          .then(function () {
+            return worker.setParameters({
+              preserve_interword_spaces: '1',
+              user_defined_dpi: '300'
+            });
+          })
           .then(function () { return worker; });
       });
     }).catch(function (err) {
@@ -1760,6 +1807,12 @@
     return words;
   }
 
+  function asciiDigits(v) {
+    return String(v || '')
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+
   async function browserOcr(canvas) {
     var worker = await getTessWorker();
     var res = await worker.recognize(canvas);
@@ -1775,13 +1828,25 @@
       out.push({ t: text, x: x, y: y, w: Math.max(1, x1 - x), h: Math.max(1, y1 - y), c: w.confidence });
     });
     if (!out.length) throw new Error('No readable text');
-    return { ok: true, words: out, text: (data && data.text) || '' };
+    // The plate is usually the largest number printed on the page. Keep a hint
+    // for the case where the printed labels are not recognised.
+    var heights = out.map(function (w) { return w.h; }).filter(function (h) { return h > 0; })
+      .sort(function (a, b) { return a - b; });
+    var med = heights.length ? heights[Math.floor(heights.length / 2)] : 0;
+    var plateHint = '', bestH = 0;
+    out.forEach(function (w) {
+      var digits = asciiDigits(w.t).replace(/[^\d]/g, '');
+      if (!/^\d{4,7}$/.test(digits)) return;
+      if (med && w.h < med * 1.45) return;
+      if (w.h > bestH) { bestH = w.h; plateHint = digits; }
+    });
+    return { ok: true, words: out, text: (data && data.text) || '', plateHint: plateHint };
   }
 
   async function ocrPage(page) {
     var base = page.getViewport({ scale: 1 });
-    var longSide = Math.max(base.width, base.height) || 2400;
-    var scale = Math.min(3.2, Math.max(1.2, 2400 / longSide));
+    var longSide = Math.max(base.width, base.height) || 3200;
+    var scale = Math.min(4.5, Math.max(1.4, 3200 / longSide));
     var viewport = page.getViewport({ scale: scale });
     var canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(viewport.width));
@@ -1830,6 +1895,7 @@
 
   async function readWithOcr(doc, entry) {
     var lines = [];
+    var plateHint = '';
     var total = Math.min(doc.numPages, 4);
     for (var p = 1; p <= total; p++) {
       entry.status = 'reading';
@@ -1839,6 +1905,7 @@
       var page = await doc.getPage(p);
       try {
         var data = await ocrPage(page);
+        if (!plateHint && data.plateHint) plateHint = data.plateHint;
         lines = lines.concat(ocrLines(data));
       } catch (err) {
         page.cleanup();
@@ -1849,7 +1916,7 @@
       var attempt = P.parseText(lines.join('\n'), entry.file.name);
       if (attempt.plate && attempt.car && attempt.phone) break;
     }
-    return { lines: lines, error: '' };
+    return { lines: lines, error: '', plateHint: plateHint };
   }
 
   async function readPdf(entry) {
@@ -1883,6 +1950,11 @@
           raw = ocr.lines.join('\n');
           parsed = P.parseText(raw, entry.file.name);
           entry.ocrUsed = true;
+          if (!parsed.plate && ocr.plateHint) {
+            parsed.plate = ocr.plateHint;
+            parsed.confidence.plate = 'low';
+            parsed.missing = (parsed.missing || []).filter(function (k) { return k !== 'plate'; });
+          }
         }
         if (ocr.error) ocrNote = ocr.error;
       }
