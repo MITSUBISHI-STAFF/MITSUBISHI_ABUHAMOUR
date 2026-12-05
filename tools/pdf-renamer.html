@@ -1708,6 +1708,76 @@
     }
   }
 
+  /* ---------------------------------------------------------- browser OCR */
+  // The website has no Windows helper, so scanned PDFs are read with
+  // Tesseract.js inside the browser. The PDF never leaves the device.
+  var TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@4.1.4/dist/tesseract.min.js';
+  var tessLoadPromise = null;
+  var tessWorkerPromise = null;
+
+  function loadTesseract() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (tessLoadPromise) return tessLoadPromise;
+    tessLoadPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = TESSERACT_CDN;
+      s.onload = function () {
+        window.Tesseract ? resolve(window.Tesseract) : reject(new Error('OCR engine did not load'));
+      };
+      s.onerror = function () { reject(new Error('Could not load the OCR engine. Check the internet connection.')); };
+      document.head.appendChild(s);
+    });
+    return tessLoadPromise;
+  }
+
+  function getTessWorker() {
+    if (tessWorkerPromise) return tessWorkerPromise;
+    tessWorkerPromise = loadTesseract().then(function (T) {
+      return T.createWorker({ logger: function () {} }).then(function (worker) {
+        return worker.loadLanguage('eng+ara')
+          .then(function () { return worker.initialize('eng+ara'); })
+          .then(function () { return worker; });
+      });
+    }).catch(function (err) {
+      tessWorkerPromise = null;
+      throw err;
+    });
+    return tessWorkerPromise;
+  }
+
+  function tessWords(data) {
+    var words = (data && data.words) || [];
+    if (!words.length && data && data.lines) {
+      words = data.lines.reduce(function (all, line) { return all.concat(line.words || []); }, []);
+    }
+    if (!words.length && data && data.blocks) {
+      data.blocks.forEach(function (block) {
+        (block.paragraphs || []).forEach(function (par) {
+          (par.lines || []).forEach(function (line) { words = words.concat(line.words || []); });
+        });
+      });
+    }
+    return words;
+  }
+
+  async function browserOcr(canvas) {
+    var worker = await getTessWorker();
+    var res = await worker.recognize(canvas);
+    var data = res && res.data;
+    var words = tessWords(data);
+    var out = [];
+    words.forEach(function (w) {
+      var text = String((w && w.text) || '').replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      var b = w.bbox || {};
+      var x = Number(b.x0) || 0, y = Number(b.y0) || 0;
+      var x1 = Number(b.x1) || x, y1 = Number(b.y1) || y;
+      out.push({ t: text, x: x, y: y, w: Math.max(1, x1 - x), h: Math.max(1, y1 - y), c: w.confidence });
+    });
+    if (!out.length) throw new Error('No readable text');
+    return { ok: true, words: out, text: (data && data.text) || '' };
+  }
+
   async function ocrPage(page) {
     var base = page.getViewport({ scale: 1 });
     var longSide = Math.max(base.width, base.height) || 2400;
@@ -1720,22 +1790,9 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await renderPage(page, viewport, ctx);
-    var blob = await new Promise(function (resolve, reject) {
-      canvas.toBlob(function (b) {
-        if (b) resolve(b); else reject(new Error('Could not render the page image.'));
-      }, 'image/jpeg', 0.86);
-    });
+    var data = await browserOcr(canvas);
     canvas.width = 0;
     canvas.height = 0;
-
-    var res = await fetch(ocrEndpoint(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'image/jpeg' },
-      body: blob
-    });
-    if (!res.ok) throw new Error('OCR server returned ' + res.status);
-    var data = await res.json();
-    if (!data || !data.ok) throw new Error((data && data.error) || 'The page could not be read.');
     return data;
   }
 
@@ -1762,11 +1819,11 @@
 
   function ocrHelpMessage(err) {
     var msg = String((err && err.message) || err || '');
-    if (/Failed to fetch|NetworkError|Load failed|Network request failed|OCR server returned|not available/i.test(msg)) {
-      return 'This PDF is a scan, and the OCR helper is not running. Open the app with “Start Vehicle PDF Renamer.bat” to read scans automatically, or type the details below.';
-    }
     if (/No readable text/i.test(msg)) {
-      return 'This PDF is a scan and no readable text was found in it. Type the details below.';
+      return 'This PDF is a scan and no readable text was found. Type the details below.';
+    }
+    if (/Could not load the OCR engine|OCR engine did not load|Failed to fetch|NetworkError|Load failed|Network request failed/i.test(msg)) {
+      return 'This PDF is a scan and the in-browser OCR engine could not load. Check the internet connection, then try again or type the details below.';
     }
     return 'This PDF is a scan and could not be read automatically (' + msg + '). Type the details below.';
   }
@@ -1776,7 +1833,7 @@
     var total = Math.min(doc.numPages, 4);
     for (var p = 1; p <= total; p++) {
       entry.status = 'reading';
-      entry.note = 'Scanned PDF — reading page ' + p + ' of ' + total + ' with the Windows OCR engine…';
+      entry.note = 'Scanned PDF — reading page ' + p + ' of ' + total + ' with in-browser OCR…';
       entry.noteKind = 'info';
       updateCard(entry);
       var page = await doc.getPage(p);
@@ -1819,7 +1876,7 @@
       var parsed = P.parseText(raw, entry.file.name);
       var ocrNote = '';
 
-      // Nothing usable in the text layer: the PDF is a scan. Try Windows OCR.
+      // Nothing usable in the text layer: the PDF is a scan. Try in-browser OCR.
       if (!parsed.plate && !parsed.car && doc.numPages) {
         var ocr = await readWithOcr(doc, entry);
         if (ocr.lines.length) {
