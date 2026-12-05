@@ -1846,6 +1846,15 @@
     return { ok: true, words: out, text: (data && data.text) || '', plateHint: plateHint };
   }
 
+  window.addEventListener("message", function (e) {
+    if (e && e.data === "vpr-release-ocr" && e.source === window.parent) {
+      if (tessWorkerPromise) {
+        tessWorkerPromise.then(function (w) { try { w.terminate(); } catch (err) {} }).catch(function () {});
+        tessWorkerPromise = null;
+      }
+    }
+  });
+
   async function ocrPage(page) {
     var base = page.getViewport({ scale: 1 });
     var longSide = Math.max(base.width, base.height) || 2400;

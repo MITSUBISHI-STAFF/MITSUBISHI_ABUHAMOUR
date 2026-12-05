@@ -4243,6 +4243,11 @@
 
   var DOCS_BUCKET = "important-docs";
   var docsSub = "files";
+  function releasePdfRenamerOcr(){
+    var f = el.pdfRenamerFrame;
+    if (!f || !f.contentWindow || !f.getAttribute("src")) return;
+    try { f.contentWindow.postMessage("vpr-release-ocr", window.location.origin); } catch (err){ /* ignore */ }
+  }
   function applyDocsSub(sub){
     sub = sub === "renamer" ? "renamer" : "files";
     docsSub = sub;
@@ -4256,8 +4261,9 @@
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if (renamer && el.pdfRenamerFrame && !el.pdfRenamerFrame.getAttribute("src")){
-      el.pdfRenamerFrame.src = "tools/pdf-renamer.html?v=7";
+      el.pdfRenamerFrame.src = "tools/pdf-renamer.html?v=8";
     }
+    if (!renamer) releasePdfRenamerOcr();
   }
 
   function docExt(name){
@@ -7719,6 +7725,7 @@
     var inventory = view === "inventory";
     var settings = view === "settings";
     var docs = view === "docs";
+    if (!docs) releasePdfRenamerOcr();
     var quotation = view === "quotation";
     var home = view === "home";
     el.homePage.hidden = !home;
