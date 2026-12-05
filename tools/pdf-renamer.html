@@ -1233,9 +1233,13 @@
     var yearHit = valueFromLines(lines, LABELS.year, function (v) { return !!findYear(v); });
     out.year = yearHit ? findYear(yearHit.value) : '';
     if (!out.year) {
-      // Only trust a year that sits on a make/model line.
+      // Table layouts often carry the model year next to "Vehicle Type"/"YM".
       for (i = 0; i < lines.length && !out.year; i++) {
-        if (/make|model|صنع|طراز/i.test(lines[i])) out.year = findYear(lines[i]);
+        if (/vehicle\s*type|model\s*year|\bYM\b/i.test(lines[i])) {
+          var ys = lines[i].match(/\b(19[5-9]\d|20[0-3]\d)\b/g);
+          if (ys && ys.length) out.year = ys[ys.length - 1];
+        }
+        if (!out.year && /make|model|صنع|طراز/i.test(lines[i])) out.year = findYear(lines[i]);
       }
       if (out.year) out.confidence.year = 'low';
     } else {
@@ -1779,8 +1783,7 @@
           .then(function () { return worker.initialize('eng+ara'); })
           .then(function () {
             return worker.setParameters({
-              preserve_interword_spaces: '1',
-              user_defined_dpi: '300'
+              tessedit_pageseg_mode: '11'
             });
           })
           .then(function () { return worker; });
@@ -1845,8 +1848,8 @@
 
   async function ocrPage(page) {
     var base = page.getViewport({ scale: 1 });
-    var longSide = Math.max(base.width, base.height) || 3200;
-    var scale = Math.min(4.5, Math.max(1.4, 3200 / longSide));
+    var longSide = Math.max(base.width, base.height) || 2400;
+    var scale = Math.min(3.2, Math.max(1.2, 2400 / longSide));
     var viewport = page.getViewport({ scale: scale });
     var canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(viewport.width));
