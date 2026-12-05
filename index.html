@@ -228,6 +228,12 @@
     padding:2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     align-self:flex-end;text-align:right;max-width:100%;
   }
+  .day.holiday{border-color:#ddd6fe;background:linear-gradient(180deg,#faf5ff,#fff)}
+  .holiday-line{
+    font-size:10.5px;font-weight:750;color:#6d28d9;
+    background:#f5f3ff;border:1px solid #ddd6fe;border-radius:7px;
+    padding:4px 7px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
 
   /* ---------- sidebar ---------- */
   .side{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -349,6 +355,11 @@
     background:transparent;color:#94a3b8;display:grid;place-items:center;font-size:12px;
   }
   .leave-del:hover{background:#fef2f2;color:#dc2626;border-color:#fecaca}
+  .holiday-list{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .holiday-info{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+  .holiday-info b{font-size:11.5px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .holiday-info span{font-size:10px;color:var(--muted)}
+  .holiday-dot{font-size:14px;flex:none;line-height:1}
 
   /* ---------- automatic coverage suggestions ---------- */
   .cover-panel{
@@ -483,6 +494,7 @@
   }
   .week-row:last-child{border-bottom:none}
   .week-row.is-today{background:#f0fdfa;border-radius:6px;padding-left:6px;padding-right:6px}
+  .week-row.is-holiday{background:#faf5ff;border-radius:6px;padding-left:6px;padding-right:6px}
   .week-day{width:52px;flex:none;color:var(--muted);font-weight:650;font-size:11px;padding-top:2px}
   .week-lubes{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
   .week-lube{
@@ -573,6 +585,13 @@
   }
   .lube-row select:focus{outline:none;border-color:#059669;box-shadow:0 0 0 3px rgba(5,150,105,.12)}
   .modal-hint{font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  .holiday-panel{
+    display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+    padding:26px 18px;background:#faf5ff;border:1px dashed #ddd6fe;border-radius:14px;
+  }
+  .holiday-panel-icon{font-size:28px;line-height:1}
+  .holiday-panel b{font-size:15px;color:#6d28d9}
+  .holiday-panel p{max-width:460px;margin:0;font-size:12px;color:#64748b;line-height:1.5}
   .edit-list{display:flex;flex-direction:column;gap:9px}
   .edit-group{
     border:1px solid #e6edf6;border-radius:11px;overflow:hidden;background:#fff;
@@ -779,6 +798,11 @@
   .ts-day:not([open]) .ts-day-sum b{color:var(--brand)}
   .ts-day.is-today{border-color:rgba(230,0,18,.55)}
   .ts-day.is-today .ts-day-date{color:var(--brand)}
+  .ts-day.ts-holiday{border-color:rgba(147,51,234,.45);background:linear-gradient(90deg,#faf5ff,#fff)}
+  .ts-day.ts-holiday .ts-day-sum{background:transparent;box-shadow:none;cursor:default}
+  .ts-day.ts-holiday .ts-day-sum::after{display:none}
+  .ts-day.ts-holiday .ts-day-sum b{color:#7c3aed}
+  .ts-day.ts-holiday .ts-day-meta{color:#7c3aed;font-weight:750}
   .ts-day-sum{
     display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;
     list-style:none;background:linear-gradient(180deg,#fff,#f8fafc);
@@ -973,6 +997,8 @@
     .print-table tbody tr:nth-child(even) td{background:#f8fafc}
     .print-table tr.is-thursday td{background:#fffbeb}
     .print-table tr.is-closed td{background:#f1f5f9;color:#94a3b8}
+    .print-table tr.is-holiday td{background:#faf5ff;color:#6d28d9}
+    .print-table tr.is-holiday .print-day{color:#6d28d9}
 
     .print-date{font-size:10px;font-weight:800;text-align:center!important}
     .print-day{font-weight:700;color:#0f172a}
@@ -1157,6 +1183,8 @@
     .qc-group{border-top-color:#2a2a2e}
     .lube-pill{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.45);color:#6ee7b7}
     .leave-pill,.leave-line{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:#fcd34d}
+    .day.holiday{background:rgba(147,51,234,.12);border-color:rgba(147,51,234,.45)}
+    .holiday-line{background:rgba(147,51,234,.18);border-color:rgba(147,51,234,.45);color:#c4b5fd}
 
     /* sidebar / roster */
     .shift-group-head{border-bottom-color:#2a2a2e}
@@ -1224,6 +1252,7 @@
     .mini-btn:hover{background:#26262a;color:#fff}
     .week-row{border-bottom-color:#26262a}
     .week-row.is-today{background:rgba(230,0,18,.08)}
+    .week-row.is-holiday{background:rgba(147,51,234,.14)}
     .week-lube{background:#1c1c1f;border-color:#2a2a2e;color:#a1a1aa}
     .week-lube b{color:#d4d4d8}
     .week-lube.has-lube{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.45);color:#6ee7b7}
@@ -1237,6 +1266,9 @@
     .modal-kicker{color:#ff5a66}
     .modal-head h3{color:#fff}
     .modal-foot{background:#111113;border-top-color:#2a2a2e}
+    .holiday-panel{background:rgba(147,51,234,.12);border-color:rgba(147,51,234,.45)}
+    .holiday-panel b{color:#c4b5fd}
+    .holiday-panel p{color:#a1a1aa}
     .lube-panel{background:rgba(16,185,129,.07);border-color:rgba(16,185,129,.3)}
     .lube-panel.qc{background:rgba(59,130,246,.07);border-color:rgba(59,130,246,.3)}
     .lube-title{color:#6ee7b7}
@@ -1270,6 +1302,11 @@
     .ts-day-sum b{color:#fff}
     .ts-day-date{color:#a1a1aa}
     .ts-day-meta{color:#a1a1aa}
+    .ts-day.ts-holiday{background:linear-gradient(90deg,rgba(147,51,234,.18),#151517);border-color:rgba(147,51,234,.5)}
+    .ts-day.ts-holiday .ts-day-sum{background:transparent}
+    .ts-day.ts-holiday .ts-day-sum b,
+    .ts-day.ts-holiday .ts-day-meta,
+    .ts-day.ts-holiday .ts-day-date{color:#c4b5fd}
     .ts-day-body{border-top-color:#2a2a2e}
     .ts-day-worked{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;padding:7px 2px 0;border-top:1px dashed #2a2a2e;font-size:11.5px;color:#a1a1aa;font-weight:700}
     .ts-day-worked b{font-size:13px;color:#6ee7b7}
@@ -1400,7 +1437,10 @@
   .prod-cell.prod-leave{background:rgba(100,116,139,.22);color:#cbd5e1}
   .prod-cell.prod-off{background:#111113;color:#3f3f46}
   .prod-cell.prod-future{background:#0f0f10}
+  .prod-cell.prod-holiday{background:rgba(147,51,234,.22);color:#c4b5fd}
   .prod-leave-text{display:block;text-align:center;font-size:9px;font-weight:800;color:#cbd5e1;padding:6px 0;letter-spacing:.03em}
+  .prod-holiday-text{display:block;text-align:center;font-size:8.5px;font-weight:800;color:#c4b5fd;padding:6px 0;letter-spacing:.02em}
+  .prod-day.prod-holiday-head{color:#c4b5fd}
   .prod-table .prod-week-start{border-left:2px solid #3a3a40}
   .prod-tot{text-align:right;font-weight:700;color:#e4e4e7;background:#17171a}
   .prod-prod{text-align:right}
@@ -2080,6 +2120,32 @@
       </form>
     </section>
   </div>
+  <section class="panel card" id="holidayCard">
+    <div class="home-card-head">
+      <div>
+        <h2>Public holidays</h2>
+        <p class="hint">Add a single date or a range. Those days become non-working across Schedule, Timesheet and Productivity.</p>
+      </div>
+    </div>
+    <form id="holidayForm">
+      <div class="field">
+        <label for="holidayName">Holiday name</label>
+        <input id="holidayName" maxlength="80" placeholder="e.g. UAE National Day"/>
+      </div>
+      <div class="leave-grid">
+        <div class="field">
+          <label for="holidayStart">From</label>
+          <input type="date" id="holidayStart" required/>
+        </div>
+        <div class="field">
+          <label for="holidayEnd">To</label>
+          <input type="date" id="holidayEnd"/>
+        </div>
+      </div>
+      <button class="btn primary" type="submit" id="holidayAdd">Add holiday</button>
+    </form>
+    <div class="holiday-list" id="holidayRows"></div>
+  </section>
   <section class="panel card home-dir" id="homeDirectoryCard" hidden>
     <h2>Staff directory</h2>
     <div id="homeDirectory"></div>
@@ -2498,6 +2564,8 @@
       qcTeam: [mechs[2].id, mechs[5].id],
       /* Leave ranges: { id, mechId, type, start, end } where type is annual, sick or pp */
       leaves: [],
+      /* Public holidays: { id, name, start, end } — branch-wide non-working dates. */
+      holidays: [],
       days: {},
       /* Monthly inventory, Abu Hamour only. */
       inventory: seedInventory(),
@@ -2592,6 +2660,30 @@
           end: end
         });
       });
+    }
+
+    /* Public holidays (branch-wide). */
+    s.holidays = [];
+    if (Array.isArray(data.holidays)){
+      var seenHoliday = {};
+      data.holidays.forEach(function(h){
+        if (!h || typeof h !== "object") return;
+        var start = typeof h.start === "string" ? h.start : "";
+        var end = typeof h.end === "string" ? h.end : start;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) end = start;
+        if (end < start){ var hswap = start; start = end; end = hswap; }
+        var hid = h.id ? String(h.id) : uid();
+        if (seenHoliday[hid]) hid = uid();
+        seenHoliday[hid] = true;
+        s.holidays.push({
+          id: hid,
+          name: cleanText(h.name, 80) || "Public holiday",
+          start: start,
+          end: end
+        });
+      });
+      s.holidays.sort(function(a, b){ return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
     }
 
     if (Array.isArray(data.closedDays)){
@@ -2879,13 +2971,35 @@
       })
       .filter(Boolean);
   }
+  function holidayOn(date){
+    var key = iso(date);
+    return (state.holidays || []).filter(function(h){ return h.start <= key && h.end >= key; })[0] || null;
+  }
+  function isHoliday(date){ return !!holidayOn(date); }
+  function holidayRange(h){
+    return h.start === h.end ? fmtFullDate(h.start) : fmtFullDate(h.start) + " → " + fmtFullDate(h.end);
+  }
+  function holidayDayCount(h){
+    return Math.round((parseISO(h.end) - parseISO(h.start)) / 86400000) + 1;
+  }
+  function holidayDatesInMonth(y, m){
+    var out = [];
+    var total = daysInMonth(y, m);
+    for (var d = 1; d <= total; d++){
+      var date = new Date(y, m, d);
+      if (state.closedDays.indexOf(date.getDay()) > -1) continue;
+      var h = holidayOn(date);
+      if (h) out.push({ date: date, key: iso(date), holiday: h });
+    }
+    return out;
+  }
 
   function effectiveShift(mech, date){
     var key = iso(date);
     var ov = state.days[key] || {};
     if (!mech.active) return "off";
-    /* Leave always removes the mechanic from duty, even if a day override exists. */
-    if (isOnLeave(mech.id, date)) return "off";
+    /* Leave and public holidays always remove the mechanic from duty. */
+    if (isOnLeave(mech.id, date) || isHoliday(date)) return "off";
     if (ov.shifts && ov.shifts[mech.id]) return ov.shifts[mech.id];
     if (state.closedDays.indexOf(date.getDay()) > -1) return "off";
     return mech.shift;
@@ -2912,7 +3026,7 @@
     var d = parseISO(start);
     var last = parseISO(end);
     while (d <= last){
-      if (state.closedDays.indexOf(d.getDay()) > -1){
+      if (state.closedDays.indexOf(d.getDay()) > -1 || isHoliday(d)){
         result.closed++;
       } else if (isOnLeave(mechId, d)){
         result.leave++;
@@ -3015,6 +3129,7 @@
       mechanics: state.mechanics.map(function(m){ return [m.id, m.shift, m.active]; }),
       qcTeam: state.qcTeam,
       closedDays: state.closedDays,
+      holidays: (state.holidays || []).map(function(h){ return [h.start, h.end]; }),
       resetWeekly: state.resetWeekly,
       lubeSeed: state.lubeSeed,
       leaves: state.leaves.map(function(l){ return [l.mechId, l.start, l.end]; }),
@@ -3121,6 +3236,7 @@
   }
 
   function lubeForSlot(date, slotKey){
+    if (isHoliday(date)) return null;
     var key = iso(date);
     var ov = state.days[key] || {};
     if (ov.lube && Object.prototype.hasOwnProperty.call(ov.lube, slotKey)){
@@ -3177,7 +3293,7 @@
   function qualityForSlot(date, slotKey){
     var key = iso(date);
     var ov = state.days[key] || {};
-    if (state.closedDays.indexOf(date.getDay()) > -1) return null;
+    if (state.closedDays.indexOf(date.getDay()) > -1 || isHoliday(date)) return null;
 
     if (ov.qc && Object.prototype.hasOwnProperty.call(ov.qc, slotKey)){
       if (ov.qc[slotKey] === null) return null;
@@ -3274,6 +3390,11 @@
     branchInput: document.getElementById("branchInput"),
     dayToggles: document.getElementById("dayToggles"),
     resetWeekly: document.getElementById("resetWeekly"),
+    holidayForm: document.getElementById("holidayForm"),
+    holidayName: document.getElementById("holidayName"),
+    holidayStart: document.getElementById("holidayStart"),
+    holidayEnd: document.getElementById("holidayEnd"),
+    holidayRows: document.getElementById("holidayRows"),
     backupBtn: document.getElementById("backupBtn"),
     restoreBtn: document.getElementById("restoreBtn"),
     restoreInput: document.getElementById("restoreInput"),
@@ -5018,6 +5139,8 @@
   }
   function prodStandard(date){ return isThursday(date) ? 5.25 : 8.25; }
   function prodCell(mech, date){
+    var holiday = holidayOn(date);
+    if (holiday) return { holiday: holiday, leave: null, off: false, future: false, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
     var leave = leaveFor(mech.id, date);
     if (leave) return { leave: leave, off: false, future: false, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
     if (effectiveShift(mech, date) === "off") return { leave: null, off: true, future: false, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
@@ -5114,6 +5237,7 @@
     var d = c.data;
     var ws = weekStart ? " prod-week-start" : "";
     if (d.future) return '<td class="prod-cell prod-future' + ws + '"></td>';
+    if (d.holiday) return '<td class="prod-cell prod-holiday' + ws + '" title="Public holiday — ' + esc(d.holiday.name) + '"><span class="prod-holiday-text">Holiday</span></td>';
     if (d.leave) return '<td class="prod-cell prod-leave' + ws + '" title="' + esc(leaveTypeLabel(d.leave.type)) + '"><span class="prod-leave-text">Leave</span></td>';
     if (d.none) return '<td class="prod-cell prod-leave' + ws + '" title="Not attended"><span class="prod-leave-text">Leave</span></td>';
     if (d.off) return '<td class="prod-cell prod-off' + ws + '" title="Off"></td>';
@@ -5162,8 +5286,10 @@
       '<th class="prod-col-pos">Position</th>';
     data.days.forEach(function(date){
       var k = iso(date);
-      html += '<th class="prod-day' + (weekStarts[k] ? " prod-week-start" : "") + '"><span>' + date.getDate() +
-        '</span><small>' + DAY_SHORT[date.getDay()].charAt(0) + '</small></th>';
+      var holiday = holidayOn(date);
+      html += '<th class="prod-day' + (weekStarts[k] ? " prod-week-start" : "") + (holiday ? " prod-holiday-head" : "") +
+        '"' + (holiday ? ' title="Public holiday — ' + esc(holiday.name) + '"' : "") + '><span>' + date.getDate() +
+        '</span><small>' + (holiday ? "H" : DAY_SHORT[date.getDay()].charAt(0)) + '</small></th>';
     });
     html += '<th class="prod-tot">Attended</th><th class="prod-tot">Worked</th><th class="prod-tot">Idle</th><th class="prod-tot">Leave</th><th class="prod-tot">Prod.</th>';
     html += '</tr></thead><tbody>';
@@ -5198,7 +5324,7 @@
     data.rows.forEach(function(r, i){
       var row = [i + 1, r.mech.name, r.position];
       r.cells.forEach(function(c){
-        row.push(c.data.leave ? "Leave" : (c.data.future || c.data.off) ? "" : fmtHours(c.data.worked));
+        row.push(c.data.holiday ? "Holiday" : c.data.leave ? "Leave" : (c.data.future || c.data.off) ? "" : fmtHours(c.data.worked));
       });
       row.push(fmtHours(r.attended), fmtHours(r.worked), fmtHours(r.idle), r.leaveDays, prodPct(r.productivity));
       rows.push(row);
@@ -5235,6 +5361,28 @@
     el.dayToggles.innerHTML = WEEK_ORDER.map(function(i){
       return '<button type="button" class="day-toggle' + (state.closedDays.indexOf(i) > -1 ? " on" : "") +
         '" data-day="' + i + '" title="Toggle ' + DAY_NAMES[i] + ' as a closed day">' + DAY_SHORT[i] + "</button>";
+    }).join("");
+    renderHolidays();
+  }
+
+  function renderHolidays(){
+    if (!el.holidayRows) return;
+    var ro = isReadOnly();
+    if (el.holidayForm) el.holidayForm.hidden = ro;
+    var items = (state.holidays || []).slice().sort(function(a, b){
+      return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0);
+    });
+    if (!items.length){
+      el.holidayRows.innerHTML = '<p class="hint">No public holidays recorded.</p>';
+      return;
+    }
+    el.holidayRows.innerHTML = items.map(function(h){
+      var days = holidayDayCount(h);
+      return '<div class="leave-row holiday-row">' +
+        '<span class="holiday-dot">🎉</span>' +
+        '<div class="holiday-info"><b>' + esc(h.name) + '</b><span>' + esc(holidayRange(h)) + " · " + days + " day" + (days === 1 ? "" : "s") + "</span></div>" +
+        (ro ? "" : '<button type="button" class="leave-del" data-holiday-del="' + h.id + '" title="Remove holiday" aria-label="Remove ' + esc(h.name) + '">✕</button>') +
+      "</div>";
     }).join("");
   }
 
@@ -5307,6 +5455,7 @@
     qcList.forEach(function(x){ qcByMech[x.mechanic.id] = true; });
     var leaves = leavesOn(date);
     var closed = state.closedDays.indexOf(dow) > -1;
+    var holiday = holidayOn(date);
     var isToday = key === iso(TODAY);
 
     var qcGroup = '<div class="crew-group qc-group' + (qcList.length ? "" : " is-empty") + '">' +
@@ -5365,7 +5514,16 @@
       ? '<span class="day-badges">' + lubePill + leavePill + "</span>"
       : "";
 
-    var classes = "day" + (closed ? " closed" : "") + (isToday ? " today" : "");
+    var classes = "day" + (closed ? " closed" : "") + (holiday ? " holiday" : "") + (isToday ? " today" : "");
+
+    /* Public holidays are branch-wide non-working days. */
+    if (holiday){
+      return '<div class="' + classes + '" data-date="' + key + '" role="button" tabindex="0" ' +
+          'aria-label="' + date.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric" }) + ' (public holiday)">' +
+          '<div class="day-top"><span class="day-date"><span class="daynum">' + date.getDate() + '</span><span class="day-dow">' + DAY_SHORT[dow] + ' · Holiday</span></span></div>' +
+          '<div class="day-body"><div class="holiday-line" title="' + esc(holiday.name) + '">🎉 ' + esc(holiday.name) + "</div></div>" +
+        "</div>";
+    }
 
     /* Closed days stay completely empty: only the date number is shown. */
     if (closed){
@@ -5472,6 +5630,14 @@
       var lubeBySlot = {};
       lubeListFor(date).forEach(function(x){ lubeBySlot[x.slot.key] = x.mechanic; });
       var isToday = iso(date) === iso(TODAY);
+      var holiday = holidayOn(date);
+      if (holiday){
+        rows += '<div class="week-row is-holiday' + (isToday ? " is-today" : "") + '">' +
+            '<span class="week-day">' + DAY_SHORT[date.getDay()] + " " + date.getDate() + "</span>" +
+            '<div class="week-lubes"><span class="week-lube none" title="' + esc(holiday.name) + '">🎉 ' + esc(holiday.name) + "</span></div>" +
+          "</div>";
+        continue;
+      }
 
       var tags = lubeSlotWindows(date).map(function(slot){
         var mech = lubeBySlot[slot.key];
@@ -5594,9 +5760,20 @@
   function renderTimesheet(){
     if (!el.timesheetPage || el.timesheetPage.hidden) return;
     var todayKey = iso(TODAY);
-    var days = tsWorkingDays();
+    var days = tsWorkingDays().map(function(e){ e.kind = "work"; return e; })
+      .concat(holidayDatesInMonth(cursor.getFullYear(), cursor.getMonth()).map(function(e){ e.kind = "holiday"; return e; }))
+      .sort(function(a, b){ return a.date - b.date; });
 
     el.tsList.innerHTML = days.map(function(entry){
+      if (entry.kind === "holiday"){
+        return '<div class="ts-day ts-holiday' + (entry.key === todayKey ? " is-today" : "") + '" data-ts-holiday="' + entry.key + '">' +
+            '<div class="ts-day-sum">' +
+              "<b>" + DAY_NAMES[entry.date.getDay()] + "</b>" +
+              '<span class="ts-day-date">' + entry.date.toLocaleDateString("en-US", { month:"short", day:"numeric" }) + "</span>" +
+              '<span class="ts-day-meta">🎉 Public holiday · ' + esc(entry.holiday.name) + "</span>" +
+            "</div>" +
+          "</div>";
+      }
       var totals = dayJobTotals(entry.key);
       var open = tsOpenDays[entry.key] === true || (tsOpenDays[entry.key] === undefined && entry.key === todayKey);
       var visible = entry.crew.filter(function(x){
@@ -5869,8 +6046,9 @@
       var lubes = lubeListFor(date);
       var qcs = qualityListFor(date);
       var closed = state.closedDays.indexOf(date.getDay()) > -1;
-      /* Closed days stay completely empty — no leave, lube, or testing content. */
-      var dayLeaves = closed ? [] : leavesOn(date);
+      var holiday = holidayOn(date);
+      /* Closed days and public holidays stay completely empty — no leave, lube, or testing content. */
+      var dayLeaves = (closed || holiday) ? [] : leavesOn(date);
       var thursday = isThursday(date);
 
       var crewNames = function(list){
@@ -5901,8 +6079,9 @@
 
       var dayNotes = [];
       if (thursday) dayNotes.push('<span class="print-day-note">Short day · closes 5:30 PM</span>');
+      if (holiday) dayNotes.push('<span class="print-day-note">🎉 ' + esc(holiday.name) + "</span>");
 
-      rows += '<tr class="' + (thursday ? "is-thursday " : "") + (closed ? "is-closed" : "") + '">' +
+      rows += '<tr class="' + (thursday ? "is-thursday " : "") + (closed ? "is-closed " : "") + (holiday ? "is-holiday" : "") + '">' +
           '<td class="print-date">' + date.getDate() + "</td>" +
           '<td class="print-day">' + DAY_NAMES[date.getDay()] + dayNotes.join("") + "</td>" +
           "<td>" + crewNames(g.early) + "</td>" +
@@ -5954,6 +6133,7 @@
         "<span>Lube service: 2 mechanics per day — Morning 6:00 AM–2:00 PM, Evening 2:00 PM–10:00 PM (Thursday follows the 5:30 PM close)" +
         (state.resetWeekly ? " · Lube rotation restarts every Saturday" : "") + ".</span>" +
         "<span>Closed days: " + (state.closedDays.length ? state.closedDays.map(function(d){ return DAY_NAMES[d]; }).join(", ") : "None") + "</span>" +
+        "<span>Public holidays: " + (state.holidays.length ? state.holidays.map(function(h){ return h.name + " (" + holidayRange(h) + ")"; }).join("; ") : "None") + "</span>" +
       "</div>" +
       timesheetPrintHtml();
   }
@@ -5962,6 +6142,25 @@
     if (!openDateKey){ el.modalRoot.innerHTML = ""; return; }
 
     var date = parseISO(openDateKey);
+    var holiday = holidayOn(date);
+    if (holiday){
+      el.modalRoot.innerHTML =
+        '<div class="modal-head">' +
+          "<div>" +
+            '<div class="modal-kicker">Public holiday</div>' +
+            "<h3>" + date.toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", year:"numeric" }) + "</h3>" +
+          "</div>" +
+          '<button type="button" class="icon-btn" id="modalClose" title="Close" aria-label="Close">✕</button>' +
+        "</div>" +
+        '<div class="modal-body">' +
+          '<div class="holiday-panel"><div class="holiday-panel-icon">🎉</div>' +
+            "<b>" + esc(holiday.name) + "</b>" +
+            "<p>This day is a public holiday. It is excluded from the schedule, timesheet and productivity. Remove or edit it in Settings → Public holidays.</p>" +
+          "</div>" +
+        "</div>" +
+        '<div class="modal-foot"><button type="button" class="btn primary" id="modalDone">Done</button></div>';
+      return;
+    }
     var ov = state.days[openDateKey] || {};
     var active = state.mechanics.filter(function(m){ return m.active; });
     var closed = state.closedDays.indexOf(date.getDay()) > -1;
@@ -6995,7 +7194,8 @@
           var c = ws.getCell(row, 4 + i);
           c.font = { size:9.5 };
           c.alignment = { horizontal:"center", vertical:"middle" };
-          if (v === -1){ c.value = "L"; }
+          if (v === -2){ c.value = "H"; }
+          else if (v === -1){ c.value = "L"; }
           else if (v === null){ c.value = null; }
           else { c.value = v; c.numFmt = "0.00"; }
           xlBorder(c);
@@ -7070,7 +7270,8 @@
           var vals = [];
           r.cells.forEach(function(cell){
             var d = cell.data;
-            if (d.leave || d.none){ vals.push(-1, -1, -1); }
+            if (d.holiday){ vals.push(-2, -2, -2); }
+            else if (d.leave || d.none){ vals.push(-1, -1, -1); }
             else if (d.off || d.future){ vals.push(null, null, null); }
             else { vals.push(d.attended, d.worked, d.idle); }
           });
@@ -7842,6 +8043,35 @@
     }
     lubeCache = {};
     commit();
+  });
+
+  if (el.holidayForm) el.holidayForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    var start = el.holidayStart.value;
+    var end = el.holidayEnd.value || start;
+    if (!start){ toast("Pick a holiday start date"); return; }
+    if (end < start){ var swap = start; start = end; end = swap; }
+    var name = cleanText(el.holidayName.value, 80) || "Public holiday";
+    state.holidays.push({ id: uid(), name: name, start: start, end: end });
+    state.holidays.sort(function(a, b){ return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
+    if (el.holidayName) el.holidayName.value = "";
+    if (el.holidayEnd) el.holidayEnd.value = "";
+    lubeCache = {};
+    commit();
+    toast("Public holiday added: " + name);
+  });
+
+  if (el.holidayRows) el.holidayRows.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-holiday-del]") : null;
+    if (!btn) return;
+    var id = btn.getAttribute("data-holiday-del");
+    var h = state.holidays.filter(function(x){ return x.id === id; })[0];
+    if (!h) return;
+    if (!confirm("Remove public holiday “" + h.name + "”?")) return;
+    state.holidays = state.holidays.filter(function(x){ return x.id !== id; });
+    lubeCache = {};
+    commit();
+    toast("Public holiday removed");
   });
 
   el.resetWeekly.addEventListener("change", function(){
