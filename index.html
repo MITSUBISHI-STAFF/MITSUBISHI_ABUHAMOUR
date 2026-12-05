@@ -323,15 +323,16 @@
   .leave-type.casual{color:#0f766e;background-color:#ccfbf1}
   .leave-type-checks{display:flex;flex-wrap:wrap;gap:7px}
   .leave-type-checks label{
-    display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
-    border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;
-    background:var(--card);user-select:none;
+    display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;
+    border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;
+    background:var(--card);user-select:none;white-space:nowrap;
   }
-  .leave-type-checks input{
-    width:auto;height:auto;padding:0;margin:0;flex:none;
-    accent-color:var(--brand);box-shadow:none;
+  .field .leave-type-checks input[type="checkbox"]{
+    width:15px!important;height:15px!important;min-width:15px;
+    padding:0!important;margin:0;flex:0 0 15px;border-radius:3px;
+    accent-color:var(--brand);box-shadow:none!important;
   }
-  .leave-type-checks input:focus{box-shadow:none}
+  .field .leave-type-checks input[type="checkbox"]:focus{box-shadow:none!important}
   .hint-inline{font-weight:500;color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0}
   .leave-type-select{
     appearance:none;-webkit-appearance:none;border:1px solid transparent;cursor:pointer;
@@ -840,6 +841,9 @@
   }
   .ts-row input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
   .ts-row input::placeholder{color:#b0bccd}
+  .ts-row.is-helper input[data-job-field="type"]{
+    color:var(--brand);font-weight:800;border-color:rgba(230,0,18,.45);background:rgba(230,0,18,.06);
+  }
   .ts-field{min-width:0}
   .ts-field > span{display:none}
   .ts-hrs{font-size:11.5px;font-weight:800;color:#0f766e;text-align:right;padding-right:6px;white-space:nowrap}
@@ -1658,6 +1662,13 @@
         <p class="auth-error" id="profileMsg" hidden></p>
       </form>
     </section>
+    <section class="panel card" id="homeLubeCard" hidden>
+      <div class="home-card-head">
+        <h2>Lube service today</h2>
+        <button type="button" class="btn" id="homeLubeWeek">View lube week</button>
+      </div>
+      <div id="homeLube"></div>
+    </section>
     <section class="panel card">
       <h2>Quick links</h2>
       <a class="btn" id="homeSf" target="_blank" rel="noopener">Open SuccessFactors</a>
@@ -1673,13 +1684,6 @@
     <section class="panel card">
       <h2>My leave</h2>
       <div id="homeLeave"><p class="hint">Loading…</p></div>
-    </section>
-    <section class="panel card" id="homeLubeCard" hidden>
-      <div class="home-card-head">
-        <h2>Lube service today</h2>
-        <button type="button" class="btn" id="homeLubeWeek">View lube week</button>
-      </div>
-      <div id="homeLube"></div>
     </section>
   </div>
   <picture class="home-car" aria-hidden="true">
@@ -2286,6 +2290,50 @@
   function leaderForBlock(block, shift){
     var manual = block && block.leader ? cleanText(block.leader, 60) : "";
     return manual || groupLeaderForShift(shift);
+  }
+  function helperFirstName(mechId){
+    var m = mechById(mechId);
+    var name = m ? cleanText(m.name, 60) : "";
+    return (name.split(" ")[0] || name).toUpperCase();
+  }
+  /* When two mechanics log the same SAP on the same day, the earliest job keeps
+     its work type and the others are marked as helping that mechanic. */
+  function tsHelperTypes(dateKey){
+    var day = state.jobs[dateKey];
+    var out = {};
+    if (!day) return out;
+    var groups = {};
+    Object.keys(day).forEach(function(mechId){
+      var block = day[mechId];
+      if (!block || block.hidden || !block.rows) return;
+      block.rows.forEach(function(job){
+        var sap = cleanText(job.sap, 40);
+        if (!sap) return;
+        (groups[sap] || (groups[sap] = [])).push({
+          mechId: mechId, job: job, inMin: jobTimeMinutes(job.in)
+        });
+      });
+    });
+    Object.keys(groups).forEach(function(sap){
+      var list = groups[sap];
+      var mechs = {};
+      list.forEach(function(x){ mechs[x.mechId] = true; });
+      if (Object.keys(mechs).length < 2) return;
+      list.sort(function(a, b){
+        var ai = a.inMin == null ? Infinity : a.inMin;
+        var bi = b.inMin == null ? Infinity : b.inMin;
+        if (ai !== bi) return ai - bi;
+        var an = (mechById(a.mechId) || {}).name || "";
+        var bn = (mechById(b.mechId) || {}).name || "";
+        return an < bn ? -1 : 1;
+      });
+      var first = list[0];
+      var label = "HELPING " + (helperFirstName(first.mechId) || "MECHANIC");
+      list.forEach(function(x){
+        if (x.mechId !== first.mechId) out[x.mechId + "|" + x.job.id] = label;
+      });
+    });
+    return out;
   }
   function fmtJobTime(value){
     var mins = jobTimeMinutes(value);
@@ -4035,7 +4083,7 @@
       ["Full name", p.full_name],
       ["Employee no.", p.employee_no],
       ["Job title", p.job_title],
-      ["Department", p.department],
+      ["Department", "Service"],
       ["Phone", p.phone],
       ["Email", p.email],
       ["Emergency contact", p.emergency_contact],
@@ -4053,7 +4101,7 @@
     set(el.pfName, p.full_name || (supaUser ? supaDisplayName(supaUser) : ""));
     set(el.pfEmp, p.employee_no);
     set(el.pfTitle, p.job_title);
-    set(el.pfDept, p.department);
+    set(el.pfDept, "Service");
     set(el.pfPhone, p.phone);
     set(el.pfEmail, p.email);
     set(el.pfEmergency, p.emergency_contact);
@@ -4082,7 +4130,7 @@
       full_name: cleanText(el.pfName.value, 80),
       employee_no: cleanText(el.pfEmp.value, 30),
       job_title: cleanText(el.pfTitle.value, 80),
-      department: cleanText(el.pfDept.value, 80),
+      department: "Service",
       phone: cleanText(el.pfPhone.value, 40),
       email: cleanText(el.pfEmail.value, 120),
       emergency_contact: cleanText(el.pfEmergency.value, 120),
@@ -4119,7 +4167,7 @@
         return '<div class="home-dir-row">' +
           '<b>' + esc(r.full_name || "—") + "</b>" +
           "<span>" + esc(r.job_title || "") + "</span>" +
-          "<span>" + esc(r.department || "") + "</span>" +
+          "<span>Service</span>" +
           "<span>" + esc(r.phone || "") + "</span>" +
           "<span>" + esc(r.email || "") + "</span>" +
         "</div>";
@@ -5469,20 +5517,21 @@
       '<div class="ts-stat"><b>' + active + '</b><span>Mechanics</span></div>';
   }
 
-  function tsJobRowHtml(mech, job){
-    return '<div class="ts-row" data-job-id="' + esc(job.id) + '">' +
+  function tsJobRowHtml(mech, job, helperType){
+    var shownType = helperType || job.type;
+    return '<div class="ts-row' + (helperType ? " is-helper" : "") + '" data-job-id="' + esc(job.id) + '">' +
         '<label class="ts-field"><span>SAP no.</span><input data-job-field="sap" inputmode="numeric" maxlength="40" placeholder="SAP" value="' + esc(job.sap) + '" aria-label="SAP number for ' + esc(mech.name) + '"/></label>' +
         '<label class="ts-field"><span>Time in</span><input type="time" data-job-field="in" value="' + esc(job.in) + '" aria-label="Job time in for ' + esc(mech.name) + '"/></label>' +
         '<label class="ts-field"><span>Time out</span><input type="time" data-job-field="out" value="' + esc(job.out) + '" aria-label="Job time out for ' + esc(mech.name) + '"/></label>' +
         '<label class="ts-field"><span>Break (h)</span><input type="number" step="0.25" min="0" data-job-field="brk" placeholder="0" value="' + esc(job.brk) + '" aria-label="Break hours for ' + esc(mech.name) + '"/></label>' +
         '<span class="ts-hrs" data-job-hrs="' + esc(job.id) + '">' + fmtHours(jobHours(job)) + "</span>" +
         '<label class="ts-field"><span>Flat rate</span><input type="number" step="0.01" min="0" data-job-field="rate" placeholder="0.00" value="' + esc(job.rate) + '" aria-label="Flat rate for ' + esc(mech.name) + '"/></label>' +
-        '<label class="ts-field ts-field-wide"><span>Type of work</span><input list="tsWorkTypes" data-job-field="type" maxlength="120" placeholder="e.g. 10KM" value="' + esc(job.type) + '" aria-label="Type of work for ' + esc(mech.name) + '"/></label>' +
+        '<label class="ts-field ts-field-wide"><span>Type of work</span><input list="tsWorkTypes" data-job-field="type" maxlength="120"' + (helperType ? " readonly" : "") + ' placeholder="e.g. 10KM" value="' + esc(shownType) + '" title="' + (helperType ? "Same SAP as another mechanic — marked as helping" : "") + '" aria-label="Type of work for ' + esc(mech.name) + '"/></label>' +
         '<button type="button" class="ts-del" data-ts-del title="Remove this job" aria-label="Remove this job">×</button>' +
       "</div>";
   }
 
-  function tsMechHtml(entry, mech, lubeByMech, qcByMech){
+  function tsMechHtml(entry, mech, lubeByMech, qcByMech, helperTypes){
     var date = entry.date, key = entry.key;
     var shift = effectiveShift(mech, date);
     if (shift === "off") return "";
@@ -5495,7 +5544,7 @@
     var leader = leaderForBlock(block, shift);
     var lube = lubeByMech[mech.id] || [];
     var rows = block.rows.length
-      ? block.rows.map(function(job){ return tsJobRowHtml(mech, job); }).join("")
+      ? block.rows.map(function(job){ return tsJobRowHtml(mech, job, helperTypes && helperTypes[mech.id + "|" + job.id]); }).join("")
       : '<p class="ts-empty">No jobs yet — press “Add job” to log the first one.</p>';
 
     return '<div class="ts-mech' + (hidden ? " is-excluded" : "") + '" data-ts-mech data-date="' + key + '" data-mech="' + esc(mech.id) + '">' +
@@ -5529,7 +5578,8 @@
     var qcByMech = {};
     qualityListFor(entry.date).forEach(function(x){ qcByMech[x.mechanic.id] = true; });
     var totals = dayJobTotals(entry.key);
-    var mechs = entry.crew.map(function(x){ return tsMechHtml(entry, x.mechanic, lubeByMech, qcByMech); }).join("");
+    var helperTypes = tsHelperTypes(entry.key);
+    var mechs = entry.crew.map(function(x){ return tsMechHtml(entry, x.mechanic, lubeByMech, qcByMech, helperTypes); }).join("");
     return mechs +
       '<div class="ts-day-worked"><span>Day total worked</span><b data-ts-day-worked="' + entry.key + '">' + fmtHours(totals.hours) + " h</b></div>";
   }
@@ -5599,6 +5649,37 @@
     renderTsStats();
   }
 
+  /* Keep the auto "HELPING …" labels in sync while SAP/time fields are edited. */
+  function tsRefreshHelperTypes(dateKey){
+    var card = el.tsList.querySelector('details[data-ts-day="' + dateKey + '"]');
+    if (!card) return;
+    var map = tsHelperTypes(dateKey);
+    Array.prototype.forEach.call(card.querySelectorAll("[data-ts-mech]"), function(mechEl){
+      var mechId = mechEl.getAttribute("data-mech");
+      var block = jobBlock(dateKey, mechId, false);
+      if (!block) return;
+      Array.prototype.forEach.call(mechEl.querySelectorAll("[data-job-id]"), function(rowEl){
+        var jobId = rowEl.getAttribute("data-job-id");
+        var input = rowEl.querySelector('[data-job-field="type"]');
+        if (!input) return;
+        var job = block.rows.filter(function(r){ return r.id === jobId; })[0];
+        if (!job) return;
+        var helper = map[mechId + "|" + jobId];
+        if (helper){
+          rowEl.classList.add("is-helper");
+          if (input.value !== helper) input.value = helper;
+          input.readOnly = true;
+          input.title = "Same SAP as another mechanic — marked as helping";
+        } else {
+          rowEl.classList.remove("is-helper");
+          if (input.value !== (job.type || "")) input.value = job.type || "";
+          input.readOnly = false;
+          input.title = "";
+        }
+      });
+    });
+  }
+
   function tsAddJob(mechEl){
     var dateKey = mechEl.getAttribute("data-date");
     var mechId = mechEl.getAttribute("data-mech");
@@ -5658,6 +5739,7 @@
       if (!visibleCrew.length) continue;
       anyDay = true;
       var dayTotals = dayJobTotals(key);
+      var helperTypes = tsHelperTypes(key);
       var qcByMech = {};
       qualityListFor(date).forEach(function(x){ qcByMech[x.mechanic.id] = true; });
 
@@ -5699,7 +5781,7 @@
               '<td class="ts-c">' + esc(job.brk) + "</td>" +
               '<td class="ts-c">' + (hours ? fmtHours(hours) : "") + "</td>" +
               '<td class="ts-c">' + esc(job.rate) + "</td>" +
-              "<td>" + esc(job.type) + "</td>" +
+              "<td>" + esc(helperTypes[mech.id + "|" + job.id] || job.type) + "</td>" +
               "<td>" + esc(leaderForBlock(block, shift)) + "</td>" +
             "</tr>";
         });
@@ -6784,6 +6866,7 @@
           return a.mechanic.name < b.mechanic.name ? -1 : 1;
         });
 
+        var helperTypes = tsHelperTypes(entry.key);
         var row = 6, grandHours = 0, grandRate = 0;
         var group = { leader:null, hours:0, rate:0, count:0 };
 
@@ -6829,7 +6912,7 @@
               job ? xlRound(brk) : null,
               job ? xlRound(hrs) : null,
               job ? xlRound(rate) : null,
-              job ? job.type : null,
+              job ? (helperTypes[mech.id + "|" + job.id] || job.type) : null,
               mech.name,
               leader,
               job ? job.desc : null
@@ -7370,6 +7453,7 @@
     saveState();
     scheduleSyncPush();
     tsRefreshTotals();
+    if (field === "sap" || field === "in" || field === "out") tsRefreshHelperTypes(dateKey);
   });
 
   el.tsList.addEventListener("focusout", function(e){
