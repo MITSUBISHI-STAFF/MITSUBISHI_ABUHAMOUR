@@ -1023,7 +1023,7 @@
     if (!s) return '';
     var tokens = s.split(/[\s,;]+/).filter(Boolean);
     var out = [];
-    for (var i = 0; i < tokens.length && out.length < 4; i++) {
+    for (var i = 0; i < tokens.length && out.length < 6; i++) {
       var t = tokens[i];
       var low = t.toLowerCase().replace(/[^a-z0-9\-\u0600-\u06FF]/g, '');
       if (!low) continue;
@@ -1092,13 +1092,13 @@
       if (!/\bmodel\b|\bvehicle\s+type\b|\bcar\s+type\b|\btype\b/i.test(line)) continue;
       toks = line.split(/[\s,;|]+/).filter(Boolean);
       keep = [];
-      for (j = 0; j < toks.length && keep.length < 4; j++) {
+      for (j = 0; j < toks.length && keep.length < 6; j++) {
         t = toks[j].replace(/^[^A-Za-z0-9\u0600-\u06FF]+|[^A-Za-z0-9\u0600-\u06FF.]+$/g, '');
         if (!t) continue;
         if (NON_MODEL_WORDS.test(t)) continue;
         if (/^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(t)) continue;   // a date
         if (/^(19[5-9]\d|20[0-3]\d)$/.test(t)) continue;             // a year
-        if (/^\d+$/.test(t)) continue;
+        if (/^\d{4,}$/.test(t)) continue;   // plate/year-sized numbers
         keep.push(t);
       }
       if (!keep.length) continue;
