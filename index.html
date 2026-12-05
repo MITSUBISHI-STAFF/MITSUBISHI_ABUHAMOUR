@@ -2915,8 +2915,17 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
     catch (err){ console.warn("Could not save schedule:", err); }
   }
+  var stateSaveTimer = null;
+  function scheduleSaveState(){
+    if (stateSaveTimer) clearTimeout(stateSaveTimer);
+    stateSaveTimer = setTimeout(function(){ stateSaveTimer = null; saveState(); }, 300);
+  }
+  window.addEventListener("beforeunload", function(){
+    if (stateSaveTimer){ clearTimeout(stateSaveTimer); stateSaveTimer = null; saveState(); }
+  });
 
   var state = loadState() || defaultState();
+  var lastSyncedSnapshot = cloneStateSnapshot();
   var cursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
   var weekCursor = startOfWeek(TODAY);
   var openDateKey = null;
@@ -2927,6 +2936,9 @@
 
   /* Active page and the inventory month cursor. */
   var currentView = "schedule";
+  var dataVersion = 0;
+  var scheduleDirty = false;
+  var tsRenderSig = "", prodRenderSig = "", invRenderSig = "", calRenderSig = "", leaveRenderSig = "";
   var invSearch = "";
   var invShowCompare = false;
   var invCursor = (function(){
@@ -3943,27 +3955,100 @@
     if (syncLastCheck) parts.push("checked " + relTime(syncLastCheck));
     return parts.join(" · ");
   }
-  function supaPull(){
-    if (!supabaseReady()) return Promise.resolve(false);
+  function cloneStateSnapshot(){
+    try { return JSON.parse(JSON.stringify(state)); }
+    catch (err){ return null; }
+  }
+  function isPlainObject(v){
+    return !!v && typeof v === "object" && !Array.isArray(v);
+  }
+  function mergeArraysById(localArr, remoteArr){
+    if (!localArr || !localArr.length) return remoteArr || localArr;
+    if (!remoteArr || !remoteArr.length) return localArr;
+    var localIds = localArr.every(function(x){ return isPlainObject(x) && x.id != null; });
+    var remoteIds = remoteArr.every(function(x){ return isPlainObject(x) && x.id != null; });
+    if (!localIds || !remoteIds) return localArr;
+    var out = localArr.slice();
+    var seen = {};
+    out.forEach(function(x){ seen[x.id] = true; });
+    remoteArr.forEach(function(x){
+      if (!seen[x.id]){ out.push(x); seen[x.id] = true; }
+    });
+    return out;
+  }
+  function mergeObjects(primary, secondary){
+    var out = {};
+    Object.keys(primary || {}).forEach(function(k){ out[k] = primary[k]; });
+    Object.keys(secondary || {}).forEach(function(k){
+      if (!(k in out)) out[k] = secondary[k];
+      else if (isPlainObject(out[k]) && isPlainObject(secondary[k])) out[k] = mergeObjects(out[k], secondary[k]);
+      else if (Array.isArray(out[k]) && Array.isArray(secondary[k])) out[k] = mergeArraysById(out[k], secondary[k]);
+    });
+    return out;
+  }
+  function mergeStates(local, remote, base){
+    if (!base) return local;
+    var out = {};
+    var keys = {};
+    [local, remote, base].forEach(function(o){
+      if (o && typeof o === "object") Object.keys(o).forEach(function(k){ keys[k] = true; });
+    });
+    Object.keys(keys).forEach(function(k){
+      var l = local ? local[k] : undefined;
+      var r = remote ? remote[k] : undefined;
+      var b = base ? base[k] : undefined;
+      var localChanged = JSON.stringify(l) !== JSON.stringify(b);
+      var remoteChanged = JSON.stringify(r) !== JSON.stringify(b);
+      if (localChanged && !remoteChanged) out[k] = l;
+      else if (!localChanged && remoteChanged) out[k] = r;
+      else if (!localChanged && !remoteChanged) out[k] = l;
+      else if (isPlainObject(l) && isPlainObject(r)) out[k] = mergeObjects(l, r);
+      else if (Array.isArray(l) && Array.isArray(r)) out[k] = mergeArraysById(l, r);
+      else out[k] = l;
+    });
+    return out;
+  }
+  function supaFetchState(){
+    if (!supabaseReady()) return Promise.resolve(null);
     return supa.from("scheduler_state").select("rev,saved_at,state").eq("id", "main").maybeSingle()
       .then(function(res){
         if (res.error) throw res.error;
+        if (!res.data || !res.data.state) return null;
+        return { rev: Number(res.data.rev) || 0, savedAt: res.data.saved_at || "", state: res.data.state };
+      });
+  }
+  function supaPull(){
+    if (!supabaseReady()) return Promise.resolve(false);
+    return supa.from("scheduler_state").select("rev,saved_at").eq("id", "main").maybeSingle()
+      .then(function(res){
+        if (res.error) throw res.error;
         syncLastCheck = Date.now();
-        if (!res.data || !res.data.state){
+        if (!res.data){
           return supaPush(true);
         }
-        var env = {
-          rev: Number(res.data.rev) || 0,
-          savedAt: res.data.saved_at || "",
-          state: res.data.state
-        };
-        if (env.rev > (syncCfg.rev || 0)){
-          adoptRemote(env, false);
+        var rev = Number(res.data.rev) || 0;
+        if (rev <= (syncCfg.rev || 0)){
           setSyncState("live", supabaseDetail());
-          return true;
+          return false;
         }
-        setSyncState("live", supabaseDetail());
-        return false;
+        /* Only download the full state when another user actually saved. */
+        return supa.from("scheduler_state").select("rev,saved_at,state").eq("id", "main").maybeSingle()
+          .then(function(full){
+            if (full.error) throw full.error;
+            if (!full.data || !full.data.state) return supaPush(true);
+            var env = {
+              rev: Number(full.data.rev) || 0,
+              savedAt: full.data.saved_at || "",
+              state: full.data.state
+            };
+            if (env.rev > (syncCfg.rev || 0)){
+              adoptRemote(env, false);
+              setSyncState("live", supabaseDetail());
+              return true;
+            }
+            setSyncState("live", supabaseDetail());
+            return false;
+          });
       })
       .catch(function(err){
         var msg = err && (err.message || err.hint) ? (err.message || err.hint) : String(err);
@@ -3974,7 +4059,8 @@
         return false;
       });
   }
-  function supaPush(forceInsert){
+  function supaPush(forceInsert, retry){
+    retry = retry || 0;
     if (!supabaseReady()) return Promise.resolve(false);
     if (isReadOnly()) return Promise.resolve(false);
     var nextRev = (syncCfg.rev || 0) + 1;
@@ -3994,9 +4080,28 @@
     return query.then(function(res){
       if (res.error) throw res.error;
       if (!res.data || !res.data.length){
-        return supaPull().then(function(){
-          toast("Another user saved first — loaded the newest data");
+        if (retry >= 3){
+          syncDirty = true;
+          setSyncState("error", "Another user is saving at the same time. Your changes are kept — retrying shortly.");
           return false;
+        }
+        return supaFetchState().then(function(remoteEnv){
+          if (!remoteEnv || !remoteEnv.state){
+            syncCfg.rev = remoteEnv ? Math.max(syncCfg.rev, remoteEnv.rev) : syncCfg.rev;
+            return supaPush(true, retry + 1);
+          }
+          var remoteState = normalize(remoteEnv.state);
+          var merged = mergeStates(state, remoteState, lastSyncedSnapshot);
+          state = normalize(merged);
+          syncCfg.rev = Math.max(syncCfg.rev, remoteEnv.rev);
+          lastSyncedSnapshot = remoteState;
+          lubeCache = {};
+          dataVersion++;
+          scheduleDirty = true;
+          saveState();
+          renderActiveView();
+          toast("Another user saved first — both changes were merged");
+          return supaPush(false, retry + 1);
         });
       }
       syncCfg.rev = nextRev;
@@ -4004,6 +4109,7 @@
       saveSyncCfg();
       syncLastSavedAt = savedAt;
       syncLastCheck = Date.now();
+      lastSyncedSnapshot = cloneStateSnapshot();
       syncDirty = false;
       setSyncState("live", supabaseDetail());
       return true;
@@ -4643,6 +4749,7 @@
 
   function adoptRemote(env, quiet){
     state = normalize(env.state);
+    lastSyncedSnapshot = cloneStateSnapshot();
     lubeCache = {};
     coverPlanCache = {};
     syncCfg.rev = env.rev;
@@ -4651,8 +4758,11 @@
     syncLastSavedAt = env.savedAt || "";
     syncLastCheck = Date.now();
     syncDirty = false;
+    if (stateSaveTimer){ clearTimeout(stateSaveTimer); stateSaveTimer = null; }
     saveState();
-    renderAll();
+    dataVersion++;
+    scheduleDirty = true;
+    renderActiveView();
     if (!quiet) toast("The shared file was updated");
   }
 
@@ -4735,7 +4845,7 @@
     if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
     syncDirty = true;
     if (syncPushTimer) clearTimeout(syncPushTimer);
-    var delay = SUPA_MODE ? 900 : (GH_MODE ? 2500 : SYNC_PUSH_DELAY);
+    var delay = SUPA_MODE ? 1800 : (GH_MODE ? 2500 : SYNC_PUSH_DELAY);
     syncPushTimer = setTimeout(function(){
       syncPushTimer = null;
       if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
@@ -4746,9 +4856,9 @@
   function startSyncLoop(){
     stopSyncLoop();
     if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
-    var interval = SUPA_MODE ? 5000 : (GH_MODE ? 20000 : SYNC_POLL_MS);
+    var interval = SUPA_MODE ? 10000 : (GH_MODE ? 20000 : SYNC_POLL_MS);
     syncTimer = setInterval(function(){
-      if (document.hidden || syncInFlight) return;
+      if (document.hidden || syncInFlight || syncPushTimer) return;
       syncInFlight = true;
       syncPull().then(function(){ syncInFlight = false; }, function(){ syncInFlight = false; });
     }, interval);
@@ -5005,6 +5115,9 @@
   }
   function renderInventory(){
     if (!el.inventoryPage || el.inventoryPage.hidden) return;
+    var sig = dataVersion + "|" + invMonthKey(cursor) + "|" + (invShowCompare ? 1 : 0) + "|" + invSearch;
+    if (sig === invRenderSig) return;
+    invRenderSig = sig;
     var key = invMonthKey(cursor);
     var month = invMonthData(key, false);
     var items = month ? month.items : [];
@@ -5210,6 +5323,20 @@
     if (date > TODAY) return { leave: null, off: false, future: true, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
     var key = iso(date);
     var monthKey = date.getFullYear() + "-" + pad(date.getMonth() + 1);
+    var qc = isQcTeam(mech.id);
+    var block = jobBlock(key, mech.id, false);
+    var raw = prodRawHours(key, mech.id);
+    var hasData = !!(block && block.rows && block.rows.length);
+    var standard = prodStandard(date);
+    /* Smart timesheet transfer: a day logged at/above the daily standard
+       counts as full attendance and full worked time in productivity. */
+    if (hasData && raw >= standard - 0.01){
+      return {
+        leave: null, off: false, future: false, none: false,
+        attended: standard, worked: standard, idle: 0,
+        productivity: 100, raw: prodRound(raw), fullDay: true, qc: qc
+      };
+    }
     var official = state.productivity && state.productivity[monthKey] &&
       state.productivity[monthKey][mech.id] && state.productivity[monthKey][mech.id][key];
     if (official){
@@ -5224,14 +5351,10 @@
         raw: prodRound(ow), official: true
       };
     }
-    var qc = isQcTeam(mech.id);
-    var block = jobBlock(key, mech.id, false);
-    var raw = prodRawHours(key, mech.id);
-    var hasData = !!(block && block.rows && block.rows.length);
     if (!qc && !hasData && state.productivity && state.productivity[monthKey]){
       return { leave: null, off: false, future: false, none: true, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
     }
-    var attended = prodStandard(date);
+    var attended = standard;
     var worked = prodRound(qc ? attended : Math.min(raw, attended));
     var idle = prodRound(Math.max(0, attended - worked));
     return {
@@ -5314,6 +5437,9 @@
   }
   function renderProductivity(){
     if (!el.productivityPage || el.productivityPage.hidden) return;
+    var sig = dataVersion + "|" + cursor.getFullYear() + "-" + cursor.getMonth() + "|" + prodWeek;
+    if (sig === prodRenderSig && el.prodTable && el.prodTable.innerHTML) return;
+    prodRenderSig = sig;
     var y = cursor.getFullYear(), m = cursor.getMonth();
     var weeks = prodWeeks(y, m);
     if (prodWeek > weeks.length) prodWeek = 0;
@@ -5607,6 +5733,9 @@
   }
 
   function renderCalendar(){
+    var sig = dataVersion + "|" + cursor.getFullYear() + "-" + cursor.getMonth() + "|" + iso(TODAY);
+    if (sig === calRenderSig){ renderStats(); return; }
+    calRenderSig = sig;
     el.weekdays.innerHTML = WEEK_ORDER.map(function(i){
       return '<div class="weekday' + (state.closedDays.indexOf(i) > -1 ? " weekend" : "") + '">' + DAY_SHORT[i] + "</div>";
     }).join("");
@@ -5822,6 +5951,12 @@
   }
   function renderTimesheet(){
     if (!el.timesheetPage || el.timesheetPage.hidden) return;
+    var sig = dataVersion + "|" + cursor.getFullYear() + "-" + cursor.getMonth();
+    if (!tsFocusJob && sig === tsRenderSig && el.tsList.childElementCount){
+      renderTsStats();
+      return;
+    }
+    tsRenderSig = sig;
     var todayKey = iso(TODAY);
     var days = tsWorkingDays().map(function(e){ e.kind = "work"; return e; })
       .concat(holidayDatesInMonth(cursor.getFullYear(), cursor.getMonth()).map(function(e){ e.kind = "holiday"; return e; }))
@@ -6448,6 +6583,9 @@
 
   function renderLeaveSection(){
     if (!el.leaveRows) return;
+    var sig = dataVersion + "|" + iso(TODAY);
+    if (sig === leaveRenderSig) return;
+    leaveRenderSig = sig;
     var ro = isReadOnly();
     var todayKey = iso(TODAY);
     var items = state.leaves.filter(function(l){ return !!staffById(l.mechId); }).sort(function(a, b){
@@ -6915,6 +7053,40 @@
       : "Add an active mechanic to use temporary shift changes.";
   }
 
+  function renderScheduleBundle(){
+    renderSettings();
+    renderQualityTeam();
+    renderLeaves();
+    renderCalendar();
+    renderRoster();
+    renderTempShift();
+    renderWeek();
+  }
+
+  function renderActiveView(){
+    renderHeader();
+    renderSyncCard();
+    updateSfLink();
+    if (currentView === "schedule"){
+      scheduleDirty = false;
+      renderScheduleBundle();
+    } else if (currentView === "timesheet"){
+      renderTimesheet();
+    } else if (currentView === "leave"){
+      renderLeaveSection();
+      renderCoverage();
+    } else if (currentView === "productivity"){
+      renderProductivity();
+    } else if (currentView === "inventory"){
+      renderInventory();
+    } else if (currentView === "settings"){
+      renderSettings();
+    } else if (currentView === "home"){
+      renderMyLeave();
+      renderHomeLube();
+    }
+  }
+
   function renderAll(){
     renderHeader();
     renderSettings();
@@ -6932,13 +7104,17 @@
     if (!el.productivityPage.hidden) renderProductivity();
     updateSfLink();
     if (currentView === "home"){ renderMyLeave(); renderHomeLube(); }
+    scheduleDirty = false;
   }
 
   function commit(){
     if (isReadOnly()) return;
+    if (stateSaveTimer){ clearTimeout(stateSaveTimer); stateSaveTimer = null; }
     saveState();
     lubeCache = {};
-    renderAll();
+    dataVersion++;
+    scheduleDirty = true;
+    renderActiveView();
     scheduleSyncPush();
   }
 
@@ -7494,13 +7670,15 @@
     weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
       ? startOfWeek(TODAY)
       : startOfWeek(new Date(cursor.getFullYear(), cursor.getMonth(), 1));
-    renderAll();
+    scheduleDirty = true;
+    renderActiveView();
   }
 
   function goToday(){
     cursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
     weekCursor = startOfWeek(TODAY);
-    renderAll();
+    scheduleDirty = true;
+    renderActiveView();
   }
 
   /* ============================== events ============================== */
@@ -7575,12 +7753,17 @@
     }
     if (docs) applyDocsSub(docsSub);
     renderHeader();
+    if (schedule && scheduleDirty){
+      scheduleDirty = false;
+      renderScheduleBundle();
+    }
     if (timesheet) renderTimesheet();
-    if (leave) renderLeaveSection();
+    if (leave){ renderLeaveSection(); renderCoverage(); }
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
     if (docs) docsRefresh();
     if (home) loadHome();
+    if (settings) renderSettings();
     if (settings && el.settingsWho && supaUser){
       el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (isReadOnly() ? "Mechanic (read-only)" : "Supervisor");
     }
@@ -7622,7 +7805,8 @@
   el.invNote.addEventListener("input", function(){
     var month = invMonthData(invMonthKey(cursor), true);
     month.note = cleanText(el.invNote.value, 300);
-    saveState();
+    dataVersion++;
+    scheduleSaveState();
     scheduleSyncPush();
     renderInventory();
   });
@@ -7644,7 +7828,8 @@
     var field = input.getAttribute("data-inv-field");
     if (field === "note") item.note = cleanText(input.value, 160);
     else item[field] = cleanNumber(input.value);
-    saveState();
+    dataVersion++;
+    scheduleSaveState();
     scheduleSyncPush();
     var d = invDiff(item);
     var diffEl = row.querySelector("[data-inv-diff]");
@@ -7723,7 +7908,8 @@
       if (hoursEl) hoursEl.textContent = fmtHours(jobHours(job));
     }
 
-    saveState();
+    dataVersion++;
+    scheduleSaveState();
     scheduleSyncPush();
     tsRefreshTotals();
     if (field === "sap" || field === "in" || field === "out") tsRefreshHelperTypes(dateKey);
@@ -8169,6 +8355,9 @@
       lubeCache = {};
       cursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
       weekCursor = startOfWeek(TODAY);
+      dataVersion++;
+      scheduleDirty = true;
+      lastSyncedSnapshot = cloneStateSnapshot();
       saveState();
       renderAll();
       toast("Schedule restored from backup");
@@ -8187,6 +8376,9 @@
     cursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
     weekCursor = startOfWeek(TODAY);
     closeDay();
+    dataVersion++;
+    scheduleDirty = true;
+    lastSyncedSnapshot = cloneStateSnapshot();
     saveState();
     renderAll();
     toast("All data reset");
