@@ -1457,6 +1457,35 @@
   .prod-span{background:#151517}
   .prod-grand td{background:#1f0a0d!important;color:#ff8a93!important;border-top:2px solid var(--brand)}
   .prod-empty{padding:26px;text-align:center;color:var(--muted);font-size:12.5px}
+  /* ---------- daily sales ---------- */
+  .sales-page{max-width:1640px;margin:0 auto;padding:18px 22px 48px}
+  .sales-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .sales-top h2{font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .sales-top .hint{max-width:760px;margin-top:4px}
+  .sales-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .sales-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .sales-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-width:120px;box-shadow:var(--shadow)}
+  .sales-stat b{display:block;font-size:18px;font-weight:800;color:#f4f4f5;line-height:1.25}
+  .sales-stat span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .sales-grid{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;align-items:start}
+  .sales-asof{font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}
+  .sales-table-wrap{overflow-x:auto}
+  .sales-table{width:100%;border-collapse:collapse;font-size:12px}
+  .sales-table th{background:#1c1c1f;color:#a1a1aa;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:7px 8px;border-bottom:1px solid #2a2a2e;text-align:right;white-space:nowrap}
+  .sales-table th:first-child,.sales-table td:first-child{text-align:left}
+  .sales-table td{padding:7px 8px;border-bottom:1px solid #26262a;text-align:right;white-space:nowrap;color:#e4e4e7}
+  .sales-table tbody tr:hover td{background:#1c1c1f}
+  .sales-table .sales-strong{font-weight:800;color:#fff}
+  .sales-table .sales-up{color:#6ee7b7}
+  .sales-table .sales-down{color:#ff8a93}
+  .sales-mtd{font-size:8.5px;font-weight:800;background:rgba(230,0,18,.18);color:#ff8a93;border-radius:999px;padding:1px 5px;margin-left:4px}
+  .sales-note{font-size:11px;color:var(--muted);padding:10px 2px}
+  @media (max-width:900px){
+    .sales-page{padding:14px}
+    .sales-grid{grid-template-columns:1fr}
+    .sales-stats{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+    .sales-stat{flex:0 0 130px}
+  }
   /* ---------- mobile schedule ---------- */
   @media (max-width: 780px){
     .calendar-scroll{overflow:visible;padding-bottom:0}
@@ -1701,6 +1730,7 @@
   <button type="button" class="view-tab" id="tabLeave" aria-pressed="false">Leave Plan</button>
   <button type="button" class="view-tab" id="tabProductivity" aria-pressed="false">Productivity</button>
   <button type="button" class="view-tab" id="tabInventory" aria-pressed="false">Inventory</button>
+  <button type="button" class="view-tab" id="tabSales" aria-pressed="false">Daily Sales</button>
   <button type="button" class="view-tab" id="tabDocs" aria-pressed="false">Important Docs</button>
   <button type="button" class="view-tab" id="tabQuotation" aria-pressed="false">Quotation</button>
   <button type="button" class="view-tab" id="tabSettings" aria-pressed="false">Settings</button>
@@ -2192,6 +2222,30 @@
   </section>
 </div>
 
+<div class="sales-page" id="salesPage" hidden>
+  <div class="sales-top">
+    <div>
+      <h2>Daily sales — Abu Hamour</h2>
+      <p class="hint">Imported from the daily Sales Revenue Summary email attachment. The newest month-to-date totals and the day-by-day increase are shown below.</p>
+    </div>
+    <div class="sales-actions">
+      <button type="button" class="btn primary" id="salesImport">Import Sales Revenue Excel</button>
+      <input type="file" id="salesImportInput" accept=".xlsx,.xls" hidden/>
+    </div>
+  </div>
+  <div class="sales-stats" id="salesStats"></div>
+  <div class="sales-grid">
+    <section class="panel card">
+      <div class="home-card-head"><h2>Monthly summary</h2><span class="sales-asof" id="salesAsOf"></span></div>
+      <div id="salesSummary"></div>
+    </section>
+    <section class="panel card">
+      <div class="home-card-head"><h2>Daily sales</h2></div>
+      <div id="salesDaily"></div>
+    </section>
+  </div>
+</div>
+
 <div class="docs-page" id="docsPage" hidden>
   <div class="docs-top">
     <div>
@@ -2642,7 +2696,9 @@
       /* Timesheet jobs: { "YYYY-MM-DD": { mechId: { leader, rows:[{id,sap,in,out,brk,rate,type,desc}] } } } */
       jobs: {},
       /* Official productivity values imported from the monthly Excel report. */
-      productivity: {}
+      productivity: {},
+      /* Daily sales snapshots imported from the Sales Revenue Summary email. */
+      dailySales: { snapshots: {} }
     };
   }
 
@@ -2897,6 +2953,35 @@
         if (Object.keys(outMech).length) s.productivity[monthKey] = outMech;
       });
     }
+    /* Daily sales snapshots (Sales Revenue Summary report). */
+    s.dailySales = { snapshots: {} };
+    if (data.dailySales && data.dailySales.snapshots && typeof data.dailySales.snapshots === "object"){
+      var num = function(v){ var n = Number(v); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+      var normGroup = function(src){
+        if (!src || typeof src !== "object") return null;
+        return {
+          labour: num(src.labour), labourTarget: num(src.labourTarget),
+          subcon: num(src.subcon), subconTarget: num(src.subconTarget),
+          total: num(src.total), totalTarget: num(src.totalTarget),
+          parts: num(src.parts), service: num(src.service)
+        };
+      };
+      Object.keys(data.dailySales.snapshots).forEach(function(dk){
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return;
+        var snap = data.dailySales.snapshots[dk];
+        if (!snap || typeof snap !== "object") return;
+        var qac = normGroup(snap.qac), acc = normGroup(snap.acc), all = normGroup(snap.all);
+        if (!qac && !acc && !all) return;
+        s.dailySales.snapshots[dk] = {
+          date: dk,
+          source: cleanText(snap.source, 160),
+          qac: qac || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,service:0 },
+          acc: acc || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,service:0 },
+          all: all || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,service:0 }
+        };
+      });
+    }
+
     /* Monthly oil & lube inventory (Abu Hamour only). */
     s.inventory = { months: {} };
     if (data.inventory && typeof data.inventory === "object" &&
@@ -2970,7 +3055,7 @@
   var currentView = "schedule";
   var dataVersion = 0;
   var scheduleDirty = false;
-  var tsRenderSig = "", prodRenderSig = "", invRenderSig = "", calRenderSig = "", leaveRenderSig = "";
+  var tsRenderSig = "", prodRenderSig = "", invRenderSig = "", calRenderSig = "", leaveRenderSig = "", salesRenderSig = "";
   var invSearch = "";
   var invShowCompare = false;
   var invCursor = (function(){
@@ -3508,6 +3593,14 @@
     ghSave: document.getElementById("ghSave"),
     tabInventory: document.getElementById("tabInventory"),
     inventoryPage: document.getElementById("inventoryPage"),
+    tabSales: document.getElementById("tabSales"),
+    salesPage: document.getElementById("salesPage"),
+    salesStats: document.getElementById("salesStats"),
+    salesSummary: document.getElementById("salesSummary"),
+    salesDaily: document.getElementById("salesDaily"),
+    salesAsOf: document.getElementById("salesAsOf"),
+    salesImport: document.getElementById("salesImport"),
+    salesImportInput: document.getElementById("salesImportInput"),
     invBranchBadge: document.getElementById("invBranchBadge"),
     invStats: document.getElementById("invStats"),
     invSearch: document.getElementById("invSearch"),
@@ -3962,6 +4055,7 @@
     document.body.classList.toggle("role-mechanic", ro);
     if (el.tabTimesheet) el.tabTimesheet.hidden = ro;
     if (el.tabInventory) el.tabInventory.hidden = ro;
+    if (el.tabSales) el.tabSales.hidden = ro;
     if (el.tabProductivity) el.tabProductivity.hidden = ro;
     if (el.tabDocs) el.tabDocs.hidden = ro;
     if (el.tabQuotation) el.tabQuotation.hidden = ro;
@@ -3984,7 +4078,7 @@
     if (formCard) formCard.hidden = ro;
     if (el.authWho) el.authWho.textContent = supaDisplayName(supaUser) + (ro ? " · Read-only" : " · Supervisor");
     if (el.settingsWho && supaUser) el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (ro ? "Mechanic (read-only)" : "Supervisor");
-    if (ro && (currentView === "timesheet" || currentView === "inventory" || currentView === "productivity" || currentView === "docs")) setView("schedule");
+    if (ro && (currentView === "timesheet" || currentView === "inventory" || currentView === "sales" || currentView === "productivity" || currentView === "docs")) setView("schedule");
     if (isAdminAccount() && currentView === "home") setView("schedule");
     renderLeaveSection();
     renderCoverage();
@@ -7190,6 +7284,8 @@
       renderProductivity();
     } else if (currentView === "inventory"){
       renderInventory();
+    } else if (currentView === "sales"){
+      renderSales();
     } else if (currentView === "settings"){
       renderSettings();
     } else if (currentView === "home"){
@@ -7244,6 +7340,165 @@
     openDateKey = null;
     el.overlay.classList.remove("open");
     document.body.style.overflow = "";
+  }
+
+  /* ============================== daily sales ============================== */
+  function salesMonthSnapshots(y, m){
+    var prefix = y + "-" + pad(m + 1);
+    return Object.keys(state.dailySales.snapshots || {})
+      .filter(function(k){ return k.slice(0, 7) === prefix; })
+      .sort()
+      .map(function(k){ return state.dailySales.snapshots[k]; });
+  }
+  function salesMoney(n){
+    var v = Number(n);
+    if (!isFinite(v)) v = 0;
+    return "QAR " + Math.round(v).toLocaleString("en-US");
+  }
+  function salesPct(actual, target){
+    var a = Number(actual), t = Number(target);
+    return t > 0 ? (Math.round((a / t) * 1000) / 10) : 0;
+  }
+  function salesGroupRow(label, g, strong){
+    g = g || {};
+    return '<tr' + (strong ? ' class="sales-strong"' : '') + '><td>' + esc(label) + '</td>' +
+      '<td>' + salesMoney(g.labour) + '</td><td>' + salesMoney(g.subcon) + '</td>' +
+      '<td>' + salesMoney(g.parts) + '</td><td>' + salesMoney(g.service) + '</td>' +
+      '<td>' + salesMoney(g.total) + '</td><td>' + salesMoney(g.totalTarget) + '</td>' +
+      '<td>' + salesPct(g.total, g.totalTarget).toFixed(1) + '%</td></tr>';
+  }
+  function renderSales(){
+    if (!el.salesPage || el.salesPage.hidden) return;
+    var y = cursor.getFullYear(), m = cursor.getMonth();
+    var sig = dataVersion + "|" + y + "-" + m;
+    if (sig === salesRenderSig) return;
+    salesRenderSig = sig;
+    var snaps = salesMonthSnapshots(y, m);
+    var latest = snaps[snaps.length - 1] || null;
+    if (el.salesAsOf) el.salesAsOf.textContent = latest ? "As of " + fmtFullDate(latest.date) : "";
+    if (!latest){
+      if (el.salesStats) el.salesStats.innerHTML = "";
+      if (el.salesSummary) el.salesSummary.innerHTML = '<p class="sales-note">No Sales Revenue snapshot for ' + esc(shiftMonthLabel(cursor)) + '. Press “Import Sales Revenue Excel” to add the daily report.</p>';
+      if (el.salesDaily) el.salesDaily.innerHTML = '<p class="sales-note">Import the daily report to start building the daily sales list.</p>';
+      return;
+    }
+    var all = latest.all || {}, qac = latest.qac || {}, acc = latest.acc || {};
+    if (el.salesStats){
+      el.salesStats.innerHTML =
+        '<div class="sales-stat"><b>' + salesMoney(all.total) + '</b><span>Total sales MTD</span></div>' +
+        '<div class="sales-stat"><b>' + salesMoney(all.totalTarget) + '</b><span>Monthly target</span></div>' +
+        '<div class="sales-stat"><b>' + salesPct(all.total, all.totalTarget).toFixed(1) + '%</b><span>Achievement</span></div>' +
+        '<div class="sales-stat"><b>' + salesMoney(all.labour) + '</b><span>Labour</span></div>' +
+        '<div class="sales-stat"><b>' + salesMoney(all.subcon) + '</b><span>Subcon &amp; consumables</span></div>' +
+        '<div class="sales-stat"><b>' + salesMoney(all.parts) + '</b><span>Parts</span></div>' +
+        '<div class="sales-stat"><b>' + salesMoney(all.service) + '</b><span>Service</span></div>';
+    }
+    if (el.salesSummary){
+      el.salesSummary.innerHTML = '<div class="sales-table-wrap"><table class="sales-table">' +
+        '<thead><tr><th>Division</th><th>Labour</th><th>Subcon</th><th>Parts</th><th>Service</th><th>Total</th><th>Target</th><th>%</th></tr></thead><tbody>' +
+        salesGroupRow("QAC", qac) + salesGroupRow("ACC", acc) + salesGroupRow("QAC + ACC", all, true) +
+        '</tbody></table></div><p class="sales-note">Source: ' + esc(latest.source || "Sales Revenue Summary") + " · " + esc(fmtFullDate(latest.date)) + "</p>";
+    }
+    if (el.salesDaily){
+      var rows = [], prev = null;
+      snaps.forEach(function(s){
+        var a = (s.all || {}), p = prev ? (prev.all || {}) : null;
+        var q = (s.qac || {}), qp = prev ? (prev.qac || {}) : null;
+        var c = (s.acc || {}), cp = prev ? (prev.acc || {}) : null;
+        rows.push({
+          date: s.date,
+          mtd: prev === null,
+          total: p ? a.total - p.total : a.total,
+          labour: p ? a.labour - p.labour : a.labour,
+          subcon: p ? a.subcon - p.subcon : a.subcon,
+          parts: p ? a.parts - p.parts : a.parts,
+          service: p ? a.service - p.service : a.service,
+          qac: qp ? q.total - qp.total : q.total,
+          acc: cp ? c.total - cp.total : c.total,
+          mtdTotal: a.total
+        });
+        prev = s;
+      });
+      rows.reverse();
+      el.salesDaily.innerHTML = '<div class="sales-table-wrap"><table class="sales-table">' +
+        '<thead><tr><th>Date</th><th>Total</th><th>Labour</th><th>Subcon</th><th>Parts</th><th>Service</th><th>QAC</th><th>ACC</th><th>MTD total</th></tr></thead><tbody>' +
+        rows.map(function(d){
+          return '<tr><td>' + esc(fmtFullDate(d.date)) + (d.mtd ? ' <span class="sales-mtd">MTD</span>' : "") + '</td>' +
+            '<td class="sales-strong">' + salesMoney(d.total) + '</td>' +
+            '<td>' + salesMoney(d.labour) + '</td><td>' + salesMoney(d.subcon) + '</td>' +
+            '<td>' + salesMoney(d.parts) + '</td><td>' + salesMoney(d.service) + '</td>' +
+            '<td>' + salesMoney(d.qac) + '</td><td>' + salesMoney(d.acc) + '</td>' +
+            '<td>' + salesMoney(d.mtdTotal) + '</td></tr>';
+        }).join("") + '</tbody></table></div>' +
+        '<p class="sales-note">Each row is the increase from the previous imported snapshot. The first row is month-to-date from the start of the month.</p>';
+    }
+  }
+  function importSalesRevenue(file){
+    if (!file) return;
+    if (isReadOnly()){ toast("Read-only access — ask a supervisor to import."); return; }
+    toast("Reading sales revenue Excel…");
+    loadSheetJS().then(function(XLSX){
+      return file.arrayBuffer().then(function(buf){
+        var wb = XLSX.read(new Uint8Array(buf), { type:"array" });
+        var sheet = wb.Sheets["Sheet1"] || (wb.SheetNames.length ? wb.Sheets[wb.SheetNames[0]] : null);
+        if (!sheet) throw new Error("No worksheet found");
+        var rows = XLSX.utils.sheet_to_json(sheet, { header:1, raw:false, defval:"" });
+        var date = null;
+        rows.slice(0, 12).forEach(function(r){
+          (r || []).forEach(function(cell){
+            if (date) return;
+            var mm = String(cell || "").match(/as\s+of\s+(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})/i);
+            if (mm){
+              var mon = IMPORT_MONTHS[(mm[2] || "").toUpperCase().slice(0, 3)];
+              if (mon != null) date = new Date(Number(mm[3]), mon, Number(mm[1]));
+            }
+          });
+        });
+        if (!date) throw new Error("Could not find the “as of” date in Sheet1");
+        var row = null;
+        rows.forEach(function(r){
+          if (row) return;
+          var label = String((r || [])[0] || "").trim().toUpperCase().replace(/\s+/g, " ");
+          if (label === "ABU HAMOUR") row = r;
+        });
+        if (!row) throw new Error("Could not find the Abu Hamour row");
+        var num = function(idx){
+          var v = row[idx];
+          var s = String(v == null ? "" : v).replace(/,/g, "").replace(/[^\d.-]/g, "");
+          var n = Number(s);
+          return isFinite(n) ? Math.round(n * 100) / 100 : 0;
+        };
+        var group = function(labourIdx, subconIdx, totalIdx, partsIdx, serviceIdx){
+          return {
+            labour: num(labourIdx), labourTarget: num(labourIdx + 1),
+            subcon: num(subconIdx), subconTarget: num(subconIdx + 1),
+            total: num(totalIdx), totalTarget: num(totalIdx + 1),
+            parts: num(partsIdx), service: num(serviceIdx)
+          };
+        };
+        var snap = {
+          date: iso(date),
+          source: file.name,
+          qac: group(1, 4, 7, 10, 11),
+          acc: group(15, 18, 21, 24, 25),
+          all: group(29, 32, 35, 38, 39)
+        };
+        var existing = state.dailySales.snapshots[snap.date];
+        if (existing && !confirm("A sales snapshot already exists for " + fmtFullDate(snap.date) + ". Replace it?")) return;
+        state.dailySales.snapshots[snap.date] = snap;
+        cursor = new Date(date.getFullYear(), date.getMonth(), 1);
+        weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
+          ? startOfWeek(TODAY)
+          : startOfWeek(cursor);
+        dataVersion++;
+        saveState();
+        renderActiveView();
+        scheduleSyncPush();
+        toast("Sales snapshot imported for " + fmtFullDate(snap.date));
+      });
+    }).catch(function(err){
+      toast("Could not import sales report: " + (err && err.message ? err.message : err));
+    });
   }
 
   /* ============================== downloads ============================== */
@@ -8167,7 +8422,7 @@
   }
 
   function setView(view){
-    if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "productivity" || view === "docs" || view === "quotation")) view = "schedule";
+    if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "sales" || view === "productivity" || view === "docs" || view === "quotation")) view = "schedule";
     if (isAdminAccount() && view === "home") view = "schedule";
     currentView = view;
     var schedule = view === "schedule";
@@ -8175,6 +8430,7 @@
     var leave = view === "leave";
     var productivity = view === "productivity";
     var inventory = view === "inventory";
+    var sales = view === "sales";
     var settings = view === "settings";
     var docs = view === "docs";
     if (!docs) releasePdfRenamerOcr();
@@ -8186,6 +8442,7 @@
     el.leavePage.hidden = !leave;
     el.productivityPage.hidden = !productivity;
     el.inventoryPage.hidden = !inventory;
+    if (el.salesPage) el.salesPage.hidden = !sales;
     el.settingsPage.hidden = !settings;
     el.docsPage.hidden = !docs;
     if (el.quotationPage) el.quotationPage.hidden = !quotation;
@@ -8195,6 +8452,7 @@
     el.tabLeave.classList.toggle("is-active", leave);
     el.tabProductivity.classList.toggle("is-active", productivity);
     el.tabInventory.classList.toggle("is-active", inventory);
+    if (el.tabSales) el.tabSales.classList.toggle("is-active", sales);
     el.tabSettings.classList.toggle("is-active", settings);
     el.tabDocs.classList.toggle("is-active", docs);
     el.tabHome.classList.toggle("is-active", home);
@@ -8203,6 +8461,7 @@
     el.tabLeave.setAttribute("aria-pressed", leave ? "true" : "false");
     el.tabProductivity.setAttribute("aria-pressed", productivity ? "true" : "false");
     el.tabInventory.setAttribute("aria-pressed", inventory ? "true" : "false");
+    if (el.tabSales) el.tabSales.setAttribute("aria-pressed", sales ? "true" : "false");
     el.tabSettings.setAttribute("aria-pressed", settings ? "true" : "false");
     el.tabDocs.setAttribute("aria-pressed", docs ? "true" : "false");
     if (el.tabQuotation) el.tabQuotation.setAttribute("aria-pressed", quotation ? "true" : "false");
@@ -8220,6 +8479,7 @@
     if (leave){ renderLeaveSection(); renderCoverage(); }
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
+    if (sales) renderSales();
     if (docs) docsRefresh();
     if (home) loadHome();
     if (settings) renderSettings();
@@ -8236,6 +8496,7 @@
       : leave ? el.leavePage
       : productivity ? el.productivityPage
       : inventory ? el.inventoryPage
+      : sales ? el.salesPage
       : docs ? el.docsPage
       : quotation ? el.quotationPage
       : settings ? el.settingsPage
@@ -8248,6 +8509,7 @@
   el.tabLeave.addEventListener("click", function(){ setView("leave"); });
   el.tabProductivity.addEventListener("click", function(){ setView("productivity"); });
   el.tabInventory.addEventListener("click", function(){ setView("inventory"); });
+  if (el.tabSales) el.tabSales.addEventListener("click", function(){ setView("sales"); });
   el.tabSettings.addEventListener("click", function(){ setView("settings"); });
   if (el.tabDocs) el.tabDocs.addEventListener("click", function(){ setView("docs"); });
   if (el.tabQuotation) el.tabQuotation.addEventListener("click", function(){ setView("quotation"); });
@@ -8442,6 +8704,12 @@
     var f = el.tsImportInput.files && el.tsImportInput.files[0];
     if (f) importTimesheetExcel(f);
     el.tsImportInput.value = "";
+  });
+  if (el.salesImport) el.salesImport.addEventListener("click", function(){ if (el.salesImportInput) el.salesImportInput.click(); });
+  if (el.salesImportInput) el.salesImportInput.addEventListener("change", function(){
+    var f = el.salesImportInput.files && el.salesImportInput.files[0];
+    if (f) importSalesRevenue(f);
+    el.salesImportInput.value = "";
   });
 
   el.calGrid.addEventListener("click", function(e){
