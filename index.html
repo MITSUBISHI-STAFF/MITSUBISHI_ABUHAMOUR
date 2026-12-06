@@ -686,6 +686,11 @@
     .side{grid-template-columns:1fr}
     .appbar{padding:11px 14px}
     .brand p{display:none}
+    .appbar{gap:8px 10px;padding:10px 12px}
+    .brand{min-width:0;flex:1 1 auto;gap:9px}
+    .brand .logo{width:38px;height:38px;border-radius:11px}
+    .brand h1{font-size:14px;line-height:1.15}
+    .actions{gap:6px}
     .month-nav{order:3;width:100%;justify-content:space-between}
     .month-label{flex:1}
     .stats,.layout{padding-left:14px;padding-right:14px}
@@ -1497,7 +1502,9 @@
   .sales-chart-summary .sales-behind b{color:#ff8a93}
   .sales-chart-wrap{position:relative;height:270px;min-height:220px;width:100%}
   #salesChart{width:100%;height:100%;display:block}
-  .sales-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+  .sales-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+  .sales-grid > .card{min-width:0}
+  .sales-grid > .card > div{min-width:0}
   .sales-asof{font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}
   .sales-table-wrap{overflow-x:auto}
   .sales-table{width:100%;border-collapse:collapse;font-size:12px}
@@ -1515,8 +1522,9 @@
     .sales-page{padding:14px}
     .sales-grid{grid-template-columns:1fr}
     .sales-chart-wrap{height:230px}
-    .sales-stats{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
-    .sales-stat{flex:0 0 130px}
+    .sales-stats{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;max-width:100%;min-width:0}
+    .sales-stat{flex:0 0 130px;min-width:0}
+    .sales-page .sales-table-wrap{max-width:100%}
   }
   /* ---------- mobile schedule ---------- */
   @media (max-width: 780px){
@@ -1533,8 +1541,8 @@
     .calendar-panel{padding:12px}
     .stats{display:flex;overflow-x:auto;gap:10px;padding:12px 14px 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
     .stat{flex:0 0 150px;scroll-snap-align:start}
-    .view-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:6px;padding:0 14px 8px}
-    .view-tabs .view-tab{flex:none}
+    .view-tabs{flex-wrap:wrap;overflow:visible;gap:6px;padding:0 14px 8px}
+    .view-tabs .view-tab{flex:none;padding:6px 10px;font-size:11px}
     .appbar{gap:10px}
     .month-nav button{width:38px;height:38px}
     .btn{min-height:38px}
@@ -1723,8 +1731,14 @@
     .inv-search{min-width:0;flex:1 1 140px}
     .inv-table{min-width:760px}
     .inv-table table{font-size:11px}
+
   }
   @media print{ .prod-page{display:none!important} .leave-page{display:none!important} }
+
+  /* Desktop-only tools: Quotation and PDF Renamer stay off phones/tablets, including landscape. */
+  @media (max-width:780px), (pointer:coarse) and (max-width:1024px){
+    #tabQuotation,#quotationPage,.docs-subtabs,#docsRenamerView{display:none!important}
+  }
 </style>
 </head>
 <body>
@@ -3118,6 +3132,7 @@
 
   /* ============================== helpers ============================== */
   function shiftMonthLabel(d){ return d.toLocaleDateString("en-US", { month:"long", year:"numeric" }); }
+  function isMobileLayout(){ return window.matchMedia("(max-width: 780px), (pointer: coarse) and (max-width: 1024px)").matches; }
 
   function mechById(id){
     return state.mechanics.filter(function(m){ return m.id === id; })[0] || null;
@@ -4444,6 +4459,7 @@
   }
   function applyDocsSub(sub, animate){
     sub = sub === "renamer" ? "renamer" : "files";
+    if (sub === "renamer" && isMobileLayout()) sub = "files";
     docsSub = sub;
     var renamer = sub === "renamer";
     if (el.docsPage) el.docsPage.classList.toggle("is-renamer", renamer);
@@ -8835,6 +8851,7 @@
   }
 
   function setView(view){
+    if (isMobileLayout() && view === "quotation") view = "docs";
     if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "sales" || view === "productivity" || view === "docs" || view === "quotation")) view = "schedule";
     if (isAdminAccount() && view === "home") view = "schedule";
     currentView = view;
@@ -9705,7 +9722,19 @@
   el.csvBtn.addEventListener("click", exportCSV);
   el.printBtn.addEventListener("click", function(){ renderPrint(); window.print(); });
 
+  /* Quotation and PDF Renamer stay on desktop. If the window becomes a phone
+     layout, move away from them automatically. */
+  var mobileLayoutQuery = window.matchMedia("(max-width: 780px), (pointer: coarse) and (max-width: 1024px)");
+  function enforceMobileTools(){
+    if (!mobileLayoutQuery.matches) return;
+    if (currentView === "quotation") setView("docs");
+    if (docsSub === "renamer") applyDocsSub("files", false);
+  }
+  if (mobileLayoutQuery.addEventListener) mobileLayoutQuery.addEventListener("change", enforceMobileTools);
+  else if (mobileLayoutQuery.addListener) mobileLayoutQuery.addListener(enforceMobileTools);
+
   /* ============================== init ============================== */
+  enforceMobileTools();
   el.leaveStart.value = iso(TODAY);
   el.leaveEnd.value = iso(TODAY);
   renderAll();
