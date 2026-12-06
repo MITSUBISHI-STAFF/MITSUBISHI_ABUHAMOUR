@@ -2085,7 +2085,7 @@
         <div class="leave-panel-head">
           <div>
             <h2 id="leavePanelTitle">Staff leave <span class="count-badge" id="leavePanelCount">0</span></h2>
-            <p class="hint">Every recorded leave with exact dates. Change a leave's type right in the table. If two different people have overlapping dates — or leave in the same month — a notification appears above the table.</p>
+            <p class="hint">Every recorded leave with exact dates. Change a leave's type right in the table. Two mechanics conflict when they take annual leave in the same month, or PP days in the same week. A notification appears above the table.</p>
           </div>
         </div>
         <div class="leave-alert" id="leaveAlert" role="alert" aria-live="polite" hidden></div>
@@ -6787,26 +6787,58 @@
     return new Date(Number(p[0]), Number(p[1]) - 1, 1)
       .toLocaleDateString("en-US", { month:"short", year:"numeric" });
   }
-  /* Two different mechanics conflict when their dates intersect,
-     or when their leave falls in the same calendar month. */
+  /* Mechanics conflict only when two of them take annual leave in the same
+     calendar month, or PP days in the same working week (Saturday start).
+     Office staff and all other leave types do not raise a conflict. */
+  function leaveWeekKey(dateStr){
+    var d = parseISO(dateStr);
+    d.setDate(d.getDate() - ((d.getDay() + 1) % 7));
+    return iso(d);
+  }
+  function leaveWeekKeys(l){
+    var d = parseISO(l.start), end = parseISO(l.end), keys = [], last = "", guard = 0;
+    while (d <= end && guard++ < 800){
+      var k = leaveWeekKey(iso(d));
+      if (k !== last){ keys.push(k); last = k; }
+      d.setDate(d.getDate() + 1);
+    }
+    return keys;
+  }
   function leaveConflicts(){
-    var items = state.leaves.filter(function(l){ return !!staffById(l.mechId); });
+    var metas = state.leaves.filter(function(l){
+      var staff = staffById(l.mechId);
+      return staff && staff.kind === "mechanic";
+    }).map(function(l){
+      return {
+        leave: l,
+        types: leaveTypes(l.type),
+        months: leaveMonthKeys(l),
+        weeks: leaveWeekKeys(l)
+      };
+    });
     var list = [];
-    for (var i = 0; i < items.length; i++){
-      for (var j = i + 1; j < items.length; j++){
-        var a = items[i], b = items[j];
-        if (a.mechId === b.mechId) continue;
-        var datesOverlap = a.start <= b.end && b.start <= a.end;
-        var monthsB = leaveMonthKeys(b);
-        var shared = leaveMonthKeys(a).filter(function(k){ return monthsB.indexOf(k) > -1; });
-        if (datesOverlap){
-          list.push({ a:a, b:b, kind:"dates", months:shared });
-        } else if (shared.length){
-          list.push({ a:a, b:b, kind:"month", months:shared });
+    for (var i = 0; i < metas.length; i++){
+      for (var j = i + 1; j < metas.length; j++){
+        var ma = metas[i], mb = metas[j];
+        if (ma.leave.mechId === mb.leave.mechId) continue;
+        var reasons = [];
+        if (ma.types.indexOf("annual") > -1 && mb.types.indexOf("annual") > -1){
+          var sharedMonths = ma.months.filter(function(k){ return mb.months.indexOf(k) > -1; });
+          if (sharedMonths.length) reasons.push({ kind:"annual", months:sharedMonths });
         }
+        if (ma.types.indexOf("pp") > -1 && mb.types.indexOf("pp") > -1){
+          var sharedWeeks = ma.weeks.filter(function(k){ return mb.weeks.indexOf(k) > -1; });
+          if (sharedWeeks.length) reasons.push({ kind:"pp", weeks:sharedWeeks });
+        }
+        if (reasons.length) list.push({ a: ma.leave, b: mb.leave, reasons: reasons });
       }
     }
     return list;
+  }
+  function leaveWeekLabel(key){
+    var d = parseISO(key);
+    var end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 6);
+    return fmtLeaveDate(key) + " – " + end.toLocaleDateString("en-US", { month:"short", day:"numeric" });
   }
 
   function renderLeaveSection(){
@@ -6840,14 +6872,18 @@
     if (conflicts.length){
       el.leaveAlert.hidden = false;
       el.leaveAlert.innerHTML =
-        '<div class="leave-alert-head">⚠️ Leave overlap — ' + conflicts.length + ' conflict' +
-          (conflicts.length === 1 ? "" : "s") + ' found</div>' +
+        '<div class="leave-alert-head">⚠️ Leave conflict — ' + conflicts.length + ' pair' +
+          (conflicts.length === 1 ? "" : "s") + ' of mechanics found</div>' +
         "<ul>" + conflicts.map(function(c){
           var a = staffById(c.a.mechId), b = staffById(c.b.mechId);
-          var detail = c.kind === "dates"
-            ? '<span class="conflict-kind">Overlapping dates</span>'
-            : '<span class="conflict-kind">Same month</span> ' +
-              esc(c.months.map(leaveMonthLabel).join(", ")) + " — different dates.";
+          var detail = c.reasons.map(function(r){
+            if (r.kind === "annual"){
+              return '<span class="conflict-kind">Annual · same month</span> ' +
+                esc(r.months.map(leaveMonthLabel).join(", "));
+            }
+            return '<span class="conflict-kind">PP · same week</span> ' +
+              esc(r.weeks.map(leaveWeekLabel).join(", "));
+          }).join(" &nbsp;·&nbsp; ");
           return "<li><b>" + esc(a.name) + "</b> (" + esc(leaveRange(c.a)) + ") and <b>" + esc(b.name) +
             "</b> (" + esc(leaveRange(c.b)) + ") — " + detail + "</li>";
         }).join("") + "</ul>";
@@ -6872,7 +6908,7 @@
       return '<tr class="' + (isPast ? "past " : "") + (marked ? "has-conflict" : "") + '">' +
           '<td><span class="lt-who"><span class="dot" style="background:' + staff.color + '"></span>' +
             '<span class="lt-name-wrap"><b>' + esc(staff.name) + '</b><span class="lt-role">' + esc(staff.role) + '</span></span>' +
-            (marked ? '<span class="lt-warn" title="This leave overlaps another person">⚠ overlap</span>' : "") +
+            (marked ? '<span class="lt-warn" title="This leave conflicts with another mechanic">⚠ conflict</span>' : "") +
           "</span></td>" +
           (ro
             ? '<td><span class="leave-type ' + leaveTypeClass(l.type) + '">' + esc(leaveTypeLabel(l.type)) + "</span></td>"
@@ -9213,7 +9249,7 @@
     var advice = coverPlanForLeave(entry);
     var adviceText = advice ? coverAdviceText(advice) : "";
     var base = conflicted
-      ? "Leave added for " + (staff ? staff.name : "staff member") + " — overlaps another staff member"
+      ? "Leave added for " + (staff ? staff.name : "staff member") + " — conflicts with another mechanic"
       : leaveTypeLabel(entry.type) + " added for " + (staff ? staff.name : "staff member");
     toast(adviceText
       ? base + " — " + adviceText + ". Suggested cover is ready below."
