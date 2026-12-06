@@ -1467,7 +1467,10 @@
   .sales-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-width:120px;box-shadow:var(--shadow)}
   .sales-stat b{display:block;font-size:18px;font-weight:800;color:#f4f4f5;line-height:1.25}
   .sales-stat span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-  .sales-grid{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;align-items:start}
+  .sales-chart-card{margin-bottom:16px}
+  .sales-chart-wrap{position:relative;height:270px;min-height:220px;width:100%}
+  #salesChart{width:100%;height:100%;display:block}
+  .sales-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
   .sales-asof{font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}
   .sales-table-wrap{overflow-x:auto}
   .sales-table{width:100%;border-collapse:collapse;font-size:12px}
@@ -1476,6 +1479,7 @@
   .sales-table td{padding:7px 8px;border-bottom:1px solid #26262a;text-align:right;white-space:nowrap;color:#e4e4e7}
   .sales-table tbody tr:hover td{background:#1c1c1f}
   .sales-table .sales-strong{font-weight:800;color:#fff}
+  .sales-table .sales-last{color:#a1a1aa;background:rgba(161,161,170,.06)}
   .sales-table .sales-up{color:#6ee7b7}
   .sales-table .sales-down{color:#ff8a93}
   .sales-mtd{font-size:8.5px;font-weight:800;background:rgba(230,0,18,.18);color:#ff8a93;border-radius:999px;padding:1px 5px;margin-left:4px}
@@ -1483,6 +1487,7 @@
   @media (max-width:900px){
     .sales-page{padding:14px}
     .sales-grid{grid-template-columns:1fr}
+    .sales-chart-wrap{height:230px}
     .sales-stats{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
     .sales-stat{flex:0 0 130px}
   }
@@ -2235,6 +2240,10 @@
     </div>
   </div>
   <div class="sales-stats" id="salesStats"></div>
+  <section class="panel card sales-chart-card">
+    <div class="home-card-head"><h2>2026 target vs daily sales</h2><span class="sales-asof" id="salesChartNote"></span></div>
+    <div class="sales-chart-wrap"><canvas id="salesChart"></canvas></div>
+  </section>
   <div class="sales-grid">
     <section class="panel card">
       <div class="home-card-head"><h2>Monthly summary</h2><span class="sales-asof" id="salesAsOf"></span></div>
@@ -2964,7 +2973,9 @@
           labour: num(src.labour), labourTarget: num(src.labourTarget),
           subcon: num(src.subcon), subconTarget: num(src.subconTarget),
           total: num(src.total), totalTarget: num(src.totalTarget),
-          parts: num(src.parts), service: num(src.service)
+          parts: num(src.parts),
+          lastService: num(src.lastService != null ? src.lastService : src.service),
+          lastParts: num(src.lastParts)
         };
       };
       Object.keys(data.dailySales.snapshots).forEach(function(dk){
@@ -2976,9 +2987,9 @@
         s.dailySales.snapshots[dk] = {
           date: dk,
           source: cleanText(snap.source, 160),
-          qac: qac || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,service:0 },
-          acc: acc || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,service:0 },
-          all: all || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,service:0 }
+          qac: qac || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,lastService:0,lastParts:0 },
+          acc: acc || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,lastService:0,lastParts:0 },
+          all: all || { labour:0,labourTarget:0,subcon:0,subconTarget:0,total:0,totalTarget:0,parts:0,lastService:0,lastParts:0 }
         };
       });
     }
@@ -3603,6 +3614,8 @@
     salesImport: document.getElementById("salesImport"),
     salesImportInput: document.getElementById("salesImportInput"),
     salesSync: document.getElementById("salesSync"),
+    salesChart: document.getElementById("salesChart"),
+    salesChartNote: document.getElementById("salesChartNote"),
     invBranchBadge: document.getElementById("invBranchBadge"),
     invStats: document.getElementById("invStats"),
     invSearch: document.getElementById("invSearch"),
@@ -7365,10 +7378,143 @@
     g = g || {};
     return '<tr' + (strong ? ' class="sales-strong"' : '') + '><td>' + esc(label) + '</td>' +
       '<td>' + salesMoney(g.labour) + '</td><td>' + salesMoney(g.subcon) + '</td>' +
-      '<td>' + salesMoney(g.parts) + '</td><td>' + salesMoney(g.service) + '</td>' +
+      '<td>' + salesMoney(g.parts) + '</td>' +
       '<td>' + salesMoney(g.total) + '</td><td>' + salesMoney(g.totalTarget) + '</td>' +
-      '<td>' + salesPct(g.total, g.totalTarget).toFixed(1) + '%</td></tr>';
+      '<td>' + salesPct(g.total, g.totalTarget).toFixed(1) + '%</td>' +
+      '<td class="sales-last">' + salesMoney(g.lastService) + '</td>' +
+      '<td class="sales-last">' + salesMoney(g.lastParts) + '</td></tr>';
   }
+  function salesChartWorkingDays(y, m){
+    var out = [], total = daysInMonth(y, m);
+    for (var d = 1; d <= total; d++){
+      var date = new Date(y, m, d);
+      if (state.closedDays.indexOf(date.getDay()) > -1) continue;
+      if (isHoliday(date)) continue;
+      out.push(date);
+    }
+    return out;
+  }
+  function salesChartPoints(snaps, y, m){
+    var work = salesChartWorkingDays(y, m);
+    var workSet = {};
+    work.forEach(function(d){ workSet[iso(d)] = true; });
+    var points = [], prev = null;
+    snaps.forEach(function(s){
+      var end = parseISO(s.date);
+      var prevDate = prev ? parseISO(prev.date) : null;
+      var start = prevDate ? new Date(prevDate.getFullYear(), prevDate.getMonth(), prevDate.getDate() + 1) : new Date(y, m, 1);
+      var days = 0, cur = new Date(start);
+      while (cur <= end){ if (workSet[iso(cur)]) days++; cur.setDate(cur.getDate() + 1); }
+      if (days < 1) days = 1;
+      var total = prev ? (s.all.total - prev.all.total) : s.all.total;
+      points.push({
+        date: s.date,
+        label: end.toLocaleDateString("en-US", { month:"short", day:"numeric" }),
+        value: total / days,
+        raw: total,
+        days: days,
+        mtd: s.all.total
+      });
+      prev = s;
+    });
+    return { points: points, workDays: work.length };
+  }
+  var lastSalesChart = null;
+  var salesChartResizeTimer = null;
+  function salesShortMoney(v){
+    var n = Number(v) || 0;
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + "m";
+    if (n >= 1000) return Math.round(n / 1000) + "k";
+    return String(Math.round(n));
+  }
+  function drawSalesChart(snaps, latest, y, m){
+    lastSalesChart = { snaps: snaps, latest: latest, y: y, m: m };
+    var canvas = el.salesChart;
+    if (!canvas) return;
+    var wrap = canvas.parentElement;
+    var w = wrap ? wrap.clientWidth : 0;
+    var h = wrap ? wrap.clientHeight : 0;
+    if (!w || !h){ return; }
+    var data = salesChartPoints(snaps, y, m);
+    var workDays = data.workDays || 1;
+    var target = latest && latest.all ? (Number(latest.all.totalTarget) || 0) / workDays : 0;
+    var note = el.salesChartNote;
+    if (!data.points.length){
+      if (note) note.textContent = "No data yet";
+      var ctx0 = canvas.getContext("2d");
+      if (ctx0) ctx0.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    if (note){
+      var gapNote = data.points.some(function(p){ return p.days > 1; }) ? " · bars are daily averages for gaps" : "";
+      note.textContent = "2026 daily target " + salesMoney(target) + " · monthly target ÷ " + workDays + " working days" + gapNote;
+    }
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var padL = 62, padR = 18, padT = 18, padB = 36;
+    var plotW = Math.max(10, w - padL - padR);
+    var plotH = Math.max(10, h - padT - padB);
+    var maxVal = target;
+    data.points.forEach(function(p){ if (p.value > maxVal) maxVal = p.value; });
+    maxVal = Math.max(1, maxVal * 1.18);
+    ctx.strokeStyle = "#2a2a2e";
+    ctx.lineWidth = 1;
+    ctx.font = "10px system-ui, -apple-system, Segoe UI, sans-serif";
+    ctx.fillStyle = "#a1a1aa";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (var g = 0; g <= 4; g++){
+      var yv = maxVal * g / 4;
+      var yp = padT + plotH - (g / 4) * plotH;
+      ctx.beginPath(); ctx.moveTo(padL, yp); ctx.lineTo(padL + plotW, yp); ctx.stroke();
+      ctx.fillText(salesShortMoney(yv), padL - 8, yp);
+    }
+    var ty = padT + plotH - (target / maxVal) * plotH;
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(padL + plotW, ty); ctx.stroke();
+    ctx.restore();
+    var n = data.points.length;
+    var slot = plotW / Math.max(1, n);
+    var barW = Math.min(46, slot * 0.55);
+    data.points.forEach(function(p, i){
+      var bh = (p.value / maxVal) * plotH;
+      var x = padL + i * slot + (slot - barW) / 2;
+      var yb = padT + plotH - bh;
+      ctx.fillStyle = p.value >= target ? "rgba(34,197,94,.78)" : "rgba(230,0,18,.78)";
+      ctx.fillRect(x, yb, barW, Math.max(1, bh));
+      var labelEvery = w < 600 ? Math.max(1, Math.ceil(n / 6)) : 1;
+      if (i % labelEvery === 0){
+        ctx.fillStyle = "#a1a1aa";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(p.label, padL + i * slot + slot / 2, padT + plotH + 8);
+      }
+    });
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(230,0,18,.78)";
+    ctx.fillRect(padL, 4, 8, 8);
+    ctx.fillStyle = "#a1a1aa";
+    ctx.fillText("Daily sales", padL + 12, 2);
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(padL + 82, 6, 14, 3);
+    ctx.fillText("Target", padL + 100, 2);
+  }
+  window.addEventListener("resize", function(){
+    if (!el.salesPage || el.salesPage.hidden || !lastSalesChart) return;
+    if (salesChartResizeTimer) clearTimeout(salesChartResizeTimer);
+    salesChartResizeTimer = setTimeout(function(){
+      drawSalesChart(lastSalesChart.snaps, lastSalesChart.latest, lastSalesChart.y, lastSalesChart.m);
+    }, 120);
+  });
   function renderSales(){
     if (!el.salesPage || el.salesPage.hidden) return;
     var y = cursor.getFullYear(), m = cursor.getMonth();
@@ -7380,26 +7526,30 @@
     if (el.salesAsOf) el.salesAsOf.textContent = latest ? "As of " + fmtFullDate(latest.date) : "";
     if (!latest){
       if (el.salesStats) el.salesStats.innerHTML = "";
-      if (el.salesSummary) el.salesSummary.innerHTML = '<p class="sales-note">No Sales Revenue snapshot for ' + esc(shiftMonthLabel(cursor)) + '. Press “Import Sales Revenue Excel” to add the daily report.</p>';
+      if (el.salesSummary) el.salesSummary.innerHTML = '<p class="sales-note">No Sales Revenue snapshot for ' + esc(shiftMonthLabel(cursor)) + '. Press “Import Sales Revenue Excel” or “Sync Outlook” to add the daily report.</p>';
       if (el.salesDaily) el.salesDaily.innerHTML = '<p class="sales-note">Import the daily report to start building the daily sales list.</p>';
+      if (el.salesChart){ var c0 = el.salesChart.getContext("2d"); if (c0) c0.clearRect(0, 0, el.salesChart.width, el.salesChart.height); }
+      if (el.salesChartNote) el.salesChartNote.textContent = "No data yet";
+      lastSalesChart = null;
       return;
     }
     var all = latest.all || {}, qac = latest.qac || {}, acc = latest.acc || {};
     if (el.salesStats){
       el.salesStats.innerHTML =
         '<div class="sales-stat"><b>' + salesMoney(all.total) + '</b><span>Total sales MTD</span></div>' +
-        '<div class="sales-stat"><b>' + salesMoney(all.totalTarget) + '</b><span>Monthly target</span></div>' +
+        '<div class="sales-stat"><b>' + salesMoney(all.totalTarget) + '</b><span>Monthly target 2026</span></div>' +
         '<div class="sales-stat"><b>' + salesPct(all.total, all.totalTarget).toFixed(1) + '%</b><span>Achievement</span></div>' +
-        '<div class="sales-stat"><b>' + salesMoney(all.labour) + '</b><span>Labour</span></div>' +
-        '<div class="sales-stat"><b>' + salesMoney(all.subcon) + '</b><span>Subcon &amp; consumables</span></div>' +
-        '<div class="sales-stat"><b>' + salesMoney(all.parts) + '</b><span>Parts</span></div>' +
-        '<div class="sales-stat"><b>' + salesMoney(all.service) + '</b><span>Service</span></div>';
+        '<div class="sales-stat"><b>' + salesMoney(all.labour) + '</b><span>Labour 2026</span></div>' +
+        '<div class="sales-stat"><b>' + salesMoney(all.subcon) + '</b><span>Subcon &amp; consumables 2026</span></div>' +
+        '<div class="sales-stat"><b>' + salesMoney(all.parts) + '</b><span>Parts 2026</span></div>';
     }
     if (el.salesSummary){
       el.salesSummary.innerHTML = '<div class="sales-table-wrap"><table class="sales-table">' +
-        '<thead><tr><th>Division</th><th>Labour</th><th>Subcon</th><th>Parts</th><th>Service</th><th>Total</th><th>Target</th><th>%</th></tr></thead><tbody>' +
+        '<thead><tr><th>Division</th><th>Labour 2026</th><th>Subcon 2026</th><th>Parts 2026</th><th>Total 2026</th><th>Target 2026</th><th>%</th><th>Service 2025</th><th>Parts 2025</th></tr></thead><tbody>' +
         salesGroupRow("QAC", qac) + salesGroupRow("ACC", acc) + salesGroupRow("QAC + ACC", all, true) +
-        '</tbody></table></div><p class="sales-note">Source: ' + esc(latest.source || "Sales Revenue Summary") + " · " + esc(fmtFullDate(latest.date)) + "</p>";
+        '</tbody></table></div>' +
+        '<p class="sales-note">Source: ' + esc(latest.source || "Sales Revenue Summary") + " · " + esc(fmtFullDate(latest.date)) + "</p>" +
+        '<p class="sales-note">Service 2025 and Parts 2025 are last year’s totals. They are not included in 2026 sales, the target or the daily differences.</p>';
     }
     if (el.salesDaily){
       var rows = [], prev = null;
@@ -7414,7 +7564,6 @@
           labour: p ? a.labour - p.labour : a.labour,
           subcon: p ? a.subcon - p.subcon : a.subcon,
           parts: p ? a.parts - p.parts : a.parts,
-          service: p ? a.service - p.service : a.service,
           qac: qp ? q.total - qp.total : q.total,
           acc: cp ? c.total - cp.total : c.total,
           mtdTotal: a.total
@@ -7423,17 +7572,18 @@
       });
       rows.reverse();
       el.salesDaily.innerHTML = '<div class="sales-table-wrap"><table class="sales-table">' +
-        '<thead><tr><th>Date</th><th>Total</th><th>Labour</th><th>Subcon</th><th>Parts</th><th>Service</th><th>QAC</th><th>ACC</th><th>MTD total</th></tr></thead><tbody>' +
+        '<thead><tr><th>Date</th><th>Total 2026</th><th>Labour 2026</th><th>Subcon 2026</th><th>Parts 2026</th><th>QAC 2026</th><th>ACC 2026</th><th>MTD total 2026</th></tr></thead><tbody>' +
         rows.map(function(d){
           return '<tr><td>' + esc(fmtFullDate(d.date)) + (d.mtd ? ' <span class="sales-mtd">MTD</span>' : "") + '</td>' +
             '<td class="sales-strong">' + salesMoney(d.total) + '</td>' +
             '<td>' + salesMoney(d.labour) + '</td><td>' + salesMoney(d.subcon) + '</td>' +
-            '<td>' + salesMoney(d.parts) + '</td><td>' + salesMoney(d.service) + '</td>' +
+            '<td>' + salesMoney(d.parts) + '</td>' +
             '<td>' + salesMoney(d.qac) + '</td><td>' + salesMoney(d.acc) + '</td>' +
             '<td>' + salesMoney(d.mtdTotal) + '</td></tr>';
         }).join("") + '</tbody></table></div>' +
-        '<p class="sales-note">Each row is the increase from the previous imported snapshot. The first row is month-to-date from the start of the month.</p>';
+        '<p class="sales-note">Each row is the increase from the previous imported snapshot. The first row is month-to-date from the start of the month. Last year’s Service/Parts are shown only in the monthly summary.</p>';
     }
+    drawSalesChart(snaps, latest, y, m);
   }
   function parseSalesRevenueWorkbook(XLSX, wb, fileName){
     var sheet = wb.Sheets["Sheet1"] || (wb.SheetNames.length ? wb.Sheets[wb.SheetNames[0]] : null);
@@ -7464,20 +7614,22 @@
       var n = Number(str);
       return isFinite(n) ? Math.round(n * 100) / 100 : 0;
     };
-    var group = function(labourIdx, subconIdx, totalIdx, partsIdx, serviceIdx){
+    var group = function(labourIdx, subconIdx, totalIdx, partsIdx, lastServiceIdx, lastPartsIdx){
       return {
         labour: num(labourIdx), labourTarget: num(labourIdx + 1),
         subcon: num(subconIdx), subconTarget: num(subconIdx + 1),
         total: num(totalIdx), totalTarget: num(totalIdx + 1),
-        parts: num(partsIdx), service: num(serviceIdx)
+        parts: num(partsIdx),
+        lastService: num(lastServiceIdx),
+        lastParts: num(lastPartsIdx)
       };
     };
     return {
       date: iso(date),
       source: fileName,
-      qac: group(1, 4, 7, 10, 11),
-      acc: group(15, 18, 21, 24, 25),
-      all: group(29, 32, 35, 38, 39)
+      qac: group(1, 4, 7, 10, 11, 13),
+      acc: group(15, 18, 21, 24, 25, 27),
+      all: group(29, 32, 35, 38, 39, 41)
     };
   }
 
@@ -7518,7 +7670,7 @@
 
   var salesSyncInFlight = false;
   var lastSalesCloudCheck = 0;
-  var SALES_SYNC_KEY = "fleetmaster_sales_synced_v1";
+  var SALES_SYNC_KEY = "fleetmaster_sales_synced_v2";
   function syncSalesFromCloud(force){
     if (!supa || !supaUser || isReadOnly()){
       if (force) toast("Sign in as a supervisor to sync the sales reports");
