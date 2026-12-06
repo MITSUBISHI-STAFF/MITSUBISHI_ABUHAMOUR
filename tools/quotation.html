@@ -1835,6 +1835,8 @@ function filteredServices() {
   var model = state.quote.vehicle.model;
   var q = state.catSearch.trim().toLowerCase();
   var list = (state.catalog.services[brand] || []).filter(function (s) {
+    /* Only the 10K / 20K / 40K / 80K periodic services belong in the picker. */
+    if (!isPeriodicId(s.id)) return false;
     if (model && s.models && s.models.length && s.models.indexOf(model) < 0) return false;
     if (state.catFilter && s.category !== state.catFilter) return false;
     if (q) {
@@ -1857,7 +1859,9 @@ function filteredServices() {
 function catalogCategories() {
   var brand = state.quote.vehicle.brand;
   var present = {};
-  (state.catalog.services[brand] || []).forEach(function (s) { present[s.category] = true; });
+  (state.catalog.services[brand] || []).forEach(function (s) {
+    if (isPeriodicId(s.id)) present[s.category] = true;
+  });
   return (window.QC_CATALOG_SEED.categories || []).filter(function (c) { return present[c]; });
 }
 

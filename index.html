@@ -762,6 +762,11 @@
   }
   .view-tab:hover{background:#fff;border-color:#c7d2e2;color:var(--ink)}
   .view-tab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+  @keyframes page-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes page-fade{from{opacity:0}to{opacity:1}}
+  .page-anim{animation:page-in .24s cubic-bezier(.2,.8,.2,1)}
+  .home-page.page-anim{animation-name:page-fade}
+  @media (prefers-reduced-motion:reduce){.page-anim{animation:none!important}}
 
   /* ---------- timesheet page ---------- */
   .ts-page{max-width:1640px;margin:0 auto;padding:18px 22px 48px}
@@ -4283,7 +4288,7 @@
     if (!f || !f.contentWindow || !f.getAttribute("src")) return;
     try { f.contentWindow.postMessage("vpr-release-ocr", window.location.origin); } catch (err){ /* ignore */ }
   }
-  function applyDocsSub(sub){
+  function applyDocsSub(sub, animate){
     sub = sub === "renamer" ? "renamer" : "files";
     docsSub = sub;
     var renamer = sub === "renamer";
@@ -4299,6 +4304,7 @@
       el.pdfRenamerFrame.src = "tools/pdf-renamer.html?v=8";
     }
     if (!renamer) releasePdfRenamerOcr();
+    if (animate) animateView(renamer ? el.docsRenamerView : el.docsFilesView);
   }
 
   function docExt(name){
@@ -8062,6 +8068,13 @@
   });
 
   /* ---------------------------- page tabs ---------------------------- */
+  function animateView(page){
+    if (!page) return;
+    page.classList.remove("page-anim");
+    void page.offsetWidth;
+    page.classList.add("page-anim");
+  }
+
   function setView(view){
     if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "productivity" || view === "docs" || view === "quotation")) view = "schedule";
     if (isAdminAccount() && view === "home") view = "schedule";
@@ -8104,9 +8117,9 @@
     if (el.tabQuotation) el.tabQuotation.setAttribute("aria-pressed", quotation ? "true" : "false");
     el.tabHome.setAttribute("aria-pressed", home ? "true" : "false");
     if (quotation && el.quotationFrame && !el.quotationFrame.getAttribute("src")){
-      el.quotationFrame.src = "tools/quotation.html?v=1";
+      el.quotationFrame.src = "tools/quotation.html?v=2";
     }
-    if (docs) applyDocsSub(docsSub);
+    if (docs) applyDocsSub(docsSub, false);
     renderHeader();
     if (schedule && scheduleDirty){
       scheduleDirty = false;
@@ -8126,6 +8139,17 @@
       if (!isReadOnly()) loadDirectory();
       else if (el.homeDirectoryCard) el.homeDirectoryCard.hidden = true;
     }
+    var activePage = home ? el.homePage
+      : schedule ? el.schedulePage
+      : timesheet ? el.timesheetPage
+      : leave ? el.leavePage
+      : productivity ? el.productivityPage
+      : inventory ? el.inventoryPage
+      : docs ? el.docsPage
+      : quotation ? el.quotationPage
+      : settings ? el.settingsPage
+      : null;
+    animateView(activePage);
     window.scrollTo(0, 0);
   }
   el.tabSchedule.addEventListener("click", function(){ setView("schedule"); });
@@ -8837,7 +8861,7 @@
   if (el.docsRefresh) el.docsRefresh.addEventListener("click", docsRefresh);
   if (el.docsSubtabs) el.docsSubtabs.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-docs-sub]") : null;
-    if (btn) applyDocsSub(btn.getAttribute("data-docs-sub"));
+    if (btn) applyDocsSub(btn.getAttribute("data-docs-sub"), true);
   });
   if (el.docViewerClose) el.docViewerClose.addEventListener("click", closeDocViewer);
   if (el.docViewerDownload) el.docViewerDownload.addEventListener("click", function(){ if (docViewerName) docDownload(docViewerName); });
@@ -8885,6 +8909,7 @@
   el.leaveStart.value = iso(TODAY);
   el.leaveEnd.value = iso(TODAY);
   renderAll();
+  animateView(el.schedulePage);
   if (SUPA_MODE) initSupabase();
   else if (GH_MODE) initGitHubSync();
   else if (WEB_MODE) initWebSync();
