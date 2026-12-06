@@ -7381,6 +7381,21 @@
       var title = "TIMESHEET " + xlMonthWords(cursor) + " " + y;
       var monthShort = xlMonthShort(cursor);
       var used = {};
+      var ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
+
+      function boxBorder(ws, r1, c1, r2, c2, style){
+        for (var rr = r1; rr <= r2; rr++){
+          for (var cc = c1; cc <= c2; cc++){
+            var cell = ws.getCell(rr, cc);
+            var b = {};
+            if (rr === r1) b.top = { style: style };
+            if (rr === r2) b.bottom = { style: style };
+            if (cc === c1) b.left = { style: style };
+            if (cc === c2) b.right = { style: style };
+            if (Object.keys(b).length) cell.border = b;
+          }
+        }
+      }
 
       days.forEach(function(entry){
         var base = monthShort + " " + entry.date.getDate();
@@ -7393,16 +7408,16 @@
           pageSetup: { orientation:"landscape", fitToPage:true, fitToWidth:1, fitToHeight:0, margins:{ left:0.3, right:0.3, top:0.4, bottom:0.4, header:0.2, footer:0.2 } }
         });
         ws.columns = [
-          { width:10 }, { width:16 }, { width:8 }, { width:8 }, { width:8 },
-          { width:8 }, { width:8 }, { width:32 }, { width:20 }, { width:16 }, { width:26 }
+          { width:12.43 }, { width:17.43 }, { width:14.71 }, { width:11.14 }, { width:7.43 },
+          { width:12 }, { width:8.86 }, { width:54.86 }, { width:13.57 }, { width:13.14 }, { width:12.57 }
         ];
 
         ws.mergeCells("B1:K2");
         var tc = ws.getCell("B1");
         tc.value = title;
-        tc.font = { bold:true, size:15, color:{ argb:"FFFFFFFF" } };
+        tc.font = { bold:true, size:26 };
         tc.alignment = { horizontal:"center", vertical:"middle" };
-        tc.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:XL_RED } };
+        boxBorder(ws, 1, 2, 2, 11, "medium");
 
         var headers = {
           A4:"DATE", B4:"SAP", C4:"Time", E4:"Break", F4:"Hours", G4:"Flat",
@@ -7412,9 +7427,8 @@
         Object.keys(headers).forEach(function(addr){
           var c = ws.getCell(addr);
           c.value = headers[addr];
-          c.font = { bold:true, size:10 };
+          c.font = { bold:true, size:11 };
           c.alignment = { horizontal:"center", vertical:"middle", wrapText:true };
-          c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:XL_HEAD } };
         });
         xlBorderRange(ws, 4, 1, 5, 11);
 
@@ -7423,32 +7437,61 @@
           if (isQcTeam(x.mechanic.id) && !b) return false;
           return !(b && b.hidden) && effectiveShift(x.mechanic, entry.date) !== "off";
         });
+        function firstJobMinute(x){
+          var b = jobBlock(entry.key, x.mechanic.id, false);
+          if (!b || !b.rows.length) return Infinity;
+          var mins = b.rows.map(function(r){ return jobTimeMinutes(r.in); }).filter(function(v){ return v != null; });
+          return mins.length ? Math.min.apply(null, mins) : Infinity;
+        }
+        var leaderFirst = {};
+        crew.forEach(function(x){
+          var lb = leaderForBlock(jobBlock(entry.key, x.mechanic.id, false), effectiveShift(x.mechanic, entry.date)) || "";
+          var t = firstJobMinute(x);
+          if (!(lb in leaderFirst)) leaderFirst[lb] = t;
+          else leaderFirst[lb] = Math.min(leaderFirst[lb], t);
+        });
         crew.sort(function(a, b){
           var la = leaderForBlock(jobBlock(entry.key, a.mechanic.id, false), effectiveShift(a.mechanic, entry.date)) || "";
           var lb = leaderForBlock(jobBlock(entry.key, b.mechanic.id, false), effectiveShift(b.mechanic, entry.date)) || "";
+          var ta = leaderFirst[la], tb = leaderFirst[lb];
+          if (ta !== tb){
+            if (ta === Infinity) return 1;
+            if (tb === Infinity) return -1;
+            return ta - tb;
+          }
           if (la !== lb) return la < lb ? -1 : 1;
+          var fa = firstJobMinute(a), fb = firstJobMinute(b);
+          if (fa !== fb){
+            if (fa === Infinity) return 1;
+            if (fb === Infinity) return -1;
+            return fa - fb;
+          }
           return a.mechanic.name < b.mechanic.name ? -1 : 1;
         });
 
         var helperTypes = tsHelperTypes(entry.key);
-        var row = 6, grandHours = 0, grandRate = 0;
+        var row = 6, grandHours = 0, grandRate = 0, groupIndex = 0;
         var group = { leader:null, hours:0, rate:0, count:0 };
 
         function flushGroup(){
           if (!group.count) return;
-          ws.mergeCells("A" + row + ":E" + row);
-          var lc = ws.getCell("A" + row);
-          lc.value = "Total — " + (group.leader || "Unassigned");
-          lc.font = { bold:true, size:9.5 };
-          lc.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:XL_TOTAL } };
-          ws.getCell("F" + row).value = xlRound(group.hours);
-          ws.getCell("G" + row).value = xlRound(group.rate);
-          ws.getCell("F" + row).font = { bold:true, size:9.5 };
-          ws.getCell("G" + row).font = { bold:true, size:9.5 };
-          ws.getCell("F" + row).numFmt = "0.00";
-          ws.getCell("G" + row).numFmt = "0.00";
+          row++; /* blank separator like the template */
+          if (groupIndex > 0){
+            var lc = ws.getCell("A" + row);
+            lc.value = "Total Hours Worked For " + (ORD[groupIndex] || ((groupIndex + 1) + "th")) + " SHIFT";
+            lc.font = { bold:true, size:11 };
+          }
+          var f = ws.getCell("F" + row);
+          var g = ws.getCell("G" + row);
+          f.value = xlRound(group.hours);
+          g.value = xlRound(group.rate);
+          f.font = { bold:true, size:11 };
+          g.font = { bold:true, size:11 };
+          f.numFmt = "0.00";
+          g.numFmt = "0.00";
           xlBorderRange(ws, row, 1, row, 11);
           row++;
+          groupIndex++;
           group = { leader:null, hours:0, rate:0, count:0 };
         }
 
@@ -7473,7 +7516,7 @@
               job && job.sap ? String(job.sap) : null,
               job ? xlTimeDecimal(job.in) : null,
               job ? xlTimeDecimal(job.out) : null,
-              job ? xlRound(brk) : null,
+              job && brk ? xlRound(brk) : null,
               job ? xlRound(hrs) : null,
               job ? xlRound(rate) : null,
               job ? (helperTypes[mech.id + "|" + job.id] || job.type) : null,
@@ -7484,7 +7527,7 @@
             vals.forEach(function(v, i){
               var cell = ws.getCell(row, i + 1);
               cell.value = v;
-              cell.font = { size:9.5 };
+              cell.font = { size:11 };
               cell.alignment = { vertical:"middle", wrapText: i === 7 || i === 10 };
               if (i === 1){ cell.numFmt = "@"; }
               if (i === 2 || i === 3 || i === 4 || i === 5 || i === 6){ cell.numFmt = "0.00"; }
@@ -7495,20 +7538,17 @@
         });
         flushGroup();
 
-        row++;
-        ws.mergeCells("A" + row + ":E" + row);
         var gt = ws.getCell("A" + row);
         gt.value = "GRAND TOTAL HOURS WORKED";
-        gt.font = { bold:true, size:10.5, color:{ argb:"FFFFFFFF" } };
-        gt.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:XL_RED } };
-        ws.getCell("F" + row).value = xlRound(grandHours);
-        ws.getCell("G" + row).value = xlRound(grandRate);
-        ws.getCell("F" + row).font = { bold:true, size:10.5, color:{ argb:"FFFFFFFF" } };
-        ws.getCell("G" + row).font = { bold:true, size:10.5, color:{ argb:"FFFFFFFF" } };
-        ws.getCell("F" + row).fill = { type:"pattern", pattern:"solid", fgColor:{ argb:XL_RED } };
-        ws.getCell("G" + row).fill = { type:"pattern", pattern:"solid", fgColor:{ argb:XL_RED } };
-        ws.getCell("F" + row).numFmt = "0.00";
-        ws.getCell("G" + row).numFmt = "0.00";
+        gt.font = { bold:true, size:11 };
+        var f = ws.getCell("F" + row);
+        var g = ws.getCell("G" + row);
+        f.value = xlRound(grandHours);
+        g.value = xlRound(grandRate);
+        f.font = { bold:true, size:11 };
+        g.font = { bold:true, size:11 };
+        f.numFmt = "0.00";
+        g.numFmt = "0.00";
         xlBorderRange(ws, row, 1, row, 11);
       });
 
@@ -7753,261 +7793,312 @@
 
   function exportProductivityExcel(){
     var y = cursor.getFullYear(), m = cursor.getMonth();
-    var weeks = prodWeeks(y, m);
-    if (!weeks.length){ toast("No working days to export"); return; }
-    toast("Building productivity Excel…");
+    var md = prodData(y, m, 0);
+    var monthWords = xlMonthWords(cursor);
+    var monthShort = xlMonthShort(cursor);
+    var firstStart = startOfWeek(new Date(y, m, 1));
+    var weekStarts = [];
+    for (var wi = 0; wi < 6; wi++){
+      weekStarts.push(new Date(firstStart.getFullYear(), firstStart.getMonth(), firstStart.getDate() + wi * 7));
+    }
+    var monthStart = new Date(y, m, 1), monthEnd = new Date(y, m + 1, 0);
+    var monthStartKey = iso(monthStart), monthEndKey = iso(monthEnd);
+    var morning = state.mechanics.filter(function(x){
+      return x.active && !isQcTeam(x.id) && (x.shift === "early" || x.shift === "morning");
+    }).map(function(x){ return x.name; });
+    var evening = state.mechanics.filter(function(x){
+      return x.active && !isQcTeam(x.id) && (x.shift === "mid" || x.shift === "evening");
+    }).map(function(x){ return x.name; });
+    var notes = state.leaves.filter(function(l){
+      return l.start <= monthEndKey && l.end >= monthStartKey && staffById(l.mechId);
+    }).map(function(l){
+      return (staffById(l.mechId).name + " on " + leaveTypeLabel(l.type).toLowerCase() +
+        " from " + fmtFullDate(l.start) + " to " + fmtFullDate(l.end)).toUpperCase();
+    });
+    if (!notes.length) notes = ["NO LEAVE RECORDED FOR THIS MONTH."];
+
+    md.rows.forEach(function(r){
+      r._byDate = {};
+      r.cells.forEach(function(c){ r._byDate[iso(c.date)] = c.data; });
+    });
+
+    function workData(d){
+      return !!(d && !d.leave && !d.holiday && !d.off && !d.future && !d.none);
+    }
+    function dateValue(r, date){
+      var d = r._byDate[iso(date)];
+      return workData(d) ? d : null;
+    }
+    function weekSum(r, weekStart){
+      var t = { attended:0, worked:0, idle:0 };
+      for (var j = 0; j < 6; j++){
+        var d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + j);
+        if (d.getFullYear() !== y || d.getMonth() !== m) continue;
+        var data = dateValue(r, d);
+        if (data){ t.attended += data.attended; t.worked += data.worked; t.idle += data.idle; }
+      }
+      return { attended: prodRound(t.attended), worked: prodRound(t.worked), idle: prodRound(t.idle) };
+    }
+    function dayTotals(rows, date){
+      var t = { attended:0, worked:0, idle:0 };
+      rows.forEach(function(r){
+        var d = dateValue(r, date);
+        if (d){ t.attended += d.attended; t.worked += d.worked; t.idle += d.idle; }
+      });
+      return { attended: prodRound(t.attended), worked: prodRound(t.worked), idle: prodRound(t.idle) };
+    }
+    function weekTotals(rows, weekStart){
+      var t = { attended:0, worked:0, idle:0 };
+      rows.forEach(function(r){
+        var w = weekSum(r, weekStart);
+        t.attended += w.attended; t.worked += w.worked; t.idle += w.idle;
+      });
+      return { attended: prodRound(t.attended), worked: prodRound(t.worked), idle: prodRound(t.idle) };
+    }
+    function mtdFor(r, weekIndex){
+      var t = { attended:0, worked:0, idle:0 };
+      for (var w = 0; w <= weekIndex; w++){
+        var s = weekSum(r, weekStarts[w]);
+        t.attended += s.attended; t.worked += s.worked; t.idle += s.idle;
+      }
+      return { attended: prodRound(t.attended), worked: prodRound(t.worked), idle: prodRound(t.idle) };
+    }
+    function mtdTotalsFor(rows, weekIndex){
+      var t = { attended:0, worked:0, idle:0 };
+      rows.forEach(function(r){
+        var mtd = mtdFor(r, weekIndex);
+        t.attended += mtd.attended; t.worked += mtd.worked; t.idle += mtd.idle;
+      });
+      return { attended: prodRound(t.attended), worked: prodRound(t.worked), idle: prodRound(t.idle) };
+    }
+
+    function borderCell(cell, size){
+      xlBorder(cell);
+      if (size) cell.font = { size: size };
+    }
+    function setValue(ws, row, col, value, numFmt, size){
+      var cell = ws.getCell(row, col);
+      cell.value = value == null ? null : value;
+      if (numFmt) cell.numFmt = numFmt;
+      cell.font = { size: size || 12 };
+      cell.alignment = { horizontal: (typeof value === "number" ? "right" : "left"), vertical:"middle" };
+      xlBorder(cell);
+      return cell;
+    }
+    function setNumber(ws, row, col, value, size){
+      if (value == null){ var c = ws.getCell(row, col); c.value = null; c.font = { size: size || 12 }; xlBorder(c); return; }
+      setValue(ws, row, col, value, "0.00", size);
+    }
+    function setPercent(ws, row, col, value, size){
+      var c = ws.getCell(row, col);
+      if (value == null || !isFinite(value)){ c.value = null; }
+      else { c.value = value; c.numFmt = "0.00%"; }
+      c.font = { size: size || 12 };
+      c.alignment = { horizontal:"right", vertical:"middle" };
+      xlBorder(c);
+    }
+    function headerCell(ws, row, col, value, size){
+      var c = ws.getCell(row, col);
+      c.value = value;
+      c.font = { bold:true, size: size || 12 };
+      c.alignment = { horizontal:"center", vertical:"middle", wrapText:true };
+      xlBorder(c);
+    }
+
     loadExcelJS().then(function(ExcelJS){
       var wb = new ExcelJS.Workbook();
       wb.creator = "Abu Hamour Service Center";
       wb.created = new Date();
-      var monthWords = xlMonthWords(cursor);
-      var monthShort = xlMonthShort(cursor);
+      var weeklyWidths = [14.29,43.57,27].concat(
+        [10.57,10.86,8.43, 10.57,10.29,9, 11.43,10,9.43, 8.86,10.43,9.71, 10,10.14,10.43, 11,11.14,10.29],
+        [10.29,10.29,10.29,12.71], [1], [16.57]
+      );
+      var monthlyWidths = [10.57,31.29,18.57].concat(
+        [8.43,9,9.29, 8.43,9.29,7.57, 11.14,8.86,8, 8.43,9.71,8.43, 9.57,8.57,7.71, 6.57,7.86,6],
+        [10.14,10.14,10.14,11.14], [1], [18]
+      );
 
-      function styleTitle(ws, lastCol, text, sub){
-        ws.mergeCells(1, 2, 2, lastCol);
-        var t = ws.getCell(1, 2);
-        t.value = text;
-        t.font = { bold:true, size:15, color:{ argb:"FFFFFFFF" } };
+      function buildHeader(ws, monthly){
+        var titleRow = 9;
+        ws.mergeCells("A9:AA9");
+        var t = ws.getCell("A9");
+        t.value = monthly ? "MONTHLY WORKSHOP PRODUCTIVITY REPORT" : "WORKSHOP PRODUCTIVITY REPORT";
+        t.font = { bold:true, size:16 };
         t.alignment = { horizontal:"center", vertical:"middle" };
-        t.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:XL_RED } };
-        ws.mergeCells(3, 2, 3, lastCol);
-        var s = ws.getCell(3, 2);
-        s.value = sub;
-        s.font = { bold:true, size:11 };
-        s.alignment = { horizontal:"center" };
-      }
-      function headerStyle(cell){
-        cell.font = { bold:true, size:9.5 };
-        cell.alignment = { horizontal:"center", vertical:"middle", wrapText:true };
-        cell.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:XL_HEAD } };
-      }
-      function writePersonRow(ws, row, idx, r, cells, total, prodCol){
-        var base = [idx + 1, r.mech.name, r.position];
-        base.forEach(function(v, i){
-          var c = ws.getCell(row, i + 1);
-          c.value = v; c.font = { size:9.5 };
-          c.alignment = { vertical:"middle", wrapText: i === 1 };
-          xlBorder(c);
-        });
-        cells.forEach(function(v, i){
-          var c = ws.getCell(row, 4 + i);
-          c.font = { size:9.5 };
-          c.alignment = { horizontal:"center", vertical:"middle" };
-          if (v === -2){ c.value = "H"; }
-          else if (v === -1){ c.value = "L"; }
-          else if (v === null){ c.value = null; }
-          else { c.value = v; c.numFmt = "0.00"; }
-          xlBorder(c);
-        });
-        var t0 = 4 + cells.length;
-        [total.attended, total.worked, total.idle].forEach(function(v, i){
-          var c = ws.getCell(row, t0 + i);
-          c.value = v; c.numFmt = "0.00"; c.font = { bold:true, size:9.5 };
-          c.alignment = { horizontal:"center", vertical:"middle" };
-          xlBorder(c);
-        });
-        var pc = ws.getCell(row, t0 + 3);
-        if (total.attended > 0){
-          pc.value = Math.round(total.worked / total.attended * 1000) / 1000;
-          pc.numFmt = "0.0%";
+        if (monthly){
+          ws.mergeCells("A10:AA10");
+          var sub0 = ws.getCell("A10"); sub0.value = "Abu Hamour"; sub0.font = { bold:true, size:12 };
+          sub0.alignment = { horizontal:"center", vertical:"middle" };
+          ws.mergeCells("A11:AA11");
+          var sub1 = ws.getCell("A11"); sub1.value = "ABU HAMOUR " + monthWords + " " + y;
+          sub1.font = { bold:true, size:12 }; sub1.alignment = { horizontal:"center", vertical:"middle" };
         } else {
-          pc.value = "—";
-          pc.alignment = { horizontal:"center" };
+          ws.mergeCells("A10:AA10");
+          var sub = ws.getCell("A10"); sub.value = "ABU HAMOUR " + monthWords + " " + y;
+          sub.font = { bold:true, size:12 }; sub.alignment = { horizontal:"center", vertical:"middle" };
         }
-        pc.font = { bold:true, size:9.5 };
-        xlBorder(pc);
-        return t0 + 3;
+        ws.mergeCells("A13:C13"); headerCell(ws, 13, 1, "Technician", 12);
+        if (monthly){
+          for (var w = 0; w < 6; w++){
+            var c1 = 4 + w * 3;
+            ws.mergeCells(13, c1, 13, c1 + 2);
+            headerCell(ws, 13, c1, "Week " + (w + 1), 12);
+          }
+          ws.mergeCells("V13:Y13"); headerCell(ws, 13, 22, "Total", 12);
+        } else {
+          for (var d = 0; d < 6; d++){
+            var dc1 = 4 + d * 3;
+            ws.mergeCells(13, dc1, 13, dc1 + 2);
+            var date = new Date(weekStarts[ws._weekIndex].getFullYear(), weekStarts[ws._weekIndex].getMonth(), weekStarts[ws._weekIndex].getDate() + d);
+            if (date.getFullYear() === y && date.getMonth() === m){
+              var hc = ws.getCell(13, dc1);
+              hc.value = pad(date.getDate()) + "/" + pad(date.getMonth() + 1); hc.numFmt = "@";
+              hc.font = { bold:true, size:12 }; hc.alignment = { horizontal:"center", vertical:"middle" }; xlBorder(hc);
+            } else {
+              headerCell(ws, 13, dc1, null, 12);
+            }
+          }
+          ws.mergeCells("V13:Y13"); headerCell(ws, 13, 22, "Total (MTD)", 12);
+        }
+        ws.mergeCells("AA13:AA15"); headerCell(ws, 13, 27, monthly ? "Productivity" : "Productivity (MTD)", 12);
+
+        ws.mergeCells("A14:A15"); headerCell(ws, 14, 1, "No.", 12);
+        ws.mergeCells("B14:B15"); headerCell(ws, 14, 2, "Name", 12);
+        ws.mergeCells("C14:C15"); headerCell(ws, 14, 3, "Position", 12);
+        ws.mergeCells("D14:Y14"); headerCell(ws, 14, 4, "Actual Hours", 12);
+        for (var g = 0; g < 6; g++){
+          var b1 = 4 + g * 3;
+          ["Attended","Worked","Idle"].forEach(function(label, k){ headerCell(ws, 15, b1 + k, label, 11); });
+        }
+        ws.mergeCells("V15:W15"); headerCell(ws, 15, 22, "Attended", 11);
+        headerCell(ws, 15, 24, "Worked", 11);
+        headerCell(ws, 15, 25, "Idle", 11);
+        headerCell(ws, 15, 26, "", 11);
+
+        ws.mergeCells(monthly ? "A16:Y16" : "A17:Y17");
+        var abuRow = monthly ? 16 : 17;
+        var abu = ws.getCell(abuRow, 1);
+        abu.value = "A     B     U          H     A     M     O     U     R";
+        abu.font = { bold:true, size:12 };
+        abu.alignment = { horizontal:"center", vertical:"middle" };
+        xlBorderRange(ws, 13, 1, 15, 27);
       }
-      weeks.forEach(function(w, wi){
-        var data = prodData(y, m, wi + 1);
-        var dayCount = data.days.length;
-        var totalStart = 4 + dayCount * 3;
-        var prodCol = totalStart + 3;
-        var ws = wb.addWorksheet("week" + (wi + 1), {
-          views: [{ state:"frozen", xSplit:3, ySplit:6 }],
+
+      function writeStaffRow(ws, row, idx, r, monthly){
+        var size = monthly ? 11 : 12;
+        setValue(ws, row, 1, idx + 1, null, size);
+        setValue(ws, row, 2, r.mech.name, null, size);
+        setValue(ws, row, 3, r.qc ? "ROAD TESTER" : "Auto Mechanic", null, size);
+        if (monthly){
+          for (var w = 0; w < 6; w++){
+            var t = weekSum(r, weekStarts[w]);
+            var c1 = 4 + w * 3;
+            setNumber(ws, row, c1, t.attended, size);
+            setNumber(ws, row, c1 + 1, t.worked, size);
+            setNumber(ws, row, c1 + 2, t.idle, size);
+          }
+        } else {
+          for (var d = 0; d < 6; d++){
+            var date = new Date(weekStarts[ws._weekIndex].getFullYear(), weekStarts[ws._weekIndex].getMonth(), weekStarts[ws._weekIndex].getDate() + d);
+            var c1 = 4 + d * 3;
+            if (date.getFullYear() !== y || date.getMonth() !== m){
+              setNumber(ws, row, c1, null, size); setNumber(ws, row, c1 + 1, null, size); setNumber(ws, row, c1 + 2, null, size);
+            } else {
+              var data = dateValue(r, date);
+              setNumber(ws, row, c1, data ? data.attended : null, size);
+              setNumber(ws, row, c1 + 1, data ? data.worked : null, size);
+              setNumber(ws, row, c1 + 2, data ? data.idle : null, size);
+            }
+          }
+        }
+        var mtd = monthly ? { attended:r.attended, worked:r.worked, idle:r.idle } : mtdFor(r, ws._weekIndex);
+        setNumber(ws, row, 22, mtd.attended, size);
+        setNumber(ws, row, 24, mtd.worked, size);
+        setNumber(ws, row, 25, mtd.idle, size);
+        setValue(ws, row, 26, null, null, size);
+        setPercent(ws, row, 27, mtd.attended ? mtd.worked / mtd.attended : null, size);
+      }
+
+      function writeTotalRow(ws, row, monthly){
+        var size = monthly ? 11 : 12;
+        ws.mergeCells(row, 1, row, 3);
+        var lc = ws.getCell(row, 1);
+        lc.value = "Workshop Total";
+        lc.font = { bold:true, size:size };
+        lc.alignment = { horizontal:"left", vertical:"middle" };
+        xlBorderRange(ws, row, 1, row, 27);
+        if (monthly){
+          for (var w = 0; w < 6; w++){
+            var t = weekTotals(md.mechRows, weekStarts[w]);
+            var c1 = 4 + w * 3;
+            setNumber(ws, row, c1, t.attended, size);
+            setNumber(ws, row, c1 + 1, t.worked, size);
+            setNumber(ws, row, c1 + 2, t.idle, size);
+          }
+        } else {
+          for (var d = 0; d < 6; d++){
+            var date = new Date(weekStarts[ws._weekIndex].getFullYear(), weekStarts[ws._weekIndex].getMonth(), weekStarts[ws._weekIndex].getDate() + d);
+            var c1 = 4 + d * 3;
+            if (date.getFullYear() !== y || date.getMonth() !== m){
+              setNumber(ws, row, c1, null, size); setNumber(ws, row, c1 + 1, null, size); setNumber(ws, row, c1 + 2, null, size);
+            } else {
+              var t = dayTotals(md.mechRows, date);
+              setNumber(ws, row, c1, t.attended, size);
+              setNumber(ws, row, c1 + 1, t.worked, size);
+              setNumber(ws, row, c1 + 2, t.idle, size);
+            }
+          }
+        }
+        var mtot = monthly ? md.mechTotals : mtdTotalsFor(md.mechRows, ws._weekIndex);
+        setNumber(ws, row, 22, mtot.attended, size);
+        setNumber(ws, row, 24, mtot.worked, size);
+        setNumber(ws, row, 25, mtot.idle, size);
+        setValue(ws, row, 26, null, null, size);
+        setPercent(ws, row, 27, mtot.attended ? mtot.worked / mtot.attended : null, size);
+      }
+
+      function writeShiftNotes(ws, monthly){
+        var shiftRow = monthly ? 33 : 34;
+        var b = ws.getCell(shiftRow, 2); b.value = "MORNING SHIFT"; b.font = { bold:true, size:12 };
+        var d = ws.getCell(shiftRow, 4); d.value = "EVENING SHIFT"; d.font = { bold:true, size:12 };
+        morning.slice(0, 6).forEach(function(name, i){ ws.getCell(shiftRow + 1 + i, 2).value = name; });
+        evening.slice(0, 6).forEach(function(name, i){ ws.getCell(shiftRow + 1 + i, 4).value = name; });
+        var noteRow = monthly ? 42 : 43;
+        notes.slice(0, 4).forEach(function(note, i){
+          var r = noteRow + i;
+          ws.mergeCells(r, 2, r, 4);
+          var c = ws.getCell(r, 2);
+          c.value = note;
+          c.font = { size:11 };
+          c.alignment = { vertical:"middle", wrapText:true };
+        });
+      }
+
+      function buildSheet(name, monthly, weekIndex){
+        var ws = wb.addWorksheet(name, {
+          views: [{ state:"frozen", xSplit:3, ySplit:17 }],
           pageSetup: { orientation:"landscape", fitToPage:true, fitToWidth:1, fitToHeight:0 }
         });
-        ws.columns = [{ width:7 }, { width:30 }, { width:17 }].concat(
-          data.days.map(function(){ return { width:8 }; }),
-          [{ width:8 }, { width:8 }, { width:8 }, { width:11 }]
-        );
-        styleTitle(ws, prodCol, "WORKSHOP PRODUCTIVITY REPORT",
-          "ABU HAMOUR " + monthWords + " " + y + " — WEEK " + (wi + 1));
-
-        ws.mergeCells(5, 1, 5, 3);
-        var tech = ws.getCell(5, 1); tech.value = "Technician"; headerStyle(tech);
-        data.days.forEach(function(date, i){
-          var c1 = 4 + i * 3;
-          ws.mergeCells(5, c1, 5, c1 + 2);
-          var c = ws.getCell(5, c1);
-          c.value = date.toLocaleDateString("en-GB", { day:"2-digit", month:"short" });
-          headerStyle(c);
-        });
-        ws.mergeCells(5, totalStart, 5, totalStart + 2);
-        var tt = ws.getCell(5, totalStart); tt.value = "Week total"; headerStyle(tt);
-        ws.mergeCells(5, prodCol, 6, prodCol);
-        var pp = ws.getCell(5, prodCol); pp.value = "Productivity"; headerStyle(pp);
-
-        var subs = ["Attended","Worked","Idle"];
-        ws.getCell(6, 1).value = "No."; headerStyle(ws.getCell(6, 1));
-        ws.getCell(6, 2).value = "Name"; headerStyle(ws.getCell(6, 2));
-        ws.getCell(6, 3).value = "Position"; headerStyle(ws.getCell(6, 3));
-        data.days.forEach(function(date, i){
-          for (var k = 0; k < 3; k++){
-            var c = ws.getCell(6, 4 + i * 3 + k);
-            c.value = subs[k]; headerStyle(c);
-          }
-        });
-        for (var k2 = 0; k2 < 3; k2++){
-          var c2 = ws.getCell(6, totalStart + k2);
-          c2.value = subs[k2]; headerStyle(c2);
-        }
-        xlBorderRange(ws, 5, 1, 6, prodCol);
-
-        var row = 7;
-        data.rows.forEach(function(r, idx){
-          var vals = [];
-          r.cells.forEach(function(cell){
-            var d = cell.data;
-            if (d.holiday){ vals.push(-2, -2, -2); }
-            else if (d.leave || d.none){ vals.push(-1, -1, -1); }
-            else if (d.off || d.future){ vals.push(null, null, null); }
-            else { vals.push(d.attended, d.worked, d.idle); }
-          });
-          writePersonRow(ws, row, idx, r, vals, r, prodCol);
-          row++;
-        });
-
-        function totalRow(label, t, cls){
-          ws.mergeCells(row, 1, row, 3);
-          var lc = ws.getCell(row, 1);
-          lc.value = label;
-          lc.font = { bold:true, size:9.5 };
-          lc.fill = { type:"pattern", pattern:"solid", fgColor:{ argb: cls || XL_TOTAL } };
-          var vals = [t.attended, t.worked, t.idle];
-          vals.forEach(function(v, i){
-            var c = ws.getCell(row, totalStart + i);
-            c.value = xlRound(v); c.numFmt = "0.00"; c.font = { bold:true, size:9.5 };
-            c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb: cls || XL_TOTAL } };
-          });
-          var pc = ws.getCell(row, prodCol);
-          pc.value = t.attended > 0 ? Math.round(t.worked / t.attended * 1000) / 1000 : "—";
-          if (t.attended > 0) pc.numFmt = "0.0%";
-          pc.font = { bold:true, size:9.5 };
-          pc.fill = { type:"pattern", pattern:"solid", fgColor:{ argb: cls || XL_TOTAL } };
-          xlBorderRange(ws, row, 1, row, prodCol);
-          row++;
-        }
-        if (data.mechRows.length) totalRow("Mechanics total", data.mechTotals, XL_TOTAL);
-        if (data.qcRows.length) totalRow("Quality testers total", data.qcTotals, XL_TOTAL);
-        totalRow("Workshop total", data.totals, "FFF2C7C7");
-      });
-
-      var weekData = weeks.map(function(w, i){ return prodData(y, m, i + 1); });
-      var weekMaps = weekData.map(function(wd){
-        var map = {};
-        wd.rows.forEach(function(r){ map[r.mech.id] = r; });
-        return map;
-      });
-      var md = prodData(y, m, 0);
-      var totalStart = 4 + weeks.length * 3;
-      var prodCol = totalStart + 3;
-      var ms = wb.addWorksheet("monthly total", {
-        views: [{ state:"frozen", xSplit:3, ySplit:6 }],
-        pageSetup: { orientation:"landscape", fitToPage:true, fitToWidth:1, fitToHeight:0 }
-      });
-      ms.columns = [{ width:7 }, { width:30 }, { width:17 }].concat(
-        weeks.map(function(){ return { width:8 }; }),
-        [{ width:8 }, { width:8 }, { width:8 }, { width:11 }]
-      );
-      styleTitle(ms, prodCol, "MONTHLY WORKSHOP PRODUCTIVITY REPORT",
-        "ABU HAMOUR " + monthWords + " " + y);
-
-      ms.mergeCells(5, 1, 5, 3);
-      var mt = ms.getCell(5, 1); mt.value = "Technician"; headerStyle(mt);
-      weeks.forEach(function(w, i){
-        var c1 = 4 + i * 3;
-        ms.mergeCells(5, c1, 5, c1 + 2);
-        var c = ms.getCell(5, c1);
-        c.value = "Week " + (i + 1);
-        headerStyle(c);
-      });
-      ms.mergeCells(5, totalStart, 5, totalStart + 2);
-      var mtot = ms.getCell(5, totalStart); mtot.value = "Total"; headerStyle(mtot);
-      ms.mergeCells(5, prodCol, 6, prodCol);
-      var mprod = ms.getCell(5, prodCol); mprod.value = "Productivity"; headerStyle(mprod);
-
-      var subs2 = ["Attended","Worked","Idle"];
-      ms.getCell(6, 1).value = "No."; headerStyle(ms.getCell(6, 1));
-      ms.getCell(6, 2).value = "Name"; headerStyle(ms.getCell(6, 2));
-      ms.getCell(6, 3).value = "Position"; headerStyle(ms.getCell(6, 3));
-      weeks.forEach(function(w, i){
-        for (var k = 0; k < 3; k++){
-          var c = ms.getCell(6, 4 + i * 3 + k);
-          c.value = subs2[k]; headerStyle(c);
-        }
-      });
-      for (var mk = 0; mk < 3; mk++){
-        var mc = ms.getCell(6, totalStart + mk);
-        mc.value = subs2[mk]; headerStyle(mc);
+        ws._weekIndex = weekIndex || 0;
+        ws.columns = (monthly ? monthlyWidths : weeklyWidths).map(function(w){ return { width:w }; });
+        buildHeader(ws, monthly);
+        var row = 18;
+        md.mechRows.forEach(function(r, i){ writeStaffRow(ws, row, i, r, monthly); row++; });
+        row++; /* spacer row like the template */
+        writeTotalRow(ws, row, monthly); row++;
+        var qcStart = md.mechRows.length;
+        md.qcRows.forEach(function(r, i){ writeStaffRow(ws, row, qcStart + i, r, monthly); row++; });
+        writeShiftNotes(ws, monthly);
+        ws.getRow(9).height = 24;
+        ws.getRow(10).height = 20;
+        ws.getRow(11).height = 20;
+        ws.getRow(13).height = 22;
+        ws.getRow(14).height = 22;
+        ws.getRow(15).height = 22;
       }
-      xlBorderRange(ms, 5, 1, 6, prodCol);
 
-      var mrow = 7;
-      md.rows.forEach(function(r, idx){
-        var vals = [];
-        weeks.forEach(function(w, wi){
-          var wr = weekMaps[wi][r.mech.id];
-          if (!wr){ vals.push(null, null, null); return; }
-          vals.push(xlRound(wr.attended), xlRound(wr.worked), xlRound(wr.idle));
-        });
-        writePersonRow(ms, mrow, idx, r, vals, r, prodCol);
-        mrow++;
-      });
-
-      function monthTotalRow(label, t, fill){
-        ms.mergeCells(mrow, 1, mrow, 3);
-        var lc = ms.getCell(mrow, 1);
-        lc.value = label;
-        lc.font = { bold:true, size:9.5 };
-        lc.fill = { type:"pattern", pattern:"solid", fgColor:{ argb: fill || XL_TOTAL } };
-        [t.attended, t.worked, t.idle].forEach(function(v, i){
-          var c = ms.getCell(mrow, totalStart + i);
-          c.value = xlRound(v); c.numFmt = "0.00"; c.font = { bold:true, size:9.5 };
-          c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb: fill || XL_TOTAL } };
-        });
-        var pc = ms.getCell(mrow, prodCol);
-        pc.value = t.attended > 0 ? Math.round(t.worked / t.attended * 1000) / 1000 : "—";
-        if (t.attended > 0) pc.numFmt = "0.0%";
-        pc.font = { bold:true, size:9.5 };
-        pc.fill = { type:"pattern", pattern:"solid", fgColor:{ argb: fill || XL_TOTAL } };
-        xlBorderRange(ms, mrow, 1, mrow, prodCol);
-        mrow++;
-      }
-      if (md.mechRows.length) monthTotalRow("Mechanics total", md.mechTotals, XL_TOTAL);
-      if (md.qcRows.length) monthTotalRow("Quality testers total", md.qcTotals, XL_TOTAL);
-      monthTotalRow("Workshop total", md.totals, "FFF2C7C7");
-
-      var noteRow = mrow + 1;
-      ms.getCell(noteRow, 1).value = "Remarks";
-      ms.getCell(noteRow, 1).font = { bold:true, size:10 };
-      var monthPrefix = y + "-" + pad(m + 1);
-      var notes = state.leaves.filter(function(l){
-        var s = l.start.slice(0, 7), e = l.end.slice(0, 7);
-        return (s <= monthPrefix && e >= monthPrefix) && staffById(l.mechId);
-      }).map(function(l){
-        return staffById(l.mechId).name + " on " + leaveTypeLabel(l.type).toLowerCase() +
-          " from " + fmtFullDate(l.start) + " to " + fmtFullDate(l.end);
-      });
-      if (!notes.length) notes = ["No leave recorded for this month."];
-      notes.forEach(function(txt, i){
-        var r = noteRow + 1 + i;
-        ms.mergeCells(r, 1, r, prodCol);
-        var c = ms.getCell(r, 1);
-        c.value = txt;
-        c.font = { size:9.5 };
-        c.alignment = { vertical:"middle", wrapText:true };
-      });
+      for (var w = 0; w < 6; w++) buildSheet("week" + (w + 1), false, w);
+      buildSheet("monthly total", true, 0);
 
       return xlSave(wb, "PRODUCTIVITY-" + monthShort + "-" + y + ".xlsx");
     }).then(function(){ toast("Productivity Excel exported"); })
