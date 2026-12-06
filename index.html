@@ -2229,6 +2229,7 @@
       <p class="hint">Imported from the daily Sales Revenue Summary email attachment. The newest month-to-date totals and the day-by-day increase are shown below.</p>
     </div>
     <div class="sales-actions">
+      <button type="button" class="btn" id="salesSync">Sync Outlook</button>
       <button type="button" class="btn primary" id="salesImport">Import Sales Revenue Excel</button>
       <input type="file" id="salesImportInput" accept=".xlsx,.xls" hidden/>
     </div>
@@ -3601,6 +3602,7 @@
     salesAsOf: document.getElementById("salesAsOf"),
     salesImport: document.getElementById("salesImport"),
     salesImportInput: document.getElementById("salesImportInput"),
+    salesSync: document.getElementById("salesSync"),
     invBranchBadge: document.getElementById("invBranchBadge"),
     invStats: document.getElementById("invStats"),
     invSearch: document.getElementById("invSearch"),
@@ -7433,6 +7435,72 @@
         '<p class="sales-note">Each row is the increase from the previous imported snapshot. The first row is month-to-date from the start of the month.</p>';
     }
   }
+  function parseSalesRevenueWorkbook(XLSX, wb, fileName){
+    var sheet = wb.Sheets["Sheet1"] || (wb.SheetNames.length ? wb.Sheets[wb.SheetNames[0]] : null);
+    if (!sheet) throw new Error("No worksheet found");
+    var rows = XLSX.utils.sheet_to_json(sheet, { header:1, raw:false, defval:"" });
+    var date = null;
+    rows.slice(0, 12).forEach(function(r){
+      (r || []).forEach(function(cell){
+        if (date) return;
+        var mm = String(cell || "").match(/as\s+of\s+(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})/i);
+        if (mm){
+          var mon = IMPORT_MONTHS[(mm[2] || "").toUpperCase().slice(0, 3)];
+          if (mon != null) date = new Date(Number(mm[3]), mon, Number(mm[1]));
+        }
+      });
+    });
+    if (!date) throw new Error("Could not find the “as of” date in Sheet1");
+    var row = null;
+    rows.forEach(function(r){
+      if (row) return;
+      var label = String((r || [])[0] || "").trim().toUpperCase().replace(/\s+/g, " ");
+      if (label === "ABU HAMOUR") row = r;
+    });
+    if (!row) throw new Error("Could not find the Abu Hamour row");
+    var num = function(idx){
+      var v = row[idx];
+      var str = String(v == null ? "" : v).replace(/,/g, "").replace(/[^\d.-]/g, "");
+      var n = Number(str);
+      return isFinite(n) ? Math.round(n * 100) / 100 : 0;
+    };
+    var group = function(labourIdx, subconIdx, totalIdx, partsIdx, serviceIdx){
+      return {
+        labour: num(labourIdx), labourTarget: num(labourIdx + 1),
+        subcon: num(subconIdx), subconTarget: num(subconIdx + 1),
+        total: num(totalIdx), totalTarget: num(totalIdx + 1),
+        parts: num(partsIdx), service: num(serviceIdx)
+      };
+    };
+    return {
+      date: iso(date),
+      source: fileName,
+      qac: group(1, 4, 7, 10, 11),
+      acc: group(15, 18, 21, 24, 25),
+      all: group(29, 32, 35, 38, 39)
+    };
+  }
+
+  function applySalesSnapshot(snap, opts){
+    opts = opts || {};
+    if (!snap || !snap.date) return false;
+    var existing = state.dailySales.snapshots[snap.date];
+    if (existing && !opts.silent && !confirm("A sales snapshot already exists for " + fmtFullDate(snap.date) + ". Replace it?")) return false;
+    state.dailySales.snapshots[snap.date] = snap;
+    var date = parseISO(snap.date);
+    cursor = new Date(date.getFullYear(), date.getMonth(), 1);
+    weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
+      ? startOfWeek(TODAY)
+      : startOfWeek(cursor);
+    dataVersion++;
+    if (!opts.defer){
+      saveState();
+      renderActiveView();
+      scheduleSyncPush();
+    }
+    return true;
+  }
+
   function importSalesRevenue(file){
     if (!file) return;
     if (isReadOnly()){ toast("Read-only access — ask a supervisor to import."); return; }
@@ -7440,65 +7508,82 @@
     loadSheetJS().then(function(XLSX){
       return file.arrayBuffer().then(function(buf){
         var wb = XLSX.read(new Uint8Array(buf), { type:"array" });
-        var sheet = wb.Sheets["Sheet1"] || (wb.SheetNames.length ? wb.Sheets[wb.SheetNames[0]] : null);
-        if (!sheet) throw new Error("No worksheet found");
-        var rows = XLSX.utils.sheet_to_json(sheet, { header:1, raw:false, defval:"" });
-        var date = null;
-        rows.slice(0, 12).forEach(function(r){
-          (r || []).forEach(function(cell){
-            if (date) return;
-            var mm = String(cell || "").match(/as\s+of\s+(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})/i);
-            if (mm){
-              var mon = IMPORT_MONTHS[(mm[2] || "").toUpperCase().slice(0, 3)];
-              if (mon != null) date = new Date(Number(mm[3]), mon, Number(mm[1]));
-            }
-          });
-        });
-        if (!date) throw new Error("Could not find the “as of” date in Sheet1");
-        var row = null;
-        rows.forEach(function(r){
-          if (row) return;
-          var label = String((r || [])[0] || "").trim().toUpperCase().replace(/\s+/g, " ");
-          if (label === "ABU HAMOUR") row = r;
-        });
-        if (!row) throw new Error("Could not find the Abu Hamour row");
-        var num = function(idx){
-          var v = row[idx];
-          var s = String(v == null ? "" : v).replace(/,/g, "").replace(/[^\d.-]/g, "");
-          var n = Number(s);
-          return isFinite(n) ? Math.round(n * 100) / 100 : 0;
-        };
-        var group = function(labourIdx, subconIdx, totalIdx, partsIdx, serviceIdx){
-          return {
-            labour: num(labourIdx), labourTarget: num(labourIdx + 1),
-            subcon: num(subconIdx), subconTarget: num(subconIdx + 1),
-            total: num(totalIdx), totalTarget: num(totalIdx + 1),
-            parts: num(partsIdx), service: num(serviceIdx)
-          };
-        };
-        var snap = {
-          date: iso(date),
-          source: file.name,
-          qac: group(1, 4, 7, 10, 11),
-          acc: group(15, 18, 21, 24, 25),
-          all: group(29, 32, 35, 38, 39)
-        };
-        var existing = state.dailySales.snapshots[snap.date];
-        if (existing && !confirm("A sales snapshot already exists for " + fmtFullDate(snap.date) + ". Replace it?")) return;
-        state.dailySales.snapshots[snap.date] = snap;
-        cursor = new Date(date.getFullYear(), date.getMonth(), 1);
-        weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
-          ? startOfWeek(TODAY)
-          : startOfWeek(cursor);
-        dataVersion++;
-        saveState();
-        renderActiveView();
-        scheduleSyncPush();
-        toast("Sales snapshot imported for " + fmtFullDate(snap.date));
+        var snap = parseSalesRevenueWorkbook(XLSX, wb, file.name);
+        if (applySalesSnapshot(snap)) toast("Sales snapshot imported for " + fmtFullDate(snap.date));
       });
     }).catch(function(err){
       toast("Could not import sales report: " + (err && err.message ? err.message : err));
     });
+  }
+
+  var salesSyncInFlight = false;
+  var lastSalesCloudCheck = 0;
+  var SALES_SYNC_KEY = "fleetmaster_sales_synced_v1";
+  function syncSalesFromCloud(force){
+    if (!supa || !supaUser || isReadOnly()){
+      if (force) toast("Sign in as a supervisor to sync the sales reports");
+      return Promise.resolve(false);
+    }
+    if (salesSyncInFlight) return Promise.resolve(false);
+    salesSyncInFlight = true;
+    var synced = {};
+    try { synced = JSON.parse(localStorage.getItem(SALES_SYNC_KEY) || "{}") || {}; } catch (err){ synced = {}; }
+    if (force) synced = {};
+    return supa.storage.from(DOCS_BUCKET).list("sales", { limit:100, sortBy:{ column:"updated_at", order:"asc" } })
+      .then(function(res){
+        if (res.error) throw res.error;
+        return (res.data || []).filter(function(f){ return f && f.id && /\.(xlsx|xls)$/i.test(f.name || ""); });
+      })
+      .then(function(files){
+        files.sort(function(a, b){ return String(a.updated_at || "").localeCompare(String(b.updated_at || "")); });
+        var pending = files.filter(function(f){
+          var stamp = String(f.updated_at || f.created_at || "");
+          return !(synced[f.name] && synced[f.name] === stamp);
+        });
+        if (!pending.length){
+          salesSyncInFlight = false;
+          if (force) toast("No new sales reports in the cloud");
+          return false;
+        }
+        return loadSheetJS().then(function(XLSX){
+          var imported = 0;
+          function next(i){
+            if (i >= pending.length) return Promise.resolve();
+            var f = pending[i];
+            return supa.storage.from(DOCS_BUCKET).download("sales/" + f.name)
+              .then(function(dl){
+                if (dl.error) throw dl.error;
+                return dl.data.arrayBuffer();
+              })
+              .then(function(buf){
+                var wb = XLSX.read(new Uint8Array(buf), { type:"array" });
+                var snap = parseSalesRevenueWorkbook(XLSX, wb, f.name);
+                if (applySalesSnapshot(snap, { silent:true, defer:true })) imported++;
+                synced[f.name] = String(f.updated_at || f.created_at || "");
+                return next(i + 1);
+              });
+          }
+          return next(0).then(function(){
+            var keys = Object.keys(synced);
+            if (keys.length > 200) keys.slice(0, keys.length - 200).forEach(function(k){ delete synced[k]; });
+            try { localStorage.setItem(SALES_SYNC_KEY, JSON.stringify(synced)); } catch (err){ /* ignore */ }
+            if (imported){
+              saveState();
+              renderActiveView();
+              scheduleSyncPush();
+              toast("Synced " + imported + " sales report" + (imported === 1 ? "" : "s"));
+              return true;
+            }
+            if (force) toast("No new sales reports in the cloud");
+            return false;
+          });
+        });
+      })
+      .catch(function(err){
+        toast("Could not sync sales reports: " + (err && err.message ? err.message : err));
+        return false;
+      })
+      .then(function(res){ salesSyncInFlight = false; return res; }, function(err){ salesSyncInFlight = false; throw err; });
   }
 
   /* ============================== downloads ============================== */
@@ -8479,7 +8564,13 @@
     if (leave){ renderLeaveSection(); renderCoverage(); }
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
-    if (sales) renderSales();
+    if (sales){
+      renderSales();
+      if (supaUser && !isReadOnly() && Date.now() - lastSalesCloudCheck > 60000){
+        lastSalesCloudCheck = Date.now();
+        syncSalesFromCloud(false);
+      }
+    }
     if (docs) docsRefresh();
     if (home) loadHome();
     if (settings) renderSettings();
@@ -8706,6 +8797,7 @@
     el.tsImportInput.value = "";
   });
   if (el.salesImport) el.salesImport.addEventListener("click", function(){ if (el.salesImportInput) el.salesImportInput.click(); });
+  if (el.salesSync) el.salesSync.addEventListener("click", function(){ syncSalesFromCloud(true); });
   if (el.salesImportInput) el.salesImportInput.addEventListener("change", function(){
     var f = el.salesImportInput.files && el.salesImportInput.files[0];
     if (f) importSalesRevenue(f);
