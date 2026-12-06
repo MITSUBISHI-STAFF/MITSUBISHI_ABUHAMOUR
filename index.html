@@ -644,6 +644,27 @@
   .seg button.active[data-shift="off"]{background:#94a3b8;color:#fff}
   .seg button:disabled{opacity:.4;cursor:not-allowed}
 
+  /* ---------- confirm dialog ---------- */
+  .confirm-overlay{
+    position:fixed;inset:0;z-index:300;display:none;
+    align-items:center;justify-content:center;padding:20px;
+    background:rgba(0,0,0,.62);backdrop-filter:blur(3px);
+  }
+  .confirm-overlay[hidden]{display:none}
+  .confirm-overlay.open{display:flex}
+  .confirm-box{
+    width:min(390px,94vw);background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:16px;padding:20px 20px 16px;
+    box-shadow:0 30px 80px -28px rgba(0,0,0,.8);
+    animation:pop .16s ease-out;
+  }
+  .confirm-title{font-size:17px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+  .confirm-msg{font-size:13px;line-height:1.5;color:var(--muted);white-space:pre-line;margin:0 0 18px}
+  .confirm-actions{display:flex;justify-content:flex-end;gap:10px}
+  .confirm-actions .btn{min-width:92px;justify-content:center}
+  .confirm-actions .btn.danger{background:#e60012;border-color:#e60012;color:#fff}
+  .confirm-actions .btn.danger:hover{background:#c5000f;border-color:#c5000f}
+
   /* ---------- toast / print ---------- */
   .toast{
     position:fixed;left:50%;bottom:24px;z-index:100;
@@ -2339,6 +2360,17 @@
   </div>
 </div>
 
+<div class="confirm-overlay" id="confirmOverlay" hidden aria-hidden="true">
+  <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMsg">
+    <div class="confirm-title" id="confirmTitle">Are you sure?</div>
+    <p class="confirm-msg" id="confirmMsg"></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn" id="confirmNo">No</button>
+      <button type="button" class="btn danger" id="confirmYes">Yes</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <section class="print-only" id="printArea"></section>
@@ -3595,6 +3627,11 @@
     overlay: document.getElementById("overlay"),
     modalRoot: document.getElementById("modalRoot"),
     toast: document.getElementById("toast"),
+    confirmOverlay: document.getElementById("confirmOverlay"),
+    confirmTitle: document.getElementById("confirmTitle"),
+    confirmMsg: document.getElementById("confirmMsg"),
+    confirmYes: document.getElementById("confirmYes"),
+    confirmNo: document.getElementById("confirmNo"),
     printArea: document.getElementById("printArea"),
     syncCard: document.getElementById("syncCard"),
     syncPill: document.getElementById("syncPill"),
@@ -5466,14 +5503,15 @@
     html += '</tbody></table>' + invAddRowHtml();
     el.invTable.innerHTML = html;
   }
-  function invCopyPrevious(){
+  async function invCopyPrevious(){
     var key = invMonthKey(cursor);
     var prev = invPrevMonthKey(key);
     if (!prev){ toast("There is no previous month to copy"); return; }
     var old = invMonthData(prev, false);
     if (!old || !old.items.length){ toast("The previous month has no items"); return; }
     var current = invMonthData(key, true);
-    if (current.items.length && !confirm("Replace this month's " + current.items.length + " items with the item list from " + invMonthLabel(prev) + "? All quantities will start at 0.")) return;
+    if (current.items.length && !(await askConfirm("Replace this month's " + current.items.length + " items with the item list from " +
+        invMonthLabel(prev) + "?\n\nAll quantities will start at 0.", { title:"Replace inventory list?" }))) return;
     current.items = old.items.map(function(it){
       return {
         id: uid(), group: it.group, name: it.name, pack: it.pack, unit: it.unit,
@@ -6294,7 +6332,7 @@
     commit();
   }
 
-  function tsRemoveJob(button){
+  async function tsRemoveJob(button){
     var mechEl = button.closest("[data-ts-mech]");
     var rowEl = button.closest("[data-job-id]");
     if (!mechEl || !rowEl) return;
@@ -6303,6 +6341,13 @@
     var block = jobBlock(dateKey, mechId, false);
     if (!block) return;
     var jobId = rowEl.getAttribute("data-job-id");
+    var job = block.rows.filter(function(row){ return row.id === jobId; })[0];
+    var mech = mechById(mechId);
+    var jobLabel = job && (job.type || job.desc)
+      ? "“" + (job.type || job.desc) + "”" + (job.sap ? " (SAP " + job.sap + ")" : "")
+      : "this job";
+    if (!(await askConfirm("Remove " + jobLabel + " from " + (mech ? mech.name : "this mechanic") +
+        " on " + fmtFullDate(dateKey) + "?\n\nThis cannot be undone.", { title:"Remove timesheet job?" }))) return;
     block.rows = block.rows.filter(function(row){ return row.id !== jobId; });
     if (!block.rows.length && !block.leader && (block.hidden || !isQcTeam(mechId))){
       delete state.jobs[dateKey][mechId];
@@ -7711,11 +7756,12 @@
     };
   }
 
-  function applySalesSnapshot(snap, opts){
+  async function applySalesSnapshot(snap, opts){
     opts = opts || {};
     if (!snap || !snap.date) return false;
     var existing = state.dailySales.snapshots[snap.date];
-    if (existing && !opts.silent && !confirm("A sales snapshot already exists for " + fmtFullDate(snap.date) + ". Replace it?")) return false;
+    if (existing && !opts.silent && !(await askConfirm("A sales snapshot already exists for " + fmtFullDate(snap.date) +
+        ". Replace it?", { title:"Replace sales snapshot?" }))) return false;
     state.dailySales.snapshots[snap.date] = snap;
     var date = parseISO(snap.date);
     cursor = new Date(date.getFullYear(), date.getMonth(), 1);
@@ -7739,7 +7785,9 @@
       return file.arrayBuffer().then(function(buf){
         var wb = XLSX.read(new Uint8Array(buf), { type:"array" });
         var snap = parseSalesRevenueWorkbook(XLSX, wb, file.name);
-        if (applySalesSnapshot(snap)) toast("Sales snapshot imported for " + fmtFullDate(snap.date));
+        return applySalesSnapshot(snap).then(function(ok){
+          if (ok) toast("Sales snapshot imported for " + fmtFullDate(snap.date));
+        });
       });
     }).catch(function(err){
       toast("Could not import sales report: " + (err && err.message ? err.message : err));
@@ -7788,9 +7836,11 @@
               .then(function(buf){
                 var wb = XLSX.read(new Uint8Array(buf), { type:"array" });
                 var snap = parseSalesRevenueWorkbook(XLSX, wb, f.name);
-                if (applySalesSnapshot(snap, { silent:true, defer:true })) imported++;
-                synced[f.name] = String(f.updated_at || f.created_at || "");
-                return next(i + 1);
+                return applySalesSnapshot(snap, { silent:true, defer:true }).then(function(ok){
+                  if (ok) imported++;
+                  synced[f.name] = String(f.updated_at || f.created_at || "");
+                  return next(i + 1);
+                });
               });
           }
           return next(0).then(function(){
@@ -8302,7 +8352,7 @@
       return file.arrayBuffer().then(function(buf){
         return { XLSX: XLSX, wb: XLSX.read(new Uint8Array(buf), { type:"array" }) };
       });
-    }).then(function(ctx){
+    }).then(async function(ctx){
       var wb = ctx.wb, XLSX = ctx.XLSX;
       var period = importFilePeriod(file.name);
       var year = period && period.year ? period.year : cursor.getFullYear();
@@ -8335,7 +8385,8 @@
       });
       var dayKeys = Object.keys(imported).filter(function(k){ return Object.keys(imported[k]).length; }).sort();
       if (!count || !dayKeys.length){ toast("No usable timesheet rows were found in that file"); return; }
-      if (!confirm("Import " + count + " jobs across " + dayKeys.length + " day(s) from “" + file.name + "”?\n\nExisting entries for those mechanics on those days will be replaced.")) return;
+      if (!(await askConfirm("Import " + count + " jobs across " + dayKeys.length + " day(s) from “" + file.name + "”?\n\nExisting entries for those mechanics on those days will be replaced.",
+          { title:"Import timesheet?" }))) return;
       dayKeys.forEach(function(key){
         if (!state.jobs[key]) state.jobs[key] = {};
         Object.keys(imported[key]).forEach(function(mechId){
@@ -8685,6 +8736,53 @@
     toastTimer = setTimeout(function(){ el.toast.classList.remove("show"); }, 2600);
   }
 
+  /* ============================== confirm dialog ============================== */
+  var confirmResolve = null;
+  var confirmLastFocus = null;
+  function askConfirm(message, opts){
+    opts = opts || {};
+    if (!el.confirmOverlay){
+      return Promise.resolve(typeof window.confirm === "function" ? window.confirm(message) : false);
+    }
+    if (confirmResolve){ var previous = confirmResolve; confirmResolve = null; previous(false); }
+    confirmLastFocus = document.activeElement;
+    el.confirmTitle.textContent = opts.title || "Are you sure?";
+    el.confirmMsg.textContent = message || "";
+    el.confirmYes.textContent = opts.yes || "Yes";
+    el.confirmNo.textContent = opts.no || "No";
+    el.confirmOverlay.hidden = false;
+    el.confirmOverlay.classList.add("open");
+    el.confirmOverlay.setAttribute("aria-hidden", "false");
+    setTimeout(function(){ try { el.confirmNo.focus(); } catch (err) { /* ignore */ } }, 30);
+    return new Promise(function(resolve){ confirmResolve = resolve; });
+  }
+  function settleConfirm(ok){
+    if (!confirmResolve) return;
+    var resolve = confirmResolve;
+    confirmResolve = null;
+    el.confirmOverlay.classList.remove("open");
+    el.confirmOverlay.hidden = true;
+    el.confirmOverlay.setAttribute("aria-hidden", "true");
+    if (confirmLastFocus && confirmLastFocus.focus){
+      try { confirmLastFocus.focus(); } catch (err) { /* ignore */ }
+    }
+    confirmLastFocus = null;
+    resolve(!!ok);
+  }
+  if (el.confirmYes) el.confirmYes.addEventListener("click", function(){ settleConfirm(true); });
+  if (el.confirmNo) el.confirmNo.addEventListener("click", function(){ settleConfirm(false); });
+  if (el.confirmOverlay) el.confirmOverlay.addEventListener("click", function(e){
+    if (e.target === el.confirmOverlay) settleConfirm(false);
+  });
+  document.addEventListener("keydown", function(e){
+    if (!el.confirmOverlay || el.confirmOverlay.hidden) return;
+    if (e.key === "Escape" || e.key === "Esc"){
+      e.preventDefault();
+      e.stopPropagation();
+      settleConfirm(false);
+    }
+  }, true);
+
   /* ============================== month / week nav ============================== */
   function goMonth(delta){
     cursor = new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1);
@@ -8894,7 +8992,7 @@
     invUpdateStats(month ? month.items : []);
   });
 
-  el.invTable.addEventListener("click", function(e){
+  el.invTable.addEventListener("click", async function(e){
     if (!e.target || !e.target.closest) return;
     var del = e.target.closest("[data-inv-del]");
     if (del){
@@ -8903,7 +9001,8 @@
       var month = invMonthData(key, false);
       if (!month) return;
       var item = month.items.filter(function(x){ return x.id === id; })[0];
-      if (!confirm("Remove " + (item ? "“" + item.name + "”" : "this item") + " from " + invMonthLabel(key) + "?")) return;
+      if (!(await askConfirm("Remove " + (item ? "“" + item.name + "”" : "this item") + " from " + invMonthLabel(key) + "?",
+          { title:"Remove inventory item?" }))) return;
       month.items = month.items.filter(function(x){ return x.id !== id; });
       commit();
       return;
@@ -9047,11 +9146,13 @@
   el.overlay.addEventListener("click", function(e){ if (e.target === el.overlay) closeDay(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape" && openDateKey) closeDay(); });
 
-  el.modalRoot.addEventListener("click", function(e){
+  el.modalRoot.addEventListener("click", async function(e){
     if (e.target.closest("#modalClose") || e.target.closest("#modalDone")){ closeDay(); return; }
 
     if (e.target.closest("#modalReset")){
       if (openDateKey && state.days[openDateKey]){
+        if (!(await askConfirm("Reset this day to the default rotation?\n\nAll manual shifts, lube duty and quality-test changes for this date will be removed.",
+            { title:"Reset this day?" }))) return;
         delete state.days[openDateKey];
         commit();
         renderModal();
@@ -9135,7 +9236,7 @@
     }
   });
 
-  el.roster.addEventListener("click", function(e){
+  el.roster.addEventListener("click", async function(e){
     var leaveBtn = e.target.closest ? e.target.closest("[data-leave]") : null;
     if (leaveBtn){
       var leaveId = leaveBtn.getAttribute("data-leave");
@@ -9158,7 +9259,8 @@
     var id = del.getAttribute("data-del");
     var mech = state.mechanics.filter(function(m){ return m.id === id; })[0];
     if (!mech) return;
-    if (!confirm("Remove " + mech.name + " from the schedule?")) return;
+    if (!(await askConfirm("Remove " + mech.name + " from the schedule?\n\nTheir leave records and schedule changes will also be removed.",
+        { title:"Remove mechanic?" }))) return;
 
     state.mechanics = state.mechanics.filter(function(m){ return m.id !== id; });
     state.leaves = state.leaves.filter(function(l){ return l.mechId !== id; });
@@ -9256,7 +9358,13 @@
       : base);
   });
 
-  function removeLeave(id){
+  async function removeLeave(id){
+    var leave = state.leaves.filter(function(l){ return l.id === id; })[0];
+    if (!leave) return;
+    var staff = staffById(leave.mechId);
+    if (!(await askConfirm("Remove " + leaveTypeLabel(leave.type) + " for " +
+        (staff ? staff.name : "this staff member") + " (" + leaveRange(leave) + ")?",
+        { title:"Remove leave?" }))) return;
     state.leaves = state.leaves.filter(function(l){ return l.id !== id; });
     commit();
     toast("Leave removed");
@@ -9275,16 +9383,16 @@
       " to " + leaveTypeLabel(next));
   }
 
-  el.leaveList.addEventListener("click", function(e){
+  el.leaveList.addEventListener("click", async function(e){
     var btn = e.target.closest ? e.target.closest("[data-leave-del]") : null;
     if (!btn) return;
-    removeLeave(btn.getAttribute("data-leave-del"));
+    await removeLeave(btn.getAttribute("data-leave-del"));
   });
 
-  el.leaveRows.addEventListener("click", function(e){
+  el.leaveRows.addEventListener("click", async function(e){
     var btn = e.target.closest ? e.target.closest("[data-leave-del]") : null;
     if (!btn) return;
-    removeLeave(btn.getAttribute("data-leave-del"));
+    await removeLeave(btn.getAttribute("data-leave-del"));
   });
 
   el.leaveRows.addEventListener("change", function(e){
@@ -9334,10 +9442,14 @@
       (notes.length ? " · " + notes.join(" · ") : ""));
   });
 
-  el.tempClear.addEventListener("click", function(){
+  el.tempClear.addEventListener("click", async function(){
     var mechId = el.tempMech.value;
     var range = tempRange();
     if (!mechId || !range.start){ toast("Pick a mechanic and a date"); return; }
+    var tempMech = mechById(mechId);
+    if (!(await askConfirm("Clear the temporary shift changes for " + (tempMech ? tempMech.name : "this mechanic") +
+        " from " + fmtFullDate(range.start) + " to " + fmtFullDate(range.end) + "?\n\nTheir default shift will apply again on those dates.",
+        { title:"Clear temporary shifts?" }))) return;
     var cleared = clearTempShiftRange(mechId, range.start, range.end);
     if (!cleared){ toast("No temporary changes in those dates"); return; }
     commit();
@@ -9385,13 +9497,13 @@
     toast("Public holiday added: " + name);
   });
 
-  if (el.holidayRows) el.holidayRows.addEventListener("click", function(e){
+  if (el.holidayRows) el.holidayRows.addEventListener("click", async function(e){
     var btn = e.target.closest ? e.target.closest("[data-holiday-del]") : null;
     if (!btn) return;
     var id = btn.getAttribute("data-holiday-del");
     var h = state.holidays.filter(function(x){ return x.id === id; })[0];
     if (!h) return;
-    if (!confirm("Remove public holiday “" + h.name + "”?")) return;
+    if (!(await askConfirm("Remove public holiday “" + h.name + "”?", { title:"Remove public holiday?" }))) return;
     state.holidays = state.holidays.filter(function(x){ return x.id !== id; });
     lubeCache = {};
     commit();
@@ -9411,9 +9523,14 @@
 
   el.restoreBtn.addEventListener("click", function(){ el.restoreInput.click(); });
 
-  el.restoreInput.addEventListener("change", function(e){
+  el.restoreInput.addEventListener("change", async function(e){
     var file = e.target.files && e.target.files[0];
     if (!file) return;
+    if (!(await askConfirm("Restore from “" + file.name + "”?\n\nThis replaces the current schedule, staff and settings.",
+        { title:"Restore from backup?" }))){
+      el.restoreInput.value = "";
+      return;
+    }
     file.text().then(function(text){
       var data = JSON.parse(text);
       if (!data || !Array.isArray(data.mechanics)) throw new Error("This file is not a scheduler backup.");
@@ -9434,8 +9551,9 @@
     });
   });
 
-  el.resetAllBtn.addEventListener("click", function(){
-    if (!confirm("Reset everything? This removes all mechanics, day overrides and settings saved in this browser.")) return;
+  el.resetAllBtn.addEventListener("click", async function(){
+    if (!(await askConfirm("Reset everything?\n\nThis removes all mechanics, leave, day overrides and settings saved in this browser.",
+        { title:"Reset all data?" }))) return;
     try { localStorage.removeItem(STORE_KEY); } catch (err){ /* ignore */ }
     state = defaultState();
     lubeCache = {};
@@ -9552,7 +9670,7 @@
     if (e.key === "Escape" && el.docViewerOverlay && el.docViewerOverlay.classList.contains("open")) closeDocViewer();
   });
 
-  if (el.docsList) el.docsList.addEventListener("click", function(e){
+  if (el.docsList) el.docsList.addEventListener("click", async function(e){
     if (!e.target || !e.target.closest) return;
     var open = e.target.closest("[data-doc-open]");
     if (open){ docOpen(open.getAttribute("data-doc-open")); return; }
@@ -9561,7 +9679,8 @@
     var del = e.target.closest("[data-doc-del]");
     if (del){
       var name = del.getAttribute("data-doc-del");
-      if (!confirm("Delete “" + name + "” from Important Docs?")) return;
+      if (!(await askConfirm("Delete “" + name + "” from Important Docs?\n\nThis cannot be undone.",
+          { title:"Delete document?" }))) return;
       supa.storage.from(DOCS_BUCKET).remove([name]).then(function(res){
         if (res.error) throw res.error;
         toast("Deleted " + name);
