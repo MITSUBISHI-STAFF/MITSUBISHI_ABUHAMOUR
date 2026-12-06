@@ -1582,6 +1582,14 @@
   .docs-subtab:hover{border-color:rgba(230,0,18,.4);color:var(--ink)}
   .docs-subtab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
   .docs-page.is-renamer .docs-actions{display:none}
+  .doc-viewer-modal{width:min(1200px,96vw);max-height:92vh}
+  .doc-viewer-toolbar{display:flex;gap:8px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:#f8fafc}
+  .doc-viewer-toolbar select{flex:1;min-width:0;border:1px solid #dbe3ef;border-radius:8px;padding:6px 8px;font-size:12px;background:#fff;color:#0f172a}
+  .doc-viewer-body{padding:12px;overflow:auto;background:#fff;color:#111;flex:1;min-height:220px}
+  .doc-viewer-body table{border-collapse:collapse;font-size:11px;min-width:max-content}
+  .doc-viewer-body td,.doc-viewer-body th{border:1px solid #d4d4d8;padding:3px 6px;white-space:nowrap;vertical-align:top}
+  .doc-viewer-body tr:first-child td{background:#f1f5f9;font-weight:700}
+  .doc-viewer-loading{padding:28px;text-align:center;color:#64748b;font-size:12.5px}
   .docs-frame{
     display:block;width:100%;height:calc(100vh - 300px);min-height:620px;
     border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow);
@@ -1955,6 +1963,8 @@
     <button type="button" class="btn" id="tsExpand">Expand all</button>
     <button type="button" class="btn" id="tsCollapse">Collapse all</button>
     <button type="button" class="btn primary" id="tsExcel">Export Excel</button>
+    <button type="button" class="btn" id="tsImport">Import Excel</button>
+    <input type="file" id="tsImportInput" accept=".xlsx,.xls,.csv" hidden/>
     <span class="ts-note">Print / PDF puts the timesheet right after the monthly schedule.</span>
   </div>
   <div class="ts-scroll">
@@ -2236,6 +2246,23 @@
   <div class="modal" id="modalRoot" role="dialog" aria-modal="true" aria-label="Edit day schedule"></div>
 </div>
 
+<div class="overlay" id="docViewerOverlay">
+  <div class="modal doc-viewer-modal" role="dialog" aria-modal="true" aria-label="Document viewer">
+    <div class="modal-head">
+      <div>
+        <div class="modal-kicker">Excel preview</div>
+        <h3 id="docViewerTitle">Workbook</h3>
+      </div>
+      <button type="button" class="icon-btn" id="docViewerClose" aria-label="Close">✕</button>
+    </div>
+    <div class="doc-viewer-toolbar">
+      <select id="docSheetSelect" aria-label="Worksheet"></select>
+      <button type="button" class="btn" id="docViewerDownload">Download</button>
+    </div>
+    <div class="doc-viewer-body" id="docViewerBody"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <section class="print-only" id="printArea"></section>
@@ -2432,7 +2459,7 @@
         return an < bn ? -1 : 1;
       });
       var first = list[0];
-      var label = "HELPING " + (helperFirstName(first.mechId) || "MECHANIC");
+      var label = "HELPING " + (helperFirstName(first.mechId) || "MECHANIC") + " / JOB CONTINUE";
       list.forEach(function(x){
         if (x.mechId !== first.mechId) out[x.mechId + "|" + x.job.id] = label;
       });
@@ -3412,6 +3439,8 @@
     tsExpand: document.getElementById("tsExpand"),
     tsCollapse: document.getElementById("tsCollapse"),
     tsExcel: document.getElementById("tsExcel"),
+    tsImport: document.getElementById("tsImport"),
+    tsImportInput: document.getElementById("tsImportInput"),
     qcCount: document.getElementById("qcCount"),
     qcOne: document.getElementById("qcOne"),
     qcTwo: document.getElementById("qcTwo"),
@@ -3528,6 +3557,12 @@
     docsRefresh: document.getElementById("docsRefresh"),
     docsStatus: document.getElementById("docsStatus"),
     docsList: document.getElementById("docsList"),
+    docViewerOverlay: document.getElementById("docViewerOverlay"),
+    docViewerTitle: document.getElementById("docViewerTitle"),
+    docViewerClose: document.getElementById("docViewerClose"),
+    docViewerDownload: document.getElementById("docViewerDownload"),
+    docSheetSelect: document.getElementById("docSheetSelect"),
+    docViewerBody: document.getElementById("docViewerBody"),
     docsSubtabs: document.getElementById("docsSubtabs"),
     docsFilesView: document.getElementById("docsFilesView"),
     docsRenamerView: document.getElementById("docsRenamerView"),
@@ -4321,12 +4356,76 @@
         if (el.docsStatus) el.docsStatus.textContent = "Could not load documents — " + (err && err.message ? err.message : err) + ". If this is the first time, run supabase-docs.sql in Supabase.";
       });
   }
-  function docOpen(name){
+  function docOpenFallback(name){
     if (!supa) return;
     supa.storage.from(DOCS_BUCKET).createSignedUrl(name, 3600).then(function(res){
       if (res.error) throw res.error;
       window.open(res.data.signedUrl, "_blank", "noopener");
     }).catch(function(err){ toast("Could not open: " + (err && err.message ? err.message : err)); });
+  }
+  var docViewerWorkbook = null, docViewerXlsx = null, docViewerName = "";
+  function openDocViewer(name){
+    docViewerName = name;
+    if (el.docViewerTitle) el.docViewerTitle.textContent = name;
+    if (el.docSheetSelect){ el.docSheetSelect.innerHTML = ""; el.docSheetSelect.hidden = true; }
+    if (el.docViewerBody) el.docViewerBody.innerHTML = '<div class="doc-viewer-loading">Loading workbook…</div>';
+    if (el.docViewerOverlay) el.docViewerOverlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    if (el.docViewerClose) el.docViewerClose.focus();
+  }
+  function closeDocViewer(){
+    if (el.docViewerOverlay) el.docViewerOverlay.classList.remove("open");
+    if (el.docViewerBody) el.docViewerBody.innerHTML = "";
+    docViewerWorkbook = null; docViewerXlsx = null;
+    if (!openDateKey) document.body.style.overflow = "";
+  }
+  function renderDocSheet(index){
+    if (!docViewerWorkbook || !docViewerXlsx || !el.docViewerBody) return;
+    var name = docViewerWorkbook.SheetNames[index];
+    var sheet = name ? docViewerWorkbook.Sheets[name] : null;
+    if (!sheet){ el.docViewerBody.innerHTML = '<div class="doc-viewer-loading">This worksheet is empty.</div>'; return; }
+    var html = "";
+    try { html = docViewerXlsx.utils.sheet_to_html(sheet, { editable:false }); }
+    catch (err){ html = ""; }
+    var table = html.match(/<table[\s\S]*<\/table>/i);
+    el.docViewerBody.innerHTML = table ? table[0] : '<div class="doc-viewer-loading">Could not display this worksheet.</div>';
+  }
+  function renderDocWorkbook(wb, XLSX, name){
+    docViewerWorkbook = wb; docViewerXlsx = XLSX; docViewerName = name;
+    var names = wb.SheetNames || [];
+    if (!names.length){
+      if (el.docViewerBody) el.docViewerBody.innerHTML = '<div class="doc-viewer-loading">This workbook has no worksheets.</div>';
+      return;
+    }
+    if (el.docSheetSelect){
+      el.docSheetSelect.innerHTML = names.map(function(n, i){
+        return '<option value="' + i + '">' + esc(n) + "</option>";
+      }).join("");
+      el.docSheetSelect.hidden = names.length < 2;
+    }
+    renderDocSheet(0);
+  }
+  function docViewExcel(name){
+    if (!supa) return;
+    openDocViewer(name);
+    supa.storage.from(DOCS_BUCKET).download(name).then(function(res){
+      if (res.error) throw res.error;
+      return res.data.arrayBuffer();
+    }).then(function(buf){
+      return loadSheetJS().then(function(XLSX){
+        var wb = XLSX.read(new Uint8Array(buf), { type:"array" });
+        renderDocWorkbook(wb, XLSX, name);
+      });
+    }).catch(function(err){
+      closeDocViewer();
+      toast("Could not preview — opening normally: " + (err && err.message ? err.message : err));
+      docOpenFallback(name);
+    });
+  }
+  function docOpen(name){
+    var ext = docExt(name);
+    if (ext === "xlsx" || ext === "xls" || ext === "csv"){ docViewExcel(name); return; }
+    docOpenFallback(name);
   }
   function docDownload(name){
     if (!supa) return;
@@ -7219,6 +7318,21 @@
     return excelJsPromise;
   }
 
+  var SHEETJS_CDN = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+  var sheetJsPromise = null;
+  function loadSheetJS(){
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (sheetJsPromise) return sheetJsPromise;
+    sheetJsPromise = new Promise(function(resolve, reject){
+      var s = document.createElement("script");
+      s.src = SHEETJS_CDN;
+      s.onload = function(){ window.XLSX ? resolve(window.XLSX) : reject(new Error("SheetJS did not load")); };
+      s.onerror = function(){ reject(new Error("Could not load the Excel reader. Check your connection and try again.")); };
+      document.head.appendChild(s);
+    });
+    return sheetJsPromise;
+  }
+
   var XL_RED = "FFC00000", XL_HEAD = "FFF1F1F1", XL_TOTAL = "FFFBE5E5", XL_LINE = "FFD9D9D9";
   function xlRound(n){ n = Number(n); if (!isFinite(n)) n = 0; return Math.round(n * 100) / 100; }
   function xlBorder(cell){
@@ -7395,6 +7509,240 @@
       return xlSave(wb, "TIMESHEET-" + monthShort + "-" + y + ".xlsx");
     }).then(function(){ toast("Timesheet Excel exported"); })
       .catch(function(err){ toast("Could not export: " + (err && err.message ? err.message : err)); });
+  }
+
+  /* ============================== timesheet Excel import ============================== */
+  var IMPORT_MONTHS = {
+    JAN:0, FEB:1, MAR:2, APR:3, MAY:4, JUN:5, JUL:6, AUG:7, SEP:8, OCT:9, NOV:10, DEC:11,
+    JANUARY:0, FEBRUARY:1, MARCH:2, APRIL:3, JUNE:5, JULY:6, AUGUST:7, SEPTEMBER:8, OCTOBER:9, NOVEMBER:10, DECEMBER:11
+  };
+  function importFilePeriod(name){
+    var s = String(name || "").toUpperCase();
+    var m = s.match(/\b(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER|JAN|FEB|MAR|APR|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*\s+(\d{4})\b/);
+    if (m){
+      var mon = IMPORT_MONTHS[m[1].slice(0, 3)];
+      if (mon != null) return { year: Number(m[2]), month: mon };
+    }
+    var y = s.match(/\b(20\d{2})\b/);
+    return y ? { year: Number(y[1]), month: null } : null;
+  }
+  function importSheetDate(name, defaultYear){
+    var m = String(name || "").trim().toUpperCase().match(/^([A-Z]{3,9})\s+(\d{1,2})(?:\s|$)/);
+    if (!m) return null;
+    var mon = IMPORT_MONTHS[m[1]];
+    if (mon == null) return null;
+    var day = Number(m[2]);
+    if (day < 1 || day > 31) return null;
+    return new Date(defaultYear, mon, day);
+  }
+  function importMinutesToHHMM(mins){
+    var m = ((Math.round(mins) % 1440) + 1440) % 1440;
+    return pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+  }
+  function importParseTime(value){
+    if (value instanceof Date) return pad(value.getHours()) + ":" + pad(value.getMinutes());
+    if (typeof value === "number" && isFinite(value)) return importMinutesToHHMM(value * 60);
+    var s = String(value == null ? "" : value).replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    var m = s.match(/^(\d{1,2})\s*[:.]\s*(\d{1,2})(?::\d{1,2})?\s*(AM|PM)?$/i);
+    if (m){
+      var h = Number(m[1]), mi = Number(m[2]), ap = (m[3] || "").toUpperCase();
+      if (ap === "PM" && h < 12) h += 12;
+      if (ap === "AM" && h === 12) h = 0;
+      if (h >= 0 && h < 24 && mi >= 0 && mi < 60) return pad(h) + ":" + pad(mi);
+    }
+    var n = Number(s);
+    if (isFinite(n)) return importMinutesToHHMM(n * 60);
+    return "";
+  }
+  function importNumStr(value){
+    var s = String(value == null ? "" : value).trim();
+    if (!s || /^[-–—\s]+$/.test(s)) return "";
+    var n = Number(s.replace(/,/g, ""));
+    if (!isFinite(n)) return "";
+    return String(Math.round(n * 100) / 100);
+  }
+  function importNameKey(value){
+    return String(value || "").toUpperCase().replace(/[^A-Z0-9\u0600-\u06FF]/g, "");
+  }
+  function importNameTokens(value){
+    return String(value || "").toUpperCase().replace(/[^A-Z0-9\u0600-\u06FF]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  }
+  function importLevenshtein(a, b){
+    a = String(a); b = String(b);
+    if (a === b) return 0;
+    var prev = [];
+    for (var j = 0; j <= b.length; j++) prev[j] = j;
+    for (var i = 1; i <= a.length; i++){
+      var cur = [i];
+      for (var k = 1; k <= b.length; k++){
+        cur[k] = Math.min(prev[k] + 1, cur[k - 1] + 1, prev[k - 1] + (a.charAt(i - 1) === b.charAt(k - 1) ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function findImportMechanic(name){
+    var key = importNameKey(name);
+    if (!key) return null;
+    var mechs = state.mechanics;
+    var exact = mechs.filter(function(m){ return importNameKey(m.name) === key; })[0];
+    if (exact) return exact;
+    var tokens = importNameTokens(name);
+    var tokenHit = mechs.filter(function(m){
+      var mt = importNameTokens(m.name);
+      return tokens.some(function(t){ return mt.indexOf(t) > -1; }) ||
+             mt.some(function(t){ return tokens.indexOf(t) > -1; });
+    })[0];
+    if (tokenHit) return tokenHit;
+    var best = null, bestD = 99;
+    mechs.forEach(function(m){
+      var mt = importNameTokens(m.name);
+      tokens.forEach(function(t){
+        mt.forEach(function(u){
+          var d = importLevenshtein(t, u);
+          if (d <= 2 && Math.abs(t.length - u.length) <= 2 && d < bestD){ bestD = d; best = m; }
+        });
+      });
+    });
+    return best;
+  }
+  function importSheetRows(sheet, XLSX){
+    var rows = XLSX.utils.sheet_to_json(sheet, { header:1, raw:false, defval:"" });
+    var headerRow = -1, r, c;
+    for (r = 0; r < Math.min(rows.length, 16); r++){
+      if ((rows[r] || []).some(function(cell){ return String(cell).trim().toUpperCase() === "SAP"; })){
+        headerRow = r; break;
+      }
+    }
+    if (headerRow < 0) return [];
+    var cols = { sap:-1, in:-1, out:-1, brk:-1, hours:-1, rate:-1, type:-1, tech:-1, leader:-1, desc:-1 };
+    var headA = rows[headerRow] || [], headB = rows[headerRow + 1] || [];
+    var maxCols = Math.max(headA.length, headB.length);
+    for (c = 0; c < maxCols; c++){
+      var a = String(headA[c] || "").trim().toUpperCase();
+      var b = String(headB[c] || "").trim().toUpperCase();
+      var h = (a + " " + b).replace(/\s+/g, " ").trim();
+      if (cols.sap < 0 && /\bSAP\b/.test(h)) cols.sap = c;
+      else if (cols.tech < 0 && /TECHNICIAN/.test(h)) cols.tech = c;
+      else if (cols.leader < 0 && /LEADER/.test(h)) cols.leader = c;
+      else if (cols.brk < 0 && /\bBREAK\b/.test(h)) cols.brk = c;
+      else if (cols.hours < 0 && /\bHOURS\b/.test(h)) cols.hours = c;
+      else if (cols.rate < 0 && (/\bRATE\b/.test(h) || /\bFLAT\b/.test(h))) cols.rate = c;
+      else if (cols.in < 0 && /\bIN\b/.test(h)) cols.in = c;
+      else if (cols.out < 0 && /\bOUT\b/.test(h)) cols.out = c;
+      else if (cols.type < 0 && /\bTYPE\b/.test(h)) cols.type = c;
+      else if (cols.desc < 0 && /\bDESCRIPTION\b/.test(h)) cols.desc = c;
+    }
+    var fixed = { sap:1, in:2, out:3, brk:4, hours:5, rate:6, type:7, tech:8, leader:9, desc:10 };
+    Object.keys(fixed).forEach(function(k){ if (cols[k] < 0) cols[k] = fixed[k]; });
+    var start = headerRow + 1;
+    var subText = (rows[start] || []).join(" ").toUpperCase();
+    if (/TIME|\bIN\b|\bOUT\b|RATE|WORK|LEADER|TECHNICIAN/.test(subText) && !/\d{5,}/.test(subText)) start++;
+    var out = [], lastTech = "", lastLeader = "";
+    for (r = start; r < rows.length; r++){
+      var row = rows[r] || [];
+      var tech = String(row[cols.tech] == null ? "" : row[cols.tech]).trim();
+      var leader = String(row[cols.leader] == null ? "" : row[cols.leader]).trim();
+      if (tech) lastTech = tech;
+      if (leader) lastLeader = leader;
+      var sap = String(row[cols.sap] == null ? "" : row[cols.sap]).trim();
+      var inT = importParseTime(row[cols.in]);
+      var outT = importParseTime(row[cols.out]);
+      var hours = Number(importNumStr(row[cols.hours])) || 0;
+      var brk = Number(importNumStr(row[cols.brk])) || 0;
+      if (!sap && !inT && !outT && !hours) continue;
+      var useTech = tech || lastTech;
+      if (!useTech) continue;
+      if (!inT && !outT) continue;
+      if (!outT && inT && hours > 0){
+        var startMin = jobTimeMinutes(inT);
+        if (startMin != null) outT = importMinutesToHHMM(startMin + Math.round((hours + brk) * 60));
+      }
+      if (!inT && outT && hours > 0){
+        var endMin = jobTimeMinutes(outT);
+        if (endMin != null) inT = importMinutesToHHMM(endMin - Math.round((hours + brk) * 60));
+      }
+      if (!inT || !outT) continue;
+      out.push({
+        tech: useTech,
+        leader: leader || lastLeader,
+        sap: sap,
+        in: inT,
+        out: outT,
+        brk: importNumStr(row[cols.brk]),
+        rate: importNumStr(row[cols.rate]),
+        type: String(row[cols.type] == null ? "" : row[cols.type]).trim(),
+        desc: String(row[cols.desc] == null ? "" : row[cols.desc]).trim()
+      });
+    }
+    return out;
+  }
+  function importTimesheetExcel(file){
+    if (!file) return;
+    if (isReadOnly()){ toast("Read-only access — ask a supervisor to import."); return; }
+    toast("Reading timesheet Excel…");
+    loadSheetJS().then(function(XLSX){
+      return file.arrayBuffer().then(function(buf){
+        return { XLSX: XLSX, wb: XLSX.read(new Uint8Array(buf), { type:"array" }) };
+      });
+    }).then(function(ctx){
+      var wb = ctx.wb, XLSX = ctx.XLSX;
+      var period = importFilePeriod(file.name);
+      var year = period && period.year ? period.year : cursor.getFullYear();
+      var imported = {}, unmatched = {}, count = 0;
+      wb.SheetNames.forEach(function(sheetName){
+        var date = importSheetDate(sheetName, year);
+        if (!date) return;
+        var rows = importSheetRows(wb.Sheets[sheetName], XLSX);
+        if (!rows.length) return;
+        var key = iso(date);
+        rows.forEach(function(row){
+          var mech = findImportMechanic(row.tech);
+          if (!mech){ unmatched[row.tech] = true; return; }
+          if (!imported[key]) imported[key] = {};
+          var block = imported[key][mech.id];
+          if (!block) block = imported[key][mech.id] = { leader:"", rows:[], hidden:false };
+          if (!block.leader && row.leader) block.leader = cleanText(row.leader, 60);
+          block.rows.push({
+            id: uid(),
+            sap: cleanText(row.sap, 40),
+            in: row.in,
+            out: row.out,
+            brk: cleanText(row.brk, 10),
+            rate: cleanText(row.rate, 10),
+            type: cleanText(row.type, 120),
+            desc: cleanText(row.desc, 200)
+          });
+          count++;
+        });
+      });
+      var dayKeys = Object.keys(imported).filter(function(k){ return Object.keys(imported[k]).length; }).sort();
+      if (!count || !dayKeys.length){ toast("No usable timesheet rows were found in that file"); return; }
+      if (!confirm("Import " + count + " jobs across " + dayKeys.length + " day(s) from “" + file.name + "”?\n\nExisting entries for those mechanics on those days will be replaced.")) return;
+      dayKeys.forEach(function(key){
+        if (!state.jobs[key]) state.jobs[key] = {};
+        Object.keys(imported[key]).forEach(function(mechId){
+          state.jobs[key][mechId] = imported[key][mechId];
+        });
+      });
+      var first = parseISO(dayKeys[0]);
+      cursor = new Date(first.getFullYear(), first.getMonth(), 1);
+      weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
+        ? startOfWeek(TODAY)
+        : startOfWeek(cursor);
+      dataVersion++;
+      scheduleDirty = true;
+      lubeCache = {};
+      saveState();
+      renderActiveView();
+      scheduleSyncPush();
+      var missing = Object.keys(unmatched);
+      var extra = missing.length ? " · skipped: " + missing.slice(0, 6).join(", ") + (missing.length > 6 ? "…" : "") : "";
+      toast("Imported " + count + " jobs for " + dayKeys.length + " day" + (dayKeys.length === 1 ? "" : "s") + extra);
+    }).catch(function(err){
+      toast("Could not import: " + (err && err.message ? err.message : err));
+    });
   }
 
   function exportProductivityExcel(){
@@ -7974,6 +8322,12 @@
   el.tsExpand.addEventListener("click", function(){ setAllTsDays(true); });
   el.tsCollapse.addEventListener("click", function(){ setAllTsDays(false); });
   if (el.tsExcel) el.tsExcel.addEventListener("click", exportTimesheetExcel);
+  if (el.tsImport) el.tsImport.addEventListener("click", function(){ if (el.tsImportInput) el.tsImportInput.click(); });
+  if (el.tsImportInput) el.tsImportInput.addEventListener("change", function(){
+    var f = el.tsImportInput.files && el.tsImportInput.files[0];
+    if (f) importTimesheetExcel(f);
+    el.tsImportInput.value = "";
+  });
 
   el.calGrid.addEventListener("click", function(e){
     var cell = e.target.closest ? e.target.closest(".day[data-date]") : null;
@@ -8485,6 +8839,14 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-docs-sub]") : null;
     if (btn) applyDocsSub(btn.getAttribute("data-docs-sub"));
   });
+  if (el.docViewerClose) el.docViewerClose.addEventListener("click", closeDocViewer);
+  if (el.docViewerDownload) el.docViewerDownload.addEventListener("click", function(){ if (docViewerName) docDownload(docViewerName); });
+  if (el.docSheetSelect) el.docSheetSelect.addEventListener("change", function(){ renderDocSheet(Number(el.docSheetSelect.value) || 0); });
+  if (el.docViewerOverlay) el.docViewerOverlay.addEventListener("click", function(e){ if (e.target === el.docViewerOverlay) closeDocViewer(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && el.docViewerOverlay && el.docViewerOverlay.classList.contains("open")) closeDocViewer();
+  });
+
   if (el.docsList) el.docsList.addEventListener("click", function(e){
     if (!e.target || !e.target.closest) return;
     var open = e.target.closest("[data-doc-open]");
