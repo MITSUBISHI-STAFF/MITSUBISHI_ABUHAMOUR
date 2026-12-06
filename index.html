@@ -1468,6 +1468,12 @@
   .sales-stat b{display:block;font-size:18px;font-weight:800;color:#f4f4f5;line-height:1.25}
   .sales-stat span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
   .sales-chart-card{margin-bottom:16px}
+  .sales-chart-summary{display:flex;flex-wrap:wrap;gap:22px;padding:4px 0 10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+  .sales-chart-summary span{display:flex;flex-direction:column;gap:1px}
+  .sales-chart-summary b{font-size:16px;font-weight:800;color:#f4f4f5;line-height:1.2}
+  .sales-chart-summary small{font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:750}
+  .sales-chart-summary .sales-ahead b{color:#6ee7b7}
+  .sales-chart-summary .sales-behind b{color:#ff8a93}
   .sales-chart-wrap{position:relative;height:270px;min-height:220px;width:100%}
   #salesChart{width:100%;height:100%;display:block}
   .sales-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
@@ -2241,7 +2247,8 @@
   </div>
   <div class="sales-stats" id="salesStats"></div>
   <section class="panel card sales-chart-card">
-    <div class="home-card-head"><h2>2026 target vs daily sales</h2><span class="sales-asof" id="salesChartNote"></span></div>
+    <div class="home-card-head"><h2>2026 monthly target progress</h2><span class="sales-asof" id="salesChartNote"></span></div>
+    <div class="sales-chart-summary" id="salesChartSummary"></div>
     <div class="sales-chart-wrap"><canvas id="salesChart"></canvas></div>
   </section>
   <div class="sales-grid">
@@ -3616,6 +3623,7 @@
     salesSync: document.getElementById("salesSync"),
     salesChart: document.getElementById("salesChart"),
     salesChartNote: document.getElementById("salesChartNote"),
+    salesChartSummary: document.getElementById("salesChartSummary"),
     invBranchBadge: document.getElementById("invBranchBadge"),
     invStats: document.getElementById("invStats"),
     invSearch: document.getElementById("invSearch"),
@@ -7394,30 +7402,16 @@
     }
     return out;
   }
-  function salesChartPoints(snaps, y, m){
+  function salesChartProgress(snaps, y, m){
     var work = salesChartWorkingDays(y, m);
-    var workSet = {};
-    work.forEach(function(d){ workSet[iso(d)] = true; });
-    var points = [], prev = null;
+    var points = [];
     snaps.forEach(function(s){
       var end = parseISO(s.date);
-      var prevDate = prev ? parseISO(prev.date) : null;
-      var start = prevDate ? new Date(prevDate.getFullYear(), prevDate.getMonth(), prevDate.getDate() + 1) : new Date(y, m, 1);
-      var days = 0, cur = new Date(start);
-      while (cur <= end){ if (workSet[iso(cur)]) days++; cur.setDate(cur.getDate() + 1); }
-      if (days < 1) days = 1;
-      var total = prev ? (s.all.total - prev.all.total) : s.all.total;
-      points.push({
-        date: s.date,
-        label: end.toLocaleDateString("en-US", { month:"short", day:"numeric" }),
-        value: total / days,
-        raw: total,
-        days: days,
-        mtd: s.all.total
-      });
-      prev = s;
+      var elapsed = 0;
+      work.forEach(function(d){ if (d <= end) elapsed++; });
+      points.push({ date: s.date, elapsed: elapsed, value: s.all.total });
     });
-    return { points: points, workDays: work.length };
+    return { workDays: work, points: points };
   }
   var lastSalesChart = null;
   var salesChartResizeTimer = null;
@@ -7427,6 +7421,9 @@
     if (n >= 1000) return Math.round(n / 1000) + "k";
     return String(Math.round(n));
   }
+  function salesChartItem(value, label, cls){
+    return '<span' + (cls ? ' class="' + cls + '"' : '') + '><b>' + value + '</b><small>' + label + '</small></span>';
+  }
   function drawSalesChart(snaps, latest, y, m){
     lastSalesChart = { snaps: snaps, latest: latest, y: y, m: m };
     var canvas = el.salesChart;
@@ -7434,20 +7431,30 @@
     var wrap = canvas.parentElement;
     var w = wrap ? wrap.clientWidth : 0;
     var h = wrap ? wrap.clientHeight : 0;
-    if (!w || !h){ return; }
-    var data = salesChartPoints(snaps, y, m);
-    var workDays = data.workDays || 1;
-    var target = latest && latest.all ? (Number(latest.all.totalTarget) || 0) / workDays : 0;
-    var note = el.salesChartNote;
-    if (!data.points.length){
-      if (note) note.textContent = "No data yet";
-      var ctx0 = canvas.getContext("2d");
-      if (ctx0) ctx0.clearRect(0, 0, canvas.width, canvas.height);
+    var data = salesChartProgress(snaps, y, m);
+    var workDays = data.workDays || [];
+    var points = data.points || [];
+    var N = workDays.length || 1;
+    if (!w || !h || !points.length || !workDays.length){
+      if (el.salesChartNote) el.salesChartNote.textContent = "No data yet";
+      if (el.salesChartSummary) el.salesChartSummary.innerHTML = "";
+      var c0 = canvas.getContext("2d");
+      if (c0) c0.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
-    if (note){
-      var gapNote = data.points.some(function(p){ return p.days > 1; }) ? " · bars are daily averages for gaps" : "";
-      note.textContent = "2026 daily target " + salesMoney(target) + " · monthly target ÷ " + workDays + " working days" + gapNote;
+    var latestPoint = points[points.length - 1];
+    var totalTarget = Number(latest.all && latest.all.totalTarget) || 0;
+    var pace = totalTarget ? totalTarget * latestPoint.elapsed / N : 0;
+    var gap = latestPoint.value - pace;
+    var achievement = totalTarget ? latestPoint.value / totalTarget * 100 : 0;
+    if (el.salesChartNote) el.salesChartNote.textContent = "As of " + fmtFullDate(latestPoint.date) + " · working days only (Sat–Thu)";
+    if (el.salesChartSummary){
+      var gapLabel = Math.abs(gap) < 1 ? "On target" : (gap > 0 ? salesMoney(gap) + " ahead" : salesMoney(Math.abs(gap)) + " behind");
+      el.salesChartSummary.innerHTML =
+        salesChartItem(salesMoney(latestPoint.value), "Sales so far") +
+        salesChartItem(salesMoney(pace), "Target pace") +
+        salesChartItem(gapLabel, "vs target pace", gap >= 0 ? "sales-ahead" : "sales-behind") +
+        salesChartItem(achievement.toFixed(1) + "%", "of monthly target");
     }
     var dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(w * dpr);
@@ -7456,57 +7463,91 @@
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    var padL = 62, padR = 18, padT = 18, padB = 36;
+    var padL = 64, padR = 18, padT = 20, padB = 38;
     var plotW = Math.max(10, w - padL - padR);
     var plotH = Math.max(10, h - padT - padB);
-    var maxVal = target;
-    data.points.forEach(function(p){ if (p.value > maxVal) maxVal = p.value; });
-    maxVal = Math.max(1, maxVal * 1.18);
-    ctx.strokeStyle = "#2a2a2e";
-    ctx.lineWidth = 1;
+    var maxVal = Math.max(totalTarget, latestPoint.value, pace) * 1.08;
+    if (!isFinite(maxVal) || maxVal <= 0) maxVal = 1;
+    function xFor(elapsed){ return padL + (elapsed / N) * plotW; }
+    function yFor(value){ return padT + plotH - (value / maxVal) * plotH; }
     ctx.font = "10px system-ui, -apple-system, Segoe UI, sans-serif";
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#2a2a2e";
     ctx.fillStyle = "#a1a1aa";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     for (var g = 0; g <= 4; g++){
       var yv = maxVal * g / 4;
-      var yp = padT + plotH - (g / 4) * plotH;
+      var yp = yFor(yv);
       ctx.beginPath(); ctx.moveTo(padL, yp); ctx.lineTo(padL + plotW, yp); ctx.stroke();
       ctx.fillText(salesShortMoney(yv), padL - 8, yp);
     }
-    var ty = padT + plotH - (target / maxVal) * plotH;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    [0, 0.25, 0.5, 0.75, 1].forEach(function(f){
+      var elapsed = Math.round(N * f);
+      var label = elapsed === 0 ? "Start" : workDays[Math.min(N, elapsed) - 1].toLocaleDateString("en-US", { month:"short", day:"numeric" });
+      var x = xFor(elapsed);
+      ctx.fillStyle = "#a1a1aa";
+      ctx.fillText(label, x, padT + plotH + 8);
+      ctx.strokeStyle = "#26262a";
+      ctx.beginPath(); ctx.moveTo(x, padT + plotH); ctx.lineTo(x, padT + plotH + 4); ctx.stroke();
+    });
+    /* target line: straight pace from month start to month target */
     ctx.save();
     ctx.setLineDash([6, 4]);
     ctx.strokeStyle = "#fbbf24";
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(padL + plotW, ty); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(xFor(0), yFor(0));
+    ctx.lineTo(xFor(N), yFor(totalTarget));
+    ctx.stroke();
     ctx.restore();
-    var n = data.points.length;
-    var slot = plotW / Math.max(1, n);
-    var barW = Math.min(46, slot * 0.55);
-    data.points.forEach(function(p, i){
-      var bh = (p.value / maxVal) * plotH;
-      var x = padL + i * slot + (slot - barW) / 2;
-      var yb = padT + plotH - bh;
-      ctx.fillStyle = p.value >= target ? "rgba(34,197,94,.78)" : "rgba(230,0,18,.78)";
-      ctx.fillRect(x, yb, barW, Math.max(1, bh));
-      var labelEvery = w < 600 ? Math.max(1, Math.ceil(n / 6)) : 1;
-      if (i % labelEvery === 0){
-        ctx.fillStyle = "#a1a1aa";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillText(p.label, padL + i * slot + slot / 2, padT + plotH + 8);
-      }
+    /* sales line through the imported points */
+    ctx.strokeStyle = "#e60012";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(xFor(0), yFor(0));
+    points.forEach(function(p){ ctx.lineTo(xFor(Math.min(N, p.elapsed)), yFor(p.value)); });
+    ctx.stroke();
+    points.forEach(function(p){
+      ctx.beginPath();
+      ctx.arc(xFor(Math.min(N, p.elapsed)), yFor(p.value), 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#e60012";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.stroke();
     });
+    /* marker at latest pace + current sales gap */
+    var lx = xFor(Math.min(N, latestPoint.elapsed));
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "#71717a";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(lx, yFor(latestPoint.value)); ctx.lineTo(lx, yFor(pace)); ctx.stroke();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(lx, yFor(pace), 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#151517";
+    ctx.fill();
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    /* legend */
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillStyle = "rgba(230,0,18,.78)";
-    ctx.fillRect(padL, 4, 8, 8);
+    ctx.strokeStyle = "#e60012"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(padL, 6); ctx.lineTo(padL + 18, 6); ctx.stroke();
     ctx.fillStyle = "#a1a1aa";
-    ctx.fillText("Daily sales", padL + 12, 2);
-    ctx.fillStyle = "#fbbf24";
-    ctx.fillRect(padL + 82, 6, 14, 3);
-    ctx.fillText("Target", padL + 100, 2);
+    ctx.fillText("Cumulative sales", padL + 24, 1);
+    ctx.save();
+    ctx.setLineDash([5, 3]);
+    ctx.strokeStyle = "#fbbf24";
+    ctx.beginPath(); ctx.moveTo(padL + 132, 6); ctx.lineTo(padL + 150, 6); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#a1a1aa";
+    ctx.fillText("Target pace", padL + 156, 1);
   }
   window.addEventListener("resize", function(){
     if (!el.salesPage || el.salesPage.hidden || !lastSalesChart) return;
@@ -7530,6 +7571,7 @@
       if (el.salesDaily) el.salesDaily.innerHTML = '<p class="sales-note">Import the daily report to start building the daily sales list.</p>';
       if (el.salesChart){ var c0 = el.salesChart.getContext("2d"); if (c0) c0.clearRect(0, 0, el.salesChart.width, el.salesChart.height); }
       if (el.salesChartNote) el.salesChartNote.textContent = "No data yet";
+      if (el.salesChartSummary) el.salesChartSummary.innerHTML = "";
       lastSalesChart = null;
       return;
     }
