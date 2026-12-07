@@ -4992,12 +4992,13 @@
       el.homeTodayDate.textContent = TODAY.toLocaleDateString("en-US", { weekday:"long", day:"numeric", month:"short" });
     }
 
-    var work = workingOn(TODAY);
+    var activeDay = !closed && !holiday;
+    var work = activeDay ? workingOn(TODAY) : [];
     var leaveToday = state.leaves.filter(function(l){
       return l.start <= todayKey && l.end >= todayKey && !!staffById(l.mechId);
     });
-    var lube = lubeListFor(TODAY);
-    var qc = qcTeamMembers();
+    var lube = activeDay ? lubeListFor(TODAY) : [];
+    var qc = activeDay ? qcTeamMembers() : [];
     if (el.homeToday){
       var groups = groupWorking(TODAY);
       var shiftBits = SHIFT_KEYS.map(function(k){
@@ -5062,7 +5063,7 @@
           '<div class="home-progress"><i style="width:' + Math.max(0, Math.min(100, pct)).toFixed(1) + '%"></i></div>' +
           '<div class="home-pulse-meta">' +
             '<span class="' + (gap >= 0 ? "ahead" : "behind") + '">' + (Math.abs(gap) < 1 ? "On target pace" : salesMoney(Math.abs(gap)) + (gap > 0 ? " ahead" : " behind") + " pace") + '</span>' +
-            '<span>Target ' + salesMoney(target) + '</span>' +
+            '<span>As of ' + esc(fmtFullDate(latest.date)) + ' · Target ' + salesMoney(target) + '</span>' +
           '</div>';
       }
     }
