@@ -1660,6 +1660,14 @@
   .announce-text{font-size:12.5px;line-height:1.55;color:#e4e4e7;margin-top:5px;white-space:pre-line;overflow-wrap:anywhere}
   .announce-del{border:0;background:transparent;color:#71717a;font-weight:800;font-size:14px;cursor:pointer;padding:0 2px}
   .announce-del:hover{color:#ff8a93}
+  .announce-attach-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+  .announce-file-name{font-size:11px;color:var(--muted)}
+  .announce-preview img{display:block;max-width:220px;max-height:140px;border-radius:8px;border:1px solid var(--line);margin-top:8px}
+  .announce-media{display:block;margin-top:8px}
+  .announce-media img{display:block;width:100%;max-width:520px;max-height:360px;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:#0f0f11}
+  .announce-file{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#26262a;color:#f4f4f5;text-decoration:none;font-size:11.5px;font-weight:700}
+  .announce-file:hover{border-color:var(--brand);background:rgba(230,0,18,.1)}
+  .announce-file-badge{font-size:8.5px;font-weight:900;background:#e60012;color:#fff;border-radius:4px;padding:2px 5px}
   .home-team-leave #homeTeamLeave .home-leave-row{margin-bottom:6px}
   .home-team-leave #homeTeamLeave .home-leave-row:last-child{margin-bottom:0}
   .home-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
@@ -2026,6 +2034,12 @@
             <label for="announceText">Message</label>
             <textarea id="announceText" maxlength="800" rows="4" placeholder="Write a message for the team…"></textarea>
           </div>
+          <div class="announce-attach-row">
+            <label class="btn" for="announceFile">Attach JPG, PNG or PDF</label>
+            <input type="file" id="announceFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" hidden/>
+            <span class="announce-file-name" id="announceFileName">No file attached</span>
+          </div>
+          <div class="announce-preview" id="announcePreview"></div>
           <button type="submit" class="btn primary" id="announcePost">Post announcement</button>
         </form>
       </section>
@@ -3030,7 +3044,17 @@
       data.announcements.forEach(function(a){
         if (!a || typeof a !== "object") return;
         var text = String(a.text == null ? "" : a.text).replace(/\r\n?/g, "\n").trim().slice(0, 800);
-        if (!text) return;
+        var att = null;
+        if (a.attachment && typeof a.attachment === "object" && typeof a.attachment.url === "string" && a.attachment.url){
+          att = {
+            path: cleanText(a.attachment.path, 240),
+            url: String(a.attachment.url),
+            name: cleanText(a.attachment.name, 160) || "Attachment",
+            type: cleanText(a.attachment.type, 80) || "application/octet-stream",
+            size: Number(a.attachment.size) || 0
+          };
+        }
+        if (!text && !att) return;
         var aid = a.id ? String(a.id) : uid();
         if (seenAnnounce[aid]) aid = uid();
         seenAnnounce[aid] = true;
@@ -3038,7 +3062,8 @@
           id: aid,
           text: text,
           author: cleanText(a.author, 60) || "Supervisor",
-          createdAt: typeof a.createdAt === "string" ? a.createdAt : new Date().toISOString()
+          createdAt: typeof a.createdAt === "string" ? a.createdAt : new Date().toISOString(),
+          attachment: att
         });
       });
     }
@@ -4004,6 +4029,10 @@
     announceComposerCard: document.getElementById("announceComposerCard"),
     announceForm: document.getElementById("announceForm"),
     announceText: document.getElementById("announceText"),
+    announceFile: document.getElementById("announceFile"),
+    announceFileName: document.getElementById("announceFileName"),
+    announcePreview: document.getElementById("announcePreview"),
+    announcePost: document.getElementById("announcePost"),
     announceList: document.getElementById("announceList"),
     announceCount: document.getElementById("announceCount"),
     homeDate: document.getElementById("homeDate"),
@@ -5251,6 +5280,68 @@
     });
   }
 
+  var announcePreviewUrl = null;
+  function announceFileKind(file){
+    var name = String(file && file.name || "");
+    var type = String(file && file.type || "").toLowerCase();
+    var isImage = type.indexOf("image/") === 0 || /\.(jpe?g|png)$/i.test(name);
+    var isPdf = type === "application/pdf" || /\.pdf$/i.test(name);
+    return { image: isImage, pdf: isPdf, name: name, type: type };
+  }
+  function compressAnnouncementImage(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        var maxDim = 1600;
+        var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext("2d");
+        var isPng = /\.png$/i.test(file.name) || file.type === "image/png";
+        if (!isPng){ ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob(function(blob){
+          URL.revokeObjectURL(url);
+          if (blob) resolve({ blob: blob, ext: isPng ? "png" : "jpg", type: isPng ? "image/png" : "image/jpeg" });
+          else reject(new Error("Could not prepare the image."));
+        }, isPng ? "image/png" : "image/jpeg", 0.85);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("Could not read the image.")); };
+      img.src = url;
+    });
+  }
+  async function uploadAnnouncementFile(file){
+    if (!supa) throw new Error("Sign in again to attach a file.");
+    var kind = announceFileKind(file);
+    if (!kind.image && !kind.pdf) throw new Error("Only JPG, PNG or PDF files are allowed.");
+    if (file.size > 15 * 1024 * 1024) throw new Error("The file is too large — keep it under 15 MB.");
+    var payload = file, contentType = kind.type || "application/octet-stream", ext = "pdf";
+    if (kind.image){
+      var prepared = await compressAnnouncementImage(file);
+      payload = prepared.blob; contentType = prepared.type; ext = prepared.ext;
+    } else {
+      contentType = "application/pdf"; ext = "pdf";
+    }
+    var path = "announcements/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+    var up = await supa.storage.from(DOCS_BUCKET).upload(path, payload, { upsert: false, contentType: contentType });
+    if (up.error) throw up.error;
+    var signed = await supa.storage.from(DOCS_BUCKET).createSignedUrl(path, 315360000);
+    if (signed.error){
+      try { await supa.storage.from(DOCS_BUCKET).remove([path]); } catch (err){ /* ignore */ }
+      throw signed.error;
+    }
+    return { path: path, url: signed.data.signedUrl, name: kind.name || ("Attachment." + ext), type: contentType, size: payload.size || 0 };
+  }
+  function clearAnnounceAttachment(){
+    if (announcePreviewUrl){ URL.revokeObjectURL(announcePreviewUrl); announcePreviewUrl = null; }
+    if (el.announceFile) el.announceFile.value = "";
+    if (el.announceFileName) el.announceFileName.textContent = "No file attached";
+    if (el.announcePreview) el.announcePreview.innerHTML = "";
+  }
+
   function renderAnnouncements(){
     if (!el.announceList) return;
     var ro = isReadOnly();
@@ -5268,11 +5359,22 @@
       try {
         when = new Date(a.createdAt).toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
       } catch (err){ when = ""; }
+      var media = "";
+      if (a.attachment && a.attachment.url){
+        var url = esc(a.attachment.url);
+        var fname = esc(a.attachment.name || "Attachment");
+        if (String(a.attachment.type || "").indexOf("image/") === 0){
+          media = '<a class="announce-media" href="' + url + '" target="_blank" rel="noopener"><img src="' + url + '" alt="' + fname + '" loading="lazy"/></a>';
+        } else {
+          media = '<a class="announce-file" href="' + url + '" target="_blank" rel="noopener"><span class="announce-file-badge">PDF</span>' + fname + '</a>';
+        }
+      }
       return '<div class="announce-row">' +
         '<div class="announce-meta"><span><b>' + esc(a.author || "Supervisor") + '</b>' + (when ? " · " + esc(when) : "") + '</span>' +
           (ro ? "" : '<button type="button" class="announce-del" data-announce-del="' + esc(a.id) + '" title="Delete announcement" aria-label="Delete announcement">✕</button>') +
         '</div>' +
-        '<div class="announce-text">' + esc(a.text) + '</div>' +
+        (a.text ? '<div class="announce-text">' + esc(a.text) + '</div>' : "") +
+        media +
       '</div>';
     }).join("");
   }
@@ -10326,29 +10428,76 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-sub]") : null;
     if (btn) applyHomeSub(btn.getAttribute("data-home-sub"), true);
   });
-  if (el.announceForm) el.announceForm.addEventListener("submit", function(e){
+  function showAnnounceAttachmentPreview(){
+    if (!el.announceFile) return;
+    var file = el.announceFile.files && el.announceFile.files[0];
+    if (!file){ clearAnnounceAttachment(); return; }
+    var kind = announceFileKind(file);
+    if (!kind.image && !kind.pdf){
+      toast("Only JPG, PNG or PDF files are allowed");
+      clearAnnounceAttachment();
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024){
+      toast("The file is too large — keep it under 15 MB");
+      clearAnnounceAttachment();
+      return;
+    }
+    if (announcePreviewUrl){ URL.revokeObjectURL(announcePreviewUrl); announcePreviewUrl = null; }
+    if (el.announceFileName) el.announceFileName.textContent = file.name + " · " + fmtBytes(file.size);
+    if (el.announcePreview){
+      if (kind.image){
+        announcePreviewUrl = URL.createObjectURL(file);
+        el.announcePreview.innerHTML = '<img src="' + announcePreviewUrl + '" alt="Attachment preview"/>';
+      } else {
+        el.announcePreview.innerHTML = '<p class="hint">PDF ready to attach.</p>';
+      }
+    }
+  }
+
+  if (el.announceFile) el.announceFile.addEventListener("change", showAnnounceAttachmentPreview);
+
+  if (el.announceForm) el.announceForm.addEventListener("submit", async function(e){
     e.preventDefault();
     if (isReadOnly()) return;
     var text = String(el.announceText ? el.announceText.value : "").replace(/\r\n?/g, "\n").trim().slice(0, 800);
-    if (!text){ toast("Write the announcement first"); if (el.announceText) el.announceText.focus(); return; }
-    if (!Array.isArray(state.announcements)) state.announcements = [];
-    state.announcements.push({
-      id: uid(),
-      text: text,
-      author: supaUser ? supaDisplayName(supaUser) : "Supervisor",
-      createdAt: new Date().toISOString()
-    });
-    if (state.announcements.length > 50) state.announcements = state.announcements.slice(-50);
-    if (el.announceText) el.announceText.value = "";
-    commit();
-    renderAnnouncements();
-    toast("Announcement posted");
+    var file = el.announceFile && el.announceFile.files ? el.announceFile.files[0] : null;
+    if (!text && !file){ toast("Write a message or attach a file first"); if (el.announceText) el.announceText.focus(); return; }
+    var btn = el.announcePost;
+    var oldLabel = btn ? btn.textContent : "";
+    if (btn){ btn.disabled = true; btn.textContent = "Posting…"; }
+    try {
+      var attachment = null;
+      if (file) attachment = await uploadAnnouncementFile(file);
+      if (!Array.isArray(state.announcements)) state.announcements = [];
+      state.announcements.push({
+        id: uid(),
+        text: text,
+        author: supaUser ? supaDisplayName(supaUser) : "Supervisor",
+        createdAt: new Date().toISOString(),
+        attachment: attachment
+      });
+      if (state.announcements.length > 50) state.announcements = state.announcements.slice(-50);
+      if (el.announceText) el.announceText.value = "";
+      clearAnnounceAttachment();
+      commit();
+      renderAnnouncements();
+      toast("Announcement posted");
+    } catch (err){
+      toast("Could not post: " + (err && err.message ? err.message : err));
+    } finally {
+      if (btn){ btn.disabled = false; btn.textContent = oldLabel; }
+    }
   });
   if (el.announceList) el.announceList.addEventListener("click", async function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-announce-del]") : null;
     if (!btn || isReadOnly()) return;
     if (!(await askConfirm("Delete this announcement?\n\nThis cannot be undone.", { title:"Delete announcement?" }))) return;
     var id = btn.getAttribute("data-announce-del");
+    var item = (state.announcements || []).filter(function(a){ return a.id === id; })[0];
+    if (item && item.attachment && item.attachment.path && supa){
+      try { await supa.storage.from(DOCS_BUCKET).remove([item.attachment.path]); } catch (err){ /* ignore cleanup errors */ }
+    }
     state.announcements = (state.announcements || []).filter(function(a){ return a.id !== id; });
     commit();
     renderAnnouncements();
