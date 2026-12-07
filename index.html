@@ -1581,12 +1581,12 @@
   }
   /* ---------- home ---------- */
   .brand{cursor:pointer}
-  .home-page{max-width:1100px;margin:0 auto;padding:18px 22px 48px}
-  .home-hero{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+  .home-page{max-width:1200px;margin:0 auto;padding:18px 22px 48px}
+  .home-hero{display:flex;gap:16px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
   .home-logo{width:72px;height:72px;border-radius:18px;background:#0b0b0b;border:1px solid var(--line);display:grid;place-items:center;flex:none}
   .home-logo .mm-mark{width:46px;height:46px}
   .home-hero h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
-  .home-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+  .home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
   .home-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   .home-profile-actions{display:flex;gap:6px;flex-wrap:wrap}
   .profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:10px}
@@ -1611,12 +1611,47 @@
   .home-lube-slot{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#6ee7b7;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);border-radius:6px;padding:2px 6px}
   .home-lube-row b{color:#f4f4f5}
   .home-lube-you{margin-left:auto;font-size:9px;font-weight:800;background:var(--brand);color:#fff;border-radius:999px;padding:1px 7px}
+  .home-wide{grid-column:1/-1}
+  .home-hero-copy{flex:1 1 320px;min-width:0}
+  .home-hero-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px;font-size:11.5px;color:var(--muted);font-weight:650}
+  .home-day-status{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 8px;background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+  .home-day-status.closed{background:rgba(161,161,170,.16);color:#d4d4d8;border-color:rgba(161,161,170,.35)}
+  .home-day-status.holiday{background:rgba(147,51,234,.18);color:#c4b5fd;border-color:rgba(147,51,234,.4)}
+  .home-hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .home-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:10px}
+  .home-kpi{background:#1c1c1f;border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+  .home-kpi b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#f4f4f5;line-height:1.1}
+  .home-kpi span{display:block;margin-top:2px;font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .home-today-line{display:flex;gap:7px;flex-wrap:wrap;font-size:11.5px;color:#c7c7cc;margin-top:6px}
+  .home-today-line b{color:#f4f4f5}
+  .home-today-line .pill{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:#26262a;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:#a1a1aa}
+  .home-alert-row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:#1c1c1f;border:1px solid rgba(245,158,11,.35);border-radius:9px;padding:9px 11px;margin-bottom:7px;color:#e4e4e7;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+  .home-alert-row:hover{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.6)}
+  .home-alert-row .ico{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:rgba(245,158,11,.16);color:#fbbf24;flex:none;font-size:13px}
+  .home-alert-row .chev{margin-left:auto;color:#71717a;font-weight:800}
+  .home-pulse-main{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .home-pulse-main b{font-size:25px;font-weight:800;letter-spacing:-.02em;color:#f4f4f5;line-height:1.05}
+  .home-pulse-main span{font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .home-progress{height:8px;background:#26262a;border-radius:999px;overflow:hidden;margin:10px 0 7px}
+  .home-progress i{display:block;height:100%;background:linear-gradient(90deg,#e60012,#ff6b76);border-radius:999px}
+  .home-pulse-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--muted)}
+  .home-pulse-meta .ahead{color:#6ee7b7;font-weight:800}
+  .home-pulse-meta .behind{color:#ff8a93;font-weight:800}
+  .home-prod-best{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:6px 0;border-bottom:1px solid #26262a}
+  .home-prod-best:last-child{border-bottom:none}
+  .home-prod-best b{color:#f4f4f5}
+  .home-actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .home-actions-grid .btn{justify-content:center}
   @media (max-width:780px){
     .home-page{padding:14px}
     .home-grid{grid-template-columns:1fr}
     .profile-grid{grid-template-columns:1fr}
     .profile-form-grid{grid-template-columns:1fr}
     .home-dir-row{grid-template-columns:1fr 1fr;gap:4px}
+    .home-kpis{grid-template-columns:1fr 1fr}
+    .home-wide{grid-column:auto}
+    .home-hero-actions{margin-left:0;width:100%}
+    .home-hero-actions .btn{flex:1;justify-content:center}
   }
 
   /* ---------- lively home accents ---------- */
@@ -1627,8 +1662,8 @@
   }
   .home-page > .home-hero,.home-page > .home-grid{position:relative;z-index:1}
   .home-car{
-    position:fixed;right:-40px;bottom:-50px;width:560px;max-width:62vw;height:auto;opacity:.92;
-    pointer-events:none;z-index:2;display:block;
+    position:absolute;right:-40px;bottom:-50px;width:560px;max-width:62vw;height:auto;opacity:.55;
+    pointer-events:none;z-index:0;display:block;
     filter:drop-shadow(0 24px 60px rgba(0,0,0,.55)) drop-shadow(0 0 40px rgba(230,0,18,.25));
     animation:car-float 7s ease-in-out infinite;will-change:transform;
   }
@@ -1813,12 +1848,49 @@
 <div class="home-page" id="homePage" hidden>
   <div class="home-hero">
     <div class="home-logo" aria-hidden="true"><svg viewBox="0 0 100 100" class="mm-mark"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
-    <div>
+    <div class="home-hero-copy">
       <h2 id="homeWelcome">Welcome</h2>
       <p class="hint" id="homeRole"></p>
+      <p class="home-hero-meta"><span id="homeDate"></span><span class="home-day-status" id="homeDayStatus"></span></p>
+    </div>
+    <div class="home-hero-actions">
+      <button type="button" class="btn" data-home-go="schedule">Open schedule</button>
+      <button type="button" class="btn primary" id="homePrint">Print schedule</button>
     </div>
   </div>
   <div class="home-grid">
+    <section class="panel card home-wide home-today-card">
+      <div class="home-card-head">
+        <h2>Today at a glance</h2>
+        <span class="hint" id="homeTodayDate"></span>
+      </div>
+      <div id="homeToday"></div>
+    </section>
+    <section class="panel card home-wide home-alerts-card" id="homeAlertsCard" hidden>
+      <div class="home-card-head"><h2>Action needed</h2></div>
+      <div id="homeAlerts"></div>
+    </section>
+    <section class="panel card home-sales-card" id="homeSalesCard">
+      <div class="home-card-head">
+        <h2>Sales pulse</h2>
+        <button type="button" class="btn" data-home-go="sales">Daily Sales</button>
+      </div>
+      <div id="homeSalesPulse"></div>
+    </section>
+    <section class="panel card home-prod-card" id="homeProdCard">
+      <div class="home-card-head">
+        <h2>Productivity pulse</h2>
+        <button type="button" class="btn" data-home-go="productivity">Productivity</button>
+      </div>
+      <div id="homeProdPulse"></div>
+    </section>
+    <section class="panel card home-team-leave" id="homeTeamLeaveCard">
+      <div class="home-card-head">
+        <h2>Team leave · next 7 days</h2>
+        <button type="button" class="btn" data-home-go="leave">Leave Plan</button>
+      </div>
+      <div id="homeTeamLeave"></div>
+    </section>
     <section class="panel card">
       <div class="home-card-head">
         <h2>My profile</h2>
@@ -1851,21 +1923,29 @@
       </div>
       <div id="homeLube"></div>
     </section>
-    <section class="panel card">
-      <h2>Quick links</h2>
-      <a class="btn" id="homeSf" target="_blank" rel="noopener">Open SuccessFactors</a>
-      <p class="hint" id="homeSfHint"></p>
-      <a class="btn" id="homeFiori" target="_blank" rel="noopener">Open SAP Fiori</a>
-      <p class="hint" id="homeFioriHint"></p>
-      <div class="home-links">
+    <section class="panel card home-actions-card">
+      <h2>Quick actions</h2>
+      <div class="home-actions-grid">
         <button type="button" class="btn" data-home-go="schedule">Schedule</button>
-        <button type="button" class="btn" data-home-go="leave">Leave plan</button>
-        <button type="button" class="btn" data-home-go="docs" id="homeDocsBtn">Important Docs</button>
+        <button type="button" class="btn" data-home-go="timesheet" data-sup>Timesheet</button>
+        <button type="button" class="btn" data-home-go="leave">Leave Plan</button>
+        <button type="button" class="btn" data-home-go="productivity" data-sup>Productivity</button>
+        <button type="button" class="btn" data-home-go="sales" data-sup>Daily Sales</button>
+        <button type="button" class="btn" data-home-go="inventory" data-sup>Inventory</button>
+        <button type="button" class="btn" data-home-go="docs" data-sup id="homeDocsBtn">Documents</button>
+        <button type="button" class="btn" data-home-go="settings" data-sup>Settings</button>
       </div>
     </section>
     <section class="panel card">
       <h2>My leave</h2>
       <div id="homeLeave"><p class="hint">Loading…</p></div>
+    </section>
+    <section class="panel card">
+      <h2>Useful links</h2>
+      <a class="btn" id="homeSf" target="_blank" rel="noopener">Open SuccessFactors</a>
+      <p class="hint" id="homeSfHint"></p>
+      <a class="btn" id="homeFiori" target="_blank" rel="noopener">Open SAP Fiori</a>
+      <p class="hint" id="homeFioriHint"></p>
     </section>
   </div>
   <picture class="home-car" aria-hidden="true">
@@ -3811,6 +3891,19 @@
     homePage: document.getElementById("homePage"),
     homeWelcome: document.getElementById("homeWelcome"),
     homeRole: document.getElementById("homeRole"),
+    homeDate: document.getElementById("homeDate"),
+    homeDayStatus: document.getElementById("homeDayStatus"),
+    homeTodayDate: document.getElementById("homeTodayDate"),
+    homeToday: document.getElementById("homeToday"),
+    homeAlertsCard: document.getElementById("homeAlertsCard"),
+    homeAlerts: document.getElementById("homeAlerts"),
+    homeSalesCard: document.getElementById("homeSalesCard"),
+    homeSalesPulse: document.getElementById("homeSalesPulse"),
+    homeProdCard: document.getElementById("homeProdCard"),
+    homeProdPulse: document.getElementById("homeProdPulse"),
+    homeTeamLeaveCard: document.getElementById("homeTeamLeaveCard"),
+    homeTeamLeave: document.getElementById("homeTeamLeave"),
+    homePrint: document.getElementById("homePrint"),
     profileView: document.getElementById("profileView"),
     profileForm: document.getElementById("profileForm"),
     profileEdit: document.getElementById("profileEdit"),
@@ -4875,12 +4968,157 @@
     }).join("");
   }
 
+  function homeGreeting(){
+    var h = new Date().getHours();
+    var part = h < 12 ? "Good morning" : (h < 17 ? "Good afternoon" : "Good evening");
+    var name = supaUser ? supaDisplayName(supaUser) : "";
+    return name ? part + ", " + name : part;
+  }
+
+  function renderHomeDashboard(){
+    if (!el.homePage) return;
+    var ro = isReadOnly();
+    var todayKey = iso(TODAY);
+    var holiday = holidayOn(TODAY);
+    var closed = state.closedDays.indexOf(TODAY.getDay()) > -1;
+    if (el.homeDate){
+      el.homeDate.textContent = TODAY.toLocaleDateString("en-US", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+    }
+    if (el.homeDayStatus){
+      el.homeDayStatus.textContent = holiday ? "Public holiday" : (closed ? "Closed" : "Working day");
+      el.homeDayStatus.className = "home-day-status" + (holiday ? " holiday" : (closed ? " closed" : ""));
+    }
+    if (el.homeTodayDate){
+      el.homeTodayDate.textContent = TODAY.toLocaleDateString("en-US", { weekday:"long", day:"numeric", month:"short" });
+    }
+
+    var work = workingOn(TODAY);
+    var leaveToday = state.leaves.filter(function(l){
+      return l.start <= todayKey && l.end >= todayKey && !!staffById(l.mechId);
+    });
+    var lube = lubeListFor(TODAY);
+    var qc = qcTeamMembers();
+    if (el.homeToday){
+      var groups = groupWorking(TODAY);
+      var shiftBits = SHIFT_KEYS.map(function(k){
+        return groups[k].length ? SHIFTS[k].short + " " + groups[k].length : "";
+      }).filter(Boolean).join(" · ");
+      var lubeNames = lube.map(function(x){ return esc(x.mechanic.name) + " (" + esc(x.slot.label) + ")"; }).join(" · ") || "Not assigned";
+      var qcNames = qc.map(function(m){ return esc(m.name); }).join(" · ") || "Not assigned";
+      el.homeToday.innerHTML =
+        '<div class="home-kpis">' +
+          '<div class="home-kpi"><b>' + work.length + '</b><span>On duty</span></div>' +
+          '<div class="home-kpi"><b>' + leaveToday.length + '</b><span>On leave</span></div>' +
+          '<div class="home-kpi"><b>' + lube.length + '</b><span>Lube crew</span></div>' +
+          '<div class="home-kpi"><b>' + qc.length + '</b><span>QC testers</span></div>' +
+        '</div>' +
+        (shiftBits ? '<div class="home-today-line"><span class="pill">Shifts</span><b>' + esc(shiftBits) + '</b></div>' : "") +
+        '<div class="home-today-line"><span class="pill">Lube</span><span>' + lubeNames + '</span></div>' +
+        '<div class="home-today-line"><span class="pill">QC</span><span>' + qcNames + '</span></div>' +
+        (holiday ? '<div class="home-today-line"><span class="pill">Holiday</span><b>' + esc(holiday.name) + '</b></div>' : "");
+    }
+
+    var alerts = [];
+    if (!ro){
+      var conflicts = leaveConflicts();
+      if (conflicts.length){
+        alerts.push({ go:"leave", ico:"!", text: conflicts.length + " leave conflict" + (conflicts.length === 1 ? "" : "s") + " between mechanics." });
+      }
+      if (!holiday && !closed && !(state.dailySales.snapshots || {})[todayKey]){
+        alerts.push({ go:"sales", ico:"↧", text:"Today's sales report has not been imported yet." });
+      }
+      var inv = invMonthData(invMonthKey(TODAY), false);
+      if (inv && inv.items.length){
+        var uncounted = inv.items.filter(function(it){ return invNum(it.actual) == null; }).length;
+        if (uncounted) alerts.push({ go:"inventory", ico:"≡", text: uncounted + " inventory item" + (uncounted === 1 ? "" : "s") + " not counted this month." });
+      }
+    }
+    if (el.homeAlertsCard) el.homeAlertsCard.hidden = !alerts.length;
+    if (el.homeAlerts){
+      el.homeAlerts.innerHTML = alerts.map(function(a){
+        return '<button type="button" class="home-alert-row" data-home-go="' + a.go + '">' +
+          '<span class="ico">' + esc(a.ico) + '</span><span>' + esc(a.text) + '</span><span class="chev">›</span>' +
+        '</button>';
+      }).join("");
+    }
+
+    if (el.homeSalesCard) el.homeSalesCard.hidden = ro;
+    if (el.homeSalesPulse && !ro){
+      var sy = TODAY.getFullYear(), sm = TODAY.getMonth();
+      var snaps = salesMonthSnapshots(sy, sm);
+      var latest = snaps[snaps.length - 1] || null;
+      if (!latest){
+        el.homeSalesPulse.innerHTML = '<p class="hint">No sales report imported for ' + esc(TODAY.toLocaleDateString("en-US", { month:"long" })) + ' yet.</p>';
+      } else {
+        var progress = salesChartProgress(snaps, sy, sm);
+        var point = progress.points[progress.points.length - 1];
+        var target = Number(latest.all && latest.all.totalTarget) || 0;
+        var days = progress.workDays.length || 1;
+        var pace = target ? target * point.elapsed / days : 0;
+        var gap = point.value - pace;
+        var pct = target ? point.value / target * 100 : 0;
+        el.homeSalesPulse.innerHTML =
+          '<div class="home-pulse-main"><b>' + salesMoney(point.value) + '</b><span>' + pct.toFixed(1) + '% of target</span></div>' +
+          '<div class="home-progress"><i style="width:' + Math.max(0, Math.min(100, pct)).toFixed(1) + '%"></i></div>' +
+          '<div class="home-pulse-meta">' +
+            '<span class="' + (gap >= 0 ? "ahead" : "behind") + '">' + (Math.abs(gap) < 1 ? "On target pace" : salesMoney(Math.abs(gap)) + (gap > 0 ? " ahead" : " behind") + " pace") + '</span>' +
+            '<span>Target ' + salesMoney(target) + '</span>' +
+          '</div>';
+      }
+    }
+
+    if (el.homeProdCard) el.homeProdCard.hidden = ro;
+    if (el.homeProdPulse && !ro){
+      var md = prodData(TODAY.getFullYear(), TODAY.getMonth(), 0);
+      var totals = md.totals;
+      if (!totals.attended){
+        el.homeProdPulse.innerHTML = '<p class="hint">No attendance recorded this month yet.</p>';
+      } else {
+        var ranked = md.mechRows.filter(function(r){ return r.attended > 0; }).sort(function(a, b){ return b.productivity - a.productivity; });
+        var best = ranked[0], low = ranked[ranked.length - 1];
+        el.homeProdPulse.innerHTML =
+          '<div class="home-pulse-main"><b>' + prodPct(totals.productivity) + '</b><span>MTD workshop</span></div>' +
+          '<div class="home-prod-best"><span>Best</span><b>' + esc(best ? best.mech.name + " · " + prodPct(best.productivity) : "—") + '</b></div>' +
+          '<div class="home-prod-best"><span>Lowest</span><b>' + esc(low && low !== best ? low.mech.name + " · " + prodPct(low.productivity) : "—") + '</b></div>' +
+          '<div class="home-pulse-meta"><span>' + fmtHours(totals.attended) + ' h attended</span><span>' + totals.leaveDays + ' leave days</span></div>';
+      }
+    }
+
+    if (el.homeTeamLeaveCard) el.homeTeamLeaveCard.hidden = ro;
+    if (el.homeTeamLeave && !ro){
+      var endDate = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + 6);
+      var endKey = iso(endDate);
+      var upcoming = state.leaves.filter(function(l){
+        return l.end >= todayKey && l.start <= endKey && !!staffById(l.mechId);
+      }).sort(function(a, b){ return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); }).slice(0, 6);
+      if (!upcoming.length){
+        el.homeTeamLeave.innerHTML = '<p class="hint">No team leave in the next 7 days.</p>';
+      } else {
+        el.homeTeamLeave.innerHTML = upcoming.map(function(l){
+          var staff = staffById(l.mechId);
+          var status = l.start <= todayKey ? "now" : "upcoming";
+          return '<div class="home-leave-row">' +
+            '<span class="leave-type ' + leaveTypeClass(l.type) + '">' + esc(leaveShort(l.type)) + '</span>' +
+            '<b>' + esc(staff.name) + '</b>' +
+            '<span class="home-leave-days">' + esc(fmtLeaveDate(l.start)) + " – " + esc(fmtLeaveDate(l.end)) + '</span>' +
+            '<span class="home-leave-status ' + status + '">' + (status === "now" ? "Now" : "Next") + '</span>' +
+          '</div>';
+        }).join("");
+      }
+    }
+
+    Array.prototype.forEach.call(el.homePage.querySelectorAll("[data-sup]"), function(btn){
+      btn.hidden = ro;
+    });
+  }
+
   function loadHome(){
     if (!el.homePage) return;
-    if (el.homeWelcome) el.homeWelcome.textContent = supaUser ? ("Welcome, " + supaDisplayName(supaUser)) : "Welcome";
+    if (el.homeWelcome) el.homeWelcome.textContent = homeGreeting();
     if (el.homeRole) el.homeRole.textContent = (isReadOnly() ? "Mechanic (read-only)" : "Supervisor") + (state.branch ? " · " + state.branch : "");
     if (el.homeDocsBtn) el.homeDocsBtn.hidden = isReadOnly();
     updateSfLink();
+    renderHomeDashboard();
     renderMyLeave();
     renderHomeLube();
     if (!supa || !supaUser){
@@ -7500,6 +7738,7 @@
       renderTempShift();
       applySettingsSub(settingsSub, false);
     } else if (currentView === "home"){
+      renderHomeDashboard();
       renderMyLeave();
       renderHomeLube();
     }
@@ -7521,7 +7760,7 @@
     if (!el.inventoryPage.hidden) renderInventory();
     if (!el.productivityPage.hidden) renderProductivity();
     updateSfLink();
-    if (currentView === "home"){ renderMyLeave(); renderHomeLube(); }
+    if (currentView === "home"){ renderHomeDashboard(); renderMyLeave(); renderHomeLube(); }
     scheduleDirty = false;
   }
 
@@ -9916,6 +10155,7 @@
     if (btn) setView(btn.getAttribute("data-home-go"));
   });
   if (el.homeLubeWeek) el.homeLubeWeek.addEventListener("click", jumpToLube);
+  if (el.homePrint) el.homePrint.addEventListener("click", function(){ renderPrint(); window.print(); });
   if (el.sfInput) el.sfInput.addEventListener("change", function(){
     state.successfactorsUrl = cleanText(el.sfInput.value, 300);
     commit();
