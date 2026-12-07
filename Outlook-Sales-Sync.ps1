@@ -16,6 +16,7 @@
     Outlook-Sales-Sync.ps1 -Setup change the Fleet Master login
     Outlook-Sales-Sync.ps1 -InstallTask  schedule every 30 minutes
     Outlook-Sales-Sync.ps1 -Force re-upload matching emails already sent
+    Outlook-Sales-Sync.ps1 -Watch keep running and sync every 30 minutes
 
   If the daily email is in a subfolder or the attachment has another name,
   edit $FolderPath, $SubjectContains and $AttachmentNameContains below.
@@ -25,7 +26,9 @@ param(
   [switch]$Setup,
   [switch]$List,
   [switch]$InstallTask,
-  [switch]$Force
+  [switch]$Force,
+  [switch]$Watch,
+  [int]$IntervalMinutes = 30
 )
 
 $ErrorActionPreference = "Stop"
@@ -102,7 +105,7 @@ function Get-OutlookFolder {
     }
     foreach ($part in $parts) { $folder = $folder.Folders.Item($part) }
   }
-  return @{ Outlook = $outlook; Folder = $folder }
+  return @{ Outlook = $outlook; Namespace = $namespace; Folder = $folder }
 }
 
 function Find-MatchingAttachment($message) {
@@ -170,6 +173,11 @@ function Do-List {
     Write-Host "Edit `$FolderPath, `$SubjectContains or `$AttachmentNameContains in Outlook-Sales-Sync.ps1." -ForegroundColor Yellow
   }
   [void][Runtime.InteropServices.Marshal]::ReleaseComObject($items)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($mailbox.Folder)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($mailbox.Namespace)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($mailbox.Outlook)
+  [GC]::Collect()
+  [GC]::WaitForPendingFinalizers()
 }
 
 function Invoke-SupabaseLogin($cfg) {
@@ -260,6 +268,11 @@ function Do-Sync {
   }
 
   [void][Runtime.InteropServices.Marshal]::ReleaseComObject($items)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($mailbox.Folder)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($mailbox.Namespace)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($mailbox.Outlook)
+  [GC]::Collect()
+  [GC]::WaitForPendingFinalizers()
 
   $allKeys = @($uploaded.Keys)
   if ($allKeys.Count -gt 500) { $allKeys = $allKeys[($allKeys.Count - 500)..($allKeys.Count - 1)] }
@@ -270,6 +283,33 @@ function Do-Sync {
     Write-Log "Sync finished. Matching emails scanned: $matchingCount. Nothing new to upload."
   } else {
     Write-Log "Sync finished. Uploaded $uploadedCount sales report(s)."
+  }
+}
+
+function Start-Watch {
+  $mutex = New-Object System.Threading.Mutex($false, "Local\FleetMasterSalesSync")
+  if (-not $mutex.WaitOne(0)) {
+    Write-Log "Automatic sync is already running. A second copy will close."
+    return
+  }
+  try {
+    try {
+      if ((Test-Path $LogPath) -and ((Get-Item $LogPath -ErrorAction SilentlyContinue).Length -gt 2MB)) {
+        Move-Item -Path $LogPath -Destination ($LogPath + ".old") -Force -ErrorAction SilentlyContinue
+      }
+    } catch { }
+    Write-Log "Automatic sync started. Checking every $IntervalMinutes minutes while this PC is logged on."
+    while ($true) {
+      try {
+        Do-Sync
+      } catch {
+        Write-Log "SYNC ERROR: $($_.Exception.Message)"
+      }
+      Start-Sleep -Seconds ([Math]::Max(5, $IntervalMinutes * 60))
+    }
+  } finally {
+    try { $mutex.ReleaseMutex() } catch { }
+    $mutex.Dispose()
   }
 }
 
@@ -299,6 +339,10 @@ try {
   }
   if ($InstallTask) {
     Do-InstallTask
+    exit 0
+  }
+  if ($Watch) {
+    Start-Watch
     exit 0
   }
   Do-Sync

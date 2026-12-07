@@ -16,11 +16,12 @@ echo Checking Outlook for the daily Sales Revenue attachment...
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Outlook-Sales-Sync.ps1" -List
 echo.
-set /p INSTALL=Install the automatic task (every 30 minutes)? (Y/N):
-if /I "%INSTALL%"=="Y" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Outlook-Sales-Sync.ps1" -InstallTask
+set /p AUTO=Turn on automatic sync every 30 minutes on this PC? (Y/N):
+if /I "%AUTO%"=="Y" call "%~dp0Enable-Auto-Sync.bat" /quiet
 echo.
-echo If the task was installed, keep Outlook open and this PC logged on.
+echo Keep Outlook open and this PC logged on.
 echo You can run this file again at any time to test or change the login.
+echo If sync stops later, run Diagnose-Sales-Sync.bat.
 :end
 echo.
 pause
