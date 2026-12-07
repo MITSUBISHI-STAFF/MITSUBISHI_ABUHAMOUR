@@ -795,6 +795,10 @@
   .settings-panel > .card,.settings-panel .settings-panel-single > .card{margin:0}
   .settings-panel-single{max-width:820px}
   .settings-panel .home-dir{margin-top:16px}
+  @media (max-width:780px){
+    .settings-subtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .settings-subtab{width:100%;padding:8px 10px;font-size:11.5px}
+  }
   .account-meta{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11px}
   .account-meta span{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:750}
   .account-meta b{color:var(--ink);font-weight:700;text-align:right}
