@@ -749,6 +749,11 @@
     background:linear-gradient(160deg,#0f766e,#0ea5e9);
   }
   .auth-gate[hidden]{display:none}
+  .auth-brand{
+    position:absolute;top:26px;right:28px;width:150px;height:auto;pointer-events:none;
+    filter:drop-shadow(0 8px 22px rgba(0,0,0,.6));
+  }
+  @media (max-width:600px){ .auth-brand{top:14px;right:14px;width:104px} }
   .auth-card{
     width:min(380px,94vw);background:#fff;border-radius:18px;padding:28px;
     box-shadow:0 30px 80px -30px rgba(2,6,23,.7);display:flex;flex-direction:column;gap:12px;
@@ -2328,6 +2333,7 @@
 </div>
 
 <div class="auth-gate" id="authGate">
+  <img class="auth-brand" src="qac-logo.png" alt="Qatar Automobiles Company"/>
   <form class="auth-card" id="authForm">
     <div class="auth-logo" aria-hidden="true"><svg class="mm-mark" viewBox="0 0 100 100"><g fill="#e60012"><path d="M50 50 L31 27 L50 2 L69 27 Z"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(120 50 50)"/><path d="M50 50 L31 27 L50 2 L69 27 Z" transform="rotate(240 50 50)"/></g></svg></div>
     <h2>Branch Fleet Master</h2>
