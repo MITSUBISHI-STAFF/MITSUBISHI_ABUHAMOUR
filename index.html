@@ -782,15 +782,19 @@
   .settings-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-bottom:16px}
   .settings-col{display:flex;flex-direction:column;gap:16px;min-width:0}
   .settings-col > .card{margin:0}
-  @media (max-width:900px){
-    .settings-columns{grid-template-columns:1fr}
-    .settings-col{display:contents}
-    .settings-columns > .card{margin:0}
-    #accountCard{order:1}
-    #passwordCard{order:2}
-    #settingsCard{order:3}
-    #tempShiftCard{order:4}
+  @media (max-width:900px){.settings-columns{grid-template-columns:1fr}}
+  .settings-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .settings-subtab{
+    border:1px solid var(--line);background:var(--card);color:var(--muted);
+    border-radius:999px;padding:7px 15px;font-size:12px;font-weight:750;
+    font-family:inherit;cursor:pointer;
   }
+  .settings-subtab:hover{border-color:rgba(230,0,18,.4);color:var(--ink)}
+  .settings-subtab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .settings-panel[hidden]{display:none}
+  .settings-panel > .card,.settings-panel .settings-panel-single > .card{margin:0}
+  .settings-panel-single{max-width:820px}
+  .settings-panel .home-dir{margin-top:16px}
   .account-meta{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11px}
   .account-meta span{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:750}
   .account-meta b{color:var(--ink);font-weight:700;text-align:right}
@@ -2163,39 +2167,16 @@
       <p class="hint">Manage your account, branch settings, holidays and temporary shift cover.</p>
     </div>
   </div>
-  <div class="settings-columns">
-    <div class="settings-col">
-<section class="panel card" id="settingsCard">
-        <h2>Branch settings</h2>
-        <p class="hint">These settings save automatically and sync with the team.</p>
-        <div class="field">
-          <label for="branchInput">Branch name</label>
-          <input id="branchInput" maxlength="60" autocomplete="off"/>
-        </div>
-        <div class="field">
-          <label for="sfInput">SuccessFactors link</label>
-          <input id="sfInput" maxlength="300" placeholder="https://..." autocomplete="off"/>
-        </div>
-        <div class="field">
-          <label for="fioriInput">SAP Fiori link</label>
-          <input id="fioriInput" maxlength="300" placeholder="https://..." autocomplete="off"/>
-        </div>
-        <div class="field">
-          <label>Closed days (no auto schedule)</label>
-          <div class="days" id="dayToggles"></div>
-        </div>
-        <p class="hint" style="margin:-3px 0 11px">Thursday hours: 6:00 AM – 5:30 PM, with 5.5-hour shifts for every mechanic.</p>
-        <label class="check">
-          <input type="checkbox" id="resetWeekly"/>
-          <span>Restart lube rotation every Saturday</span>
-        </label>
-        <div class="backup-row">
-          <button type="button" class="btn" id="backupBtn">Backup data</button>
-          <button type="button" class="btn" id="restoreBtn">Restore</button>
-        </div>
-        <input type="file" id="restoreInput" accept="application/json,.json" hidden/>
-        <button type="button" class="btn danger" id="resetAllBtn" style="width:100%;justify-content:center">Reset all data</button>
-      </section>
+  <div class="settings-subtabs" id="settingsSubtabs" role="tablist" aria-label="Settings sections">
+    <button type="button" class="settings-subtab is-active" data-settings-sub="account" aria-selected="true">Account &amp; password</button>
+    <button type="button" class="settings-subtab" data-settings-sub="temp" aria-selected="false">Temporary shifts</button>
+    <button type="button" class="settings-subtab" data-settings-sub="holiday" aria-selected="false">Holidays</button>
+    <button type="button" class="settings-subtab" data-settings-sub="branch" aria-selected="false">Branch settings</button>
+  </div>
+
+  <div class="settings-panel" id="setPanelAccount">
+    <div class="settings-columns">
+      <div class="settings-col">
 <section class="panel card" id="accountCard">
       <h2>Account</h2>
       <p class="hint" id="settingsWho">—</p>
@@ -2205,8 +2186,37 @@
       </div>
       <p class="hint" style="margin-top:10px">Your username cannot be changed.</p>
     </section>
+      </div>
+      <div class="settings-col">
+<section class="panel card" id="passwordCard">
+      <h2>Change password</h2>
+      <form id="chgForm">
+        <div class="field">
+          <label for="chgCurrent">Current password</label>
+          <input id="chgCurrent" type="password" autocomplete="current-password" required/>
+        </div>
+        <div class="field">
+          <label for="chgNew">New password</label>
+          <input id="chgNew" type="password" autocomplete="new-password" required/>
+        </div>
+        <div class="field">
+          <label for="chgConfirm">Confirm new password</label>
+          <input id="chgConfirm" type="password" autocomplete="new-password" required/>
+        </div>
+        <button class="btn primary" type="submit" id="chgSubmit">Update password</button>
+        <p class="auth-error" id="chgMsg" hidden></p>
+      </form>
+    </section>
+      </div>
     </div>
-    <div class="settings-col">
+<section class="panel card home-dir" id="homeDirectoryCard" hidden>
+    <h2>Staff directory</h2>
+    <div id="homeDirectory"></div>
+  </section>
+  </div>
+
+  <div class="settings-panel" id="setPanelTemp" hidden>
+    <div class="settings-panel-single">
 <section class="panel card" id="tempShiftCard">
         <h2>Temporary shift change</h2>
         <p class="hint">Emergency cover for specific dates only. The mechanic's default shift is not changed, and the schedule returns to normal after the last date.</p>
@@ -2242,28 +2252,11 @@
           </div>
         </form>
       </section>
-<section class="panel card" id="passwordCard">
-      <h2>Change password</h2>
-      <form id="chgForm">
-        <div class="field">
-          <label for="chgCurrent">Current password</label>
-          <input id="chgCurrent" type="password" autocomplete="current-password" required/>
-        </div>
-        <div class="field">
-          <label for="chgNew">New password</label>
-          <input id="chgNew" type="password" autocomplete="new-password" required/>
-        </div>
-        <div class="field">
-          <label for="chgConfirm">Confirm new password</label>
-          <input id="chgConfirm" type="password" autocomplete="new-password" required/>
-        </div>
-        <button class="btn primary" type="submit" id="chgSubmit">Update password</button>
-        <p class="auth-error" id="chgMsg" hidden></p>
-      </form>
-    </section>
     </div>
   </div>
-  <section class="panel card" id="holidayCard">
+
+  <div class="settings-panel" id="setPanelHoliday" hidden>
+<section class="panel card" id="holidayCard">
     <div class="home-card-head">
       <div>
         <h2>Public holidays</h2>
@@ -2289,10 +2282,43 @@
     </form>
     <div class="holiday-list" id="holidayRows"></div>
   </section>
-  <section class="panel card home-dir" id="homeDirectoryCard" hidden>
-    <h2>Staff directory</h2>
-    <div id="homeDirectory"></div>
-  </section>
+  </div>
+
+  <div class="settings-panel" id="setPanelBranch" hidden>
+    <div class="settings-panel-single">
+<section class="panel card" id="settingsCard">
+        <h2>Branch settings</h2>
+        <p class="hint">These settings save automatically and sync with the team.</p>
+        <div class="field">
+          <label for="branchInput">Branch name</label>
+          <input id="branchInput" maxlength="60" autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="sfInput">SuccessFactors link</label>
+          <input id="sfInput" maxlength="300" placeholder="https://..." autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label for="fioriInput">SAP Fiori link</label>
+          <input id="fioriInput" maxlength="300" placeholder="https://..." autocomplete="off"/>
+        </div>
+        <div class="field">
+          <label>Closed days (no auto schedule)</label>
+          <div class="days" id="dayToggles"></div>
+        </div>
+        <p class="hint" style="margin:-3px 0 11px">Thursday hours: 6:00 AM – 5:30 PM, with 5.5-hour shifts for every mechanic.</p>
+        <label class="check">
+          <input type="checkbox" id="resetWeekly"/>
+          <span>Restart lube rotation every Saturday</span>
+        </label>
+        <div class="backup-row">
+          <button type="button" class="btn" id="backupBtn">Backup data</button>
+          <button type="button" class="btn" id="restoreBtn">Restore</button>
+        </div>
+        <input type="file" id="restoreInput" accept="application/json,.json" hidden/>
+        <button type="button" class="btn danger" id="resetAllBtn" style="width:100%;justify-content:center">Reset all data</button>
+      </section>
+    </div>
+  </div>
 </div>
 
 <div class="sales-page" id="salesPage" hidden>
@@ -3737,6 +3763,11 @@
     settingsPage: document.getElementById("settingsPage"),
     settingsWho: document.getElementById("settingsWho"),
     settingsBranchName: document.getElementById("settingsBranchName"),
+    settingsSubtabs: document.getElementById("settingsSubtabs"),
+    setPanelAccount: document.getElementById("setPanelAccount"),
+    setPanelTemp: document.getElementById("setPanelTemp"),
+    setPanelHoliday: document.getElementById("setPanelHoliday"),
+    setPanelBranch: document.getElementById("setPanelBranch"),
     chgForm: document.getElementById("chgForm"),
     chgCurrent: document.getElementById("chgCurrent"),
     chgNew: document.getElementById("chgNew"),
@@ -5853,6 +5884,30 @@
     document.title = state.branch + " — " + label;
   }
 
+  var settingsSub = "account";
+  function applySettingsSub(sub, animate){
+    var valid = { account:1, temp:1, holiday:1, branch:1 };
+    if (!valid[sub]) sub = "account";
+    settingsSub = sub;
+    var panels = {
+      account: el.setPanelAccount,
+      temp: el.setPanelTemp,
+      holiday: el.setPanelHoliday,
+      branch: el.setPanelBranch
+    };
+    Object.keys(panels).forEach(function(key){
+      if (panels[key]) panels[key].hidden = key !== sub;
+    });
+    if (el.settingsSubtabs){
+      Array.prototype.forEach.call(el.settingsSubtabs.querySelectorAll("[data-settings-sub]"), function(btn){
+        var on = btn.getAttribute("data-settings-sub") === sub;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
+    if (animate && panels[sub]) animateView(panels[sub]);
+  }
+
   function renderSettings(){
     if (el.settingsBranchName) el.settingsBranchName.textContent = state.branch;
     if (document.activeElement !== el.branchInput) el.branchInput.value = state.branch;
@@ -7439,6 +7494,7 @@
     } else if (currentView === "settings"){
       renderSettings();
       renderTempShift();
+      applySettingsSub(settingsSub, false);
     } else if (currentView === "home"){
       renderMyLeave();
       renderHomeLube();
@@ -9661,6 +9717,12 @@
     toast("Cleared " + cleared + " temporary shift change" + (cleared === 1 ? "" : "s"));
   });
 
+  if (el.settingsSubtabs) el.settingsSubtabs.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-settings-sub]") : null;
+    if (!btn) return;
+    applySettingsSub(btn.getAttribute("data-settings-sub"), true);
+  });
+
   el.branchInput.addEventListener("keydown", function(e){
     if (e.key === "Enter"){ e.preventDefault(); el.branchInput.blur(); }
   });
@@ -9922,6 +9984,7 @@
   else if (mobileLayoutQuery.addListener) mobileLayoutQuery.addListener(enforceMobileTools);
 
   /* ============================== init ============================== */
+  applySettingsSub(settingsSub, false);
   enforceMobileTools();
   el.leaveStart.value = iso(TODAY);
   el.leaveEnd.value = iso(TODAY);
