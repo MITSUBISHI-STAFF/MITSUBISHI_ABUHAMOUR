@@ -779,8 +779,21 @@
   .settings-top .hint{max-width:820px;margin-top:4px}
   .settings-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
   @media (max-width:800px){.settings-grid{grid-template-columns:1fr}}
-  .settings-grid.settings-tools{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
-  @media (max-width:900px){.settings-grid.settings-tools{grid-template-columns:1fr}}
+  .settings-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;margin-bottom:16px}
+  .settings-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .settings-col > .card{margin:0}
+  @media (max-width:900px){
+    .settings-columns{grid-template-columns:1fr}
+    .settings-col{display:contents}
+    .settings-columns > .card{margin:0}
+    #accountCard{order:1}
+    #passwordCard{order:2}
+    #settingsCard{order:3}
+    #tempShiftCard{order:4}
+  }
+  .account-meta{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11px}
+  .account-meta span{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:750}
+  .account-meta b{color:var(--ink);font-weight:700;text-align:right}
   .role-mechanic .side{grid-template-columns:1fr!important}
 
   /* ---------- page tabs ---------- */
@@ -2147,39 +2160,14 @@
   <div class="settings-top">
     <div>
       <h2>Settings</h2>
-      <p class="hint">Manage your account. Your username stays the same.</p>
+      <p class="hint">Manage your account, branch settings, holidays and temporary shift cover.</p>
     </div>
   </div>
-  <div class="settings-grid">
-    <section class="panel card">
-      <h2>Account</h2>
-      <p class="hint" id="settingsWho">—</p>
-      <p class="hint">Your username cannot be changed.</p>
-    </section>
-    <section class="panel card">
-      <h2>Change password</h2>
-      <form id="chgForm">
-        <div class="field">
-          <label for="chgCurrent">Current password</label>
-          <input id="chgCurrent" type="password" autocomplete="current-password" required/>
-        </div>
-        <div class="field">
-          <label for="chgNew">New password</label>
-          <input id="chgNew" type="password" autocomplete="new-password" required/>
-        </div>
-        <div class="field">
-          <label for="chgConfirm">Confirm new password</label>
-          <input id="chgConfirm" type="password" autocomplete="new-password" required/>
-        </div>
-        <button class="btn primary" type="submit" id="chgSubmit">Update password</button>
-        <p class="auth-error" id="chgMsg" hidden></p>
-      </form>
-    </section>
-  </div>
-  <div class="settings-grid settings-tools">
-      <section class="panel card" id="settingsCard">
-        <h2>Settings</h2>
-        <p class="hint">Changes save automatically in this browser.</p>
+  <div class="settings-columns">
+    <div class="settings-col">
+<section class="panel card" id="settingsCard">
+        <h2>Branch settings</h2>
+        <p class="hint">These settings save automatically and sync with the team.</p>
         <div class="field">
           <label for="branchInput">Branch name</label>
           <input id="branchInput" maxlength="60" autocomplete="off"/>
@@ -2208,7 +2196,18 @@
         <input type="file" id="restoreInput" accept="application/json,.json" hidden/>
         <button type="button" class="btn danger" id="resetAllBtn" style="width:100%;justify-content:center">Reset all data</button>
       </section>
-      <section class="panel card" id="tempShiftCard">
+<section class="panel card" id="accountCard">
+      <h2>Account</h2>
+      <p class="hint" id="settingsWho">—</p>
+      <div class="account-meta">
+        <span>Department</span><b>Service</b>
+        <span>Branch</span><b id="settingsBranchName">—</b>
+      </div>
+      <p class="hint" style="margin-top:10px">Your username cannot be changed.</p>
+    </section>
+    </div>
+    <div class="settings-col">
+<section class="panel card" id="tempShiftCard">
         <h2>Temporary shift change</h2>
         <p class="hint">Emergency cover for specific dates only. The mechanic's default shift is not changed, and the schedule returns to normal after the last date.</p>
         <form id="tempShiftForm">
@@ -2243,7 +2242,26 @@
           </div>
         </form>
       </section>
-
+<section class="panel card" id="passwordCard">
+      <h2>Change password</h2>
+      <form id="chgForm">
+        <div class="field">
+          <label for="chgCurrent">Current password</label>
+          <input id="chgCurrent" type="password" autocomplete="current-password" required/>
+        </div>
+        <div class="field">
+          <label for="chgNew">New password</label>
+          <input id="chgNew" type="password" autocomplete="new-password" required/>
+        </div>
+        <div class="field">
+          <label for="chgConfirm">Confirm new password</label>
+          <input id="chgConfirm" type="password" autocomplete="new-password" required/>
+        </div>
+        <button class="btn primary" type="submit" id="chgSubmit">Update password</button>
+        <p class="auth-error" id="chgMsg" hidden></p>
+      </form>
+    </section>
+    </div>
   </div>
   <section class="panel card" id="holidayCard">
     <div class="home-card-head">
@@ -3718,6 +3736,7 @@
     tabSettings: document.getElementById("tabSettings"),
     settingsPage: document.getElementById("settingsPage"),
     settingsWho: document.getElementById("settingsWho"),
+    settingsBranchName: document.getElementById("settingsBranchName"),
     chgForm: document.getElementById("chgForm"),
     chgCurrent: document.getElementById("chgCurrent"),
     chgNew: document.getElementById("chgNew"),
@@ -5835,6 +5854,7 @@
   }
 
   function renderSettings(){
+    if (el.settingsBranchName) el.settingsBranchName.textContent = state.branch;
     if (document.activeElement !== el.branchInput) el.branchInput.value = state.branch;
     if (el.sfInput && document.activeElement !== el.sfInput) el.sfInput.value = state.successfactorsUrl || "";
     if (el.fioriInput && document.activeElement !== el.fioriInput) el.fioriInput.value = state.sapFioriUrl || "";
