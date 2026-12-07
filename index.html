@@ -1646,6 +1646,20 @@
   .home-page .card > .hint{margin-bottom:9px}
   #homeAlerts .home-alert-row:last-child{margin-bottom:0}
   .home-profile-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .home-announce-wrap{display:flex;flex-direction:column;gap:16px;max-width:900px}
+  #announceText{
+    width:100%;box-sizing:border-box;resize:vertical;min-height:96px;
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    background:#0f0f11;color:var(--ink);font:inherit;font-size:13px;line-height:1.5;
+  }
+  #announceText:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.15)}
+  .announce-row{background:#1c1c1f;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .announce-row:last-child{margin-bottom:0}
+  .announce-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:9.5px;font-weight:750;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .announce-meta b{color:#ff8a93}
+  .announce-text{font-size:12.5px;line-height:1.55;color:#e4e4e7;margin-top:5px;white-space:pre-line;overflow-wrap:anywhere}
+  .announce-del{border:0;background:transparent;color:#71717a;font-weight:800;font-size:14px;cursor:pointer;padding:0 2px}
+  .announce-del:hover{color:#ff8a93}
   .home-team-leave #homeTeamLeave .home-leave-row{margin-bottom:6px}
   .home-team-leave #homeTeamLeave .home-leave-row:last-child{margin-bottom:0}
   .home-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
@@ -1901,6 +1915,7 @@
   <div class="home-subtabs" id="homeSubtabs" role="tablist" aria-label="Home sections">
     <button type="button" class="home-subtab is-active" data-home-sub="dashboard" aria-selected="true">Dashboard</button>
     <button type="button" class="home-subtab" data-home-sub="profile" aria-selected="false">Profile &amp; links</button>
+    <button type="button" class="home-subtab" data-home-sub="announcements" aria-selected="false">Announcements</button>
   </div>
 
   <div class="home-panel" id="homePanelDashboard">
@@ -1999,6 +2014,25 @@
       <p class="hint" id="homeFioriHint"></p>
     </section>
     </div>
+    </div>
+  </div>
+
+  <div class="home-panel" id="homePanelAnnouncements" hidden>
+    <div class="home-announce-wrap">
+      <section class="panel card" id="announceComposerCard">
+        <div class="home-card-head"><h2>New announcement</h2><span class="hint">Visible to all staff</span></div>
+        <form id="announceForm">
+          <div class="field">
+            <label for="announceText">Message</label>
+            <textarea id="announceText" maxlength="800" rows="4" placeholder="Write a message for the team…"></textarea>
+          </div>
+          <button type="submit" class="btn primary" id="announcePost">Post announcement</button>
+        </form>
+      </section>
+      <section class="panel card">
+        <div class="home-card-head"><h2>Notice board</h2><span class="hint" id="announceCount"></span></div>
+        <div id="announceList"></div>
+      </section>
     </div>
   </div>
 
@@ -2941,6 +2975,8 @@
       leaves: [],
       /* Public holidays: { id, name, start, end } — branch-wide non-working dates. */
       holidays: [],
+      /* Supervisor announcements shown on the Home → Announcements subtab. */
+      announcements: [],
       days: {},
       /* Monthly inventory, Abu Hamour only. */
       inventory: seedInventory(),
@@ -2985,6 +3021,26 @@
       });
     } else {
       s.officeStaff = seedOfficeStaff();
+    }
+
+    /* Supervisor announcements (read by every signed-in user). */
+    s.announcements = [];
+    if (Array.isArray(data.announcements)){
+      var seenAnnounce = {};
+      data.announcements.forEach(function(a){
+        if (!a || typeof a !== "object") return;
+        var text = String(a.text == null ? "" : a.text).replace(/\r\n?/g, "\n").trim().slice(0, 800);
+        if (!text) return;
+        var aid = a.id ? String(a.id) : uid();
+        if (seenAnnounce[aid]) aid = uid();
+        seenAnnounce[aid] = true;
+        s.announcements.push({
+          id: aid,
+          text: text,
+          author: cleanText(a.author, 60) || "Supervisor",
+          createdAt: typeof a.createdAt === "string" ? a.createdAt : new Date().toISOString()
+        });
+      });
     }
 
     var validIds = {};
@@ -3944,6 +4000,12 @@
     homeSubtabs: document.getElementById("homeSubtabs"),
     homePanelDashboard: document.getElementById("homePanelDashboard"),
     homePanelProfile: document.getElementById("homePanelProfile"),
+    homePanelAnnouncements: document.getElementById("homePanelAnnouncements"),
+    announceComposerCard: document.getElementById("announceComposerCard"),
+    announceForm: document.getElementById("announceForm"),
+    announceText: document.getElementById("announceText"),
+    announceList: document.getElementById("announceList"),
+    announceCount: document.getElementById("announceCount"),
     homeDate: document.getElementById("homeDate"),
     homeDayStatus: document.getElementById("homeDayStatus"),
     homeTodayDate: document.getElementById("homeTodayDate"),
@@ -5023,10 +5085,11 @@
 
   var homeSub = "dashboard";
   function applyHomeSub(sub, animate){
-    if (sub !== "profile") sub = "dashboard";
+    if (["dashboard","profile","announcements"].indexOf(sub) === -1) sub = "dashboard";
     homeSub = sub;
     if (el.homePanelDashboard) el.homePanelDashboard.hidden = sub !== "dashboard";
     if (el.homePanelProfile) el.homePanelProfile.hidden = sub !== "profile";
+    if (el.homePanelAnnouncements) el.homePanelAnnouncements.hidden = sub !== "announcements";
     if (el.homePage) el.homePage.classList.toggle("home-profile-view", sub === "profile");
     if (el.homeSubtabs){
       Array.prototype.forEach.call(el.homeSubtabs.querySelectorAll("[data-home-sub]"), function(btn){
@@ -5035,8 +5098,9 @@
         btn.setAttribute("aria-selected", on ? "true" : "false");
       });
     }
+    if (sub === "announcements") renderAnnouncements();
     if (animate){
-      var panel = sub === "profile" ? el.homePanelProfile : el.homePanelDashboard;
+      var panel = sub === "profile" ? el.homePanelProfile : (sub === "announcements" ? el.homePanelAnnouncements : el.homePanelDashboard);
       if (panel) animateView(panel);
     }
   }
@@ -5187,6 +5251,32 @@
     });
   }
 
+  function renderAnnouncements(){
+    if (!el.announceList) return;
+    var ro = isReadOnly();
+    if (el.announceComposerCard) el.announceComposerCard.hidden = ro;
+    var items = (state.announcements || []).slice().sort(function(a, b){
+      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    });
+    if (el.announceCount) el.announceCount.textContent = items.length + " message" + (items.length === 1 ? "" : "s");
+    if (!items.length){
+      el.announceList.innerHTML = '<p class="hint">No announcements yet.' + (ro ? "" : " Post the first message above.") + '</p>';
+      return;
+    }
+    el.announceList.innerHTML = items.map(function(a){
+      var when = "";
+      try {
+        when = new Date(a.createdAt).toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+      } catch (err){ when = ""; }
+      return '<div class="announce-row">' +
+        '<div class="announce-meta"><span><b>' + esc(a.author || "Supervisor") + '</b>' + (when ? " · " + esc(when) : "") + '</span>' +
+          (ro ? "" : '<button type="button" class="announce-del" data-announce-del="' + esc(a.id) + '" title="Delete announcement" aria-label="Delete announcement">✕</button>') +
+        '</div>' +
+        '<div class="announce-text">' + esc(a.text) + '</div>' +
+      '</div>';
+    }).join("");
+  }
+
   function loadHome(){
     if (!el.homePage) return;
     applyHomeSub(homeSub, false);
@@ -5195,6 +5285,7 @@
     if (el.homeDocsBtn) el.homeDocsBtn.hidden = isReadOnly();
     updateSfLink();
     renderHomeDashboard();
+    renderAnnouncements();
     renderMyLeave();
     renderHomeLube();
     if (!supa || !supaUser){
@@ -7815,6 +7906,7 @@
       applySettingsSub(settingsSub, false);
     } else if (currentView === "home"){
       renderHomeDashboard();
+      renderAnnouncements();
       renderMyLeave();
       renderHomeLube();
     }
@@ -7836,7 +7928,7 @@
     if (!el.inventoryPage.hidden) renderInventory();
     if (!el.productivityPage.hidden) renderProductivity();
     updateSfLink();
-    if (currentView === "home"){ renderHomeDashboard(); renderMyLeave(); renderHomeLube(); }
+    if (currentView === "home"){ renderHomeDashboard(); renderAnnouncements(); renderMyLeave(); renderHomeLube(); }
     scheduleDirty = false;
   }
 
@@ -10233,6 +10325,34 @@
   if (el.homeSubtabs) el.homeSubtabs.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-sub]") : null;
     if (btn) applyHomeSub(btn.getAttribute("data-home-sub"), true);
+  });
+  if (el.announceForm) el.announceForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (isReadOnly()) return;
+    var text = String(el.announceText ? el.announceText.value : "").replace(/\r\n?/g, "\n").trim().slice(0, 800);
+    if (!text){ toast("Write the announcement first"); if (el.announceText) el.announceText.focus(); return; }
+    if (!Array.isArray(state.announcements)) state.announcements = [];
+    state.announcements.push({
+      id: uid(),
+      text: text,
+      author: supaUser ? supaDisplayName(supaUser) : "Supervisor",
+      createdAt: new Date().toISOString()
+    });
+    if (state.announcements.length > 50) state.announcements = state.announcements.slice(-50);
+    if (el.announceText) el.announceText.value = "";
+    commit();
+    renderAnnouncements();
+    toast("Announcement posted");
+  });
+  if (el.announceList) el.announceList.addEventListener("click", async function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-announce-del]") : null;
+    if (!btn || isReadOnly()) return;
+    if (!(await askConfirm("Delete this announcement?\n\nThis cannot be undone.", { title:"Delete announcement?" }))) return;
+    var id = btn.getAttribute("data-announce-del");
+    state.announcements = (state.announcements || []).filter(function(a){ return a.id !== id; });
+    commit();
+    renderAnnouncements();
+    toast("Announcement deleted");
   });
   if (el.homeLubeWeek) el.homeLubeWeek.addEventListener("click", jumpToLube);
   if (el.sfInput) el.sfInput.addEventListener("change", function(){
