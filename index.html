@@ -7450,10 +7450,11 @@
       .toLocaleDateString("en-US", { month:"short", year:"numeric" });
   }
   /* Conflict rules:
-     - Any two staff (mechanics or office) with overlapping leave dates.
+     - Overlapping dates, checked separately inside each group:
+       mechanics, Service Advisor/Head of Branch, Cashiers, other office staff.
      - Two mechanics with annual leave in the same calendar month (PP is ignored here).
-     - Three or more mechanics with annual leave in the same week.
-     - Two or more mechanics with PP leave in the same week. */
+     - Three or more mechanics on leave in the same week, whatever the leave type(s).
+     - Two or more mechanics whose leave is PP only, in the same week. */
   function leaveWeekKey(dateStr){
     var d = parseISO(dateStr);
     d.setDate(d.getDate() - ((d.getDay() + 1) % 7));
@@ -7477,6 +7478,20 @@
     });
     return out;
   }
+  function leaveStaffGroup(staff){
+    if (!staff) return "";
+    if (staff.kind === "mechanic") return "mechanic";
+    var role = String(staff.role || "").toLowerCase();
+    if (/service advisor|branch head|head of branch|reception supervisor|reception manager|manager|supervisor/.test(role)) return "advisor";
+    if (/cashier|admin/.test(role)) return "cashier";
+    return "office";
+  }
+  function leaveGroupLabel(group){
+    if (group === "mechanic") return "Mechanics";
+    if (group === "advisor") return "Service Advisor / Head of Branch";
+    if (group === "cashier") return "Cashiers";
+    return "Office staff";
+  }
   function makeLeaveConflict(kind, metaList, months, weeks){
     var uniq = uniqueStaffMetas(metaList);
     return {
@@ -7496,6 +7511,7 @@
       return {
         leave: l,
         staff: staffById(l.mechId),
+        group: leaveStaffGroup(staffById(l.mechId)),
         types: leaveTypes(l.type),
         months: leaveMonthKeys(l),
         weeks: leaveWeekKeys(l)
@@ -7503,13 +7519,14 @@
     });
     var list = [];
 
-    /* 1. Any two different staff with overlapping dates. */
+    /* 1. Overlapping dates inside the same staff group only. */
     var parent = metas.map(function(_, i){ return i; });
     function find(i){ while (parent[i] !== i){ parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
     function union(a, b){ var ra = find(a), rb = find(b); if (ra !== rb) parent[rb] = ra; }
     for (var i = 0; i < metas.length; i++){
       for (var j = i + 1; j < metas.length; j++){
         if (metas[i].leave.mechId === metas[j].leave.mechId) continue;
+        if (metas[i].group !== metas[j].group) continue;
         if (metas[i].leave.start <= metas[j].leave.end && metas[j].leave.start <= metas[i].leave.end){
           union(i, j);
         }
@@ -7523,7 +7540,11 @@
     });
     Object.keys(dateGroups).forEach(function(root){
       var group = dateGroups[root];
-      if (uniqueStaffMetas(group).length >= 2) list.push(makeLeaveConflict("dates", group));
+      if (uniqueStaffMetas(group).length >= 2){
+        var conflict = makeLeaveConflict("dates", group);
+        conflict.scope = leaveGroupLabel(group[0].group);
+        list.push(conflict);
+      }
     });
 
     /* 2. Two mechanics with annual leave in the same month. */
@@ -7541,33 +7562,31 @@
       }
     });
 
-    /* 3. Three or more mechanics with annual leave in the same week. */
-    var annualWeeks = {}, ppWeeks = {};
+    /* 3. Three or more mechanics on leave in the same week, whatever the type.
+          A combined leave (annual + PP, etc.) counts the mechanic only once. */
+    var mechWeeks = {}, ppOnlyWeeks = {};
     metas.forEach(function(m){
       if (m.staff.kind !== "mechanic") return;
-      if (m.types.indexOf("annual") > -1){
-        m.weeks.forEach(function(k){
-          if (!annualWeeks[k]) annualWeeks[k] = [];
-          annualWeeks[k].push(m);
-        });
-      }
-      if (m.types.indexOf("pp") > -1){
-        m.weeks.forEach(function(k){
-          if (!ppWeeks[k]) ppWeeks[k] = [];
-          ppWeeks[k].push(m);
-        });
-      }
+      m.weeks.forEach(function(k){
+        if (!mechWeeks[k]) mechWeeks[k] = [];
+        mechWeeks[k].push(m);
+        if (m.types.length === 1 && m.types[0] === "pp"){
+          if (!ppOnlyWeeks[k]) ppOnlyWeeks[k] = [];
+          ppOnlyWeeks[k].push(m);
+        }
+      });
     });
-    Object.keys(annualWeeks).sort().forEach(function(k){
-      if (uniqueStaffMetas(annualWeeks[k]).length >= 3){
-        list.push(makeLeaveConflict("annual-week", annualWeeks[k], [], [k]));
+    Object.keys(mechWeeks).sort().forEach(function(k){
+      if (uniqueStaffMetas(mechWeeks[k]).length >= 3){
+        list.push(makeLeaveConflict("week-3", mechWeeks[k], [], [k]));
       }
     });
 
-    /* 4. Two or more mechanics with PP leave in the same week. */
-    Object.keys(ppWeeks).sort().forEach(function(k){
-      if (uniqueStaffMetas(ppWeeks[k]).length >= 2){
-        list.push(makeLeaveConflict("pp-week", ppWeeks[k], [], [k]));
+    /* 4. Two mechanics whose leave is PP only, in the same week.
+          Combined annual + PP leaves are handled by the 3-mechanic rule above. */
+    Object.keys(ppOnlyWeeks).sort().forEach(function(k){
+      if (uniqueStaffMetas(ppOnlyWeeks[k]).length >= 2){
+        list.push(makeLeaveConflict("pp-week", ppOnlyWeeks[k], [], [k]));
       }
     });
 
@@ -7635,16 +7654,18 @@
           }).join(", ");
           var kinds = c.kinds || [c.kind];
           var detail = kinds.map(function(k){
-            if (k === "dates") return '<span class="conflict-kind">Same leave dates</span>';
+            if (k === "dates"){
+              return '<span class="conflict-kind">Same leave dates</span>' + (c.scope ? " · " + esc(c.scope) : "");
+            }
             if (k === "annual-month"){
               return '<span class="conflict-kind">Annual · same month</span> ' +
                 esc(c.months.map(leaveMonthLabel).join(", "));
             }
-            if (k === "annual-week"){
-              return '<span class="conflict-kind">Annual · 3+ in same week</span> ' +
+            if (k === "week-3"){
+              return '<span class="conflict-kind">3+ mechanics · same week</span> ' +
                 esc(c.weeks.map(leaveWeekLabel).join(", "));
             }
-            return '<span class="conflict-kind">PP · 2+ in same week</span> ' +
+            return '<span class="conflict-kind">PP only · 2+ in same week</span> ' +
               esc(c.weeks.map(leaveWeekLabel).join(", "));
           }).join(" &nbsp;·&nbsp; ");
           return "<li>" + names + " — " + detail + "</li>";
