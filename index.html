@@ -1642,6 +1642,19 @@
   .home-prod-best b{color:#f4f4f5}
   .home-actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
   .home-actions-grid .btn{justify-content:center}
+  .home-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .home-subtab{
+    border:1px solid var(--line);background:var(--card);color:var(--muted);
+    border-radius:999px;padding:7px 15px;font-size:12px;font-weight:750;
+    font-family:inherit;cursor:pointer;
+  }
+  .home-subtab:hover{border-color:rgba(230,0,18,.4);color:var(--ink)}
+  .home-subtab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .home-panel{position:relative;z-index:1}
+  .home-panel[hidden]{display:none}
+  .home-page.home-profile-view .home-car{display:none}
+  .home-profile-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px;align-items:start}
+  @media (max-width:900px){.home-profile-grid{grid-template-columns:1fr}}
   @media (max-width:780px){
     .home-page{padding:14px}
     .home-grid{grid-template-columns:1fr}
@@ -1660,7 +1673,7 @@
     content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
     background:radial-gradient(700px 340px at 105% -10%, rgba(230,0,18,.22), rgba(230,0,18,0) 60%);
   }
-  .home-page > .home-hero,.home-page > .home-grid{position:relative;z-index:1}
+  .home-page > .home-hero,.home-page > .home-panel{position:relative;z-index:1}
   .home-car{
     position:absolute;right:-40px;bottom:-50px;width:560px;max-width:62vw;height:auto;opacity:.55;
     pointer-events:none;z-index:0;display:block;
@@ -1858,40 +1871,75 @@
       <button type="button" class="btn primary" id="homePrint">Print schedule</button>
     </div>
   </div>
-  <div class="home-grid">
-    <section class="panel card home-wide home-today-card">
+  <div class="home-subtabs" id="homeSubtabs" role="tablist" aria-label="Home sections">
+    <button type="button" class="home-subtab is-active" data-home-sub="dashboard" aria-selected="true">Dashboard</button>
+    <button type="button" class="home-subtab" data-home-sub="profile" aria-selected="false">Profile &amp; links</button>
+  </div>
+
+  <div class="home-panel" id="homePanelDashboard">
+    <div class="home-grid">
+<section class="panel card home-wide home-today-card">
       <div class="home-card-head">
         <h2>Today at a glance</h2>
         <span class="hint" id="homeTodayDate"></span>
       </div>
       <div id="homeToday"></div>
     </section>
-    <section class="panel card home-wide home-alerts-card" id="homeAlertsCard" hidden>
+<section class="panel card home-wide home-alerts-card" id="homeAlertsCard" hidden>
       <div class="home-card-head"><h2>Action needed</h2></div>
       <div id="homeAlerts"></div>
     </section>
-    <section class="panel card home-sales-card" id="homeSalesCard">
+<section class="panel card home-sales-card" id="homeSalesCard">
       <div class="home-card-head">
         <h2>Sales pulse</h2>
         <button type="button" class="btn" data-home-go="sales">Daily Sales</button>
       </div>
       <div id="homeSalesPulse"></div>
     </section>
-    <section class="panel card home-prod-card" id="homeProdCard">
+<section class="panel card home-prod-card" id="homeProdCard">
       <div class="home-card-head">
         <h2>Productivity pulse</h2>
         <button type="button" class="btn" data-home-go="productivity">Productivity</button>
       </div>
       <div id="homeProdPulse"></div>
     </section>
-    <section class="panel card home-team-leave" id="homeTeamLeaveCard">
+<section class="panel card home-team-leave" id="homeTeamLeaveCard">
       <div class="home-card-head">
         <h2>Team leave · next 7 days</h2>
         <button type="button" class="btn" data-home-go="leave">Leave Plan</button>
       </div>
       <div id="homeTeamLeave"></div>
     </section>
-    <section class="panel card">
+<section class="panel card" id="homeLubeCard" hidden>
+      <div class="home-card-head">
+        <h2>Lube service today</h2>
+        <button type="button" class="btn" id="homeLubeWeek">View lube week</button>
+      </div>
+      <div id="homeLube"></div>
+    </section>
+<section class="panel card home-actions-card">
+      <h2>Quick actions</h2>
+      <div class="home-actions-grid">
+        <button type="button" class="btn" data-home-go="schedule">Schedule</button>
+        <button type="button" class="btn" data-home-go="timesheet" data-sup>Timesheet</button>
+        <button type="button" class="btn" data-home-go="leave">Leave Plan</button>
+        <button type="button" class="btn" data-home-go="productivity" data-sup>Productivity</button>
+        <button type="button" class="btn" data-home-go="sales" data-sup>Daily Sales</button>
+        <button type="button" class="btn" data-home-go="inventory" data-sup>Inventory</button>
+        <button type="button" class="btn" data-home-go="docs" data-sup id="homeDocsBtn">Documents</button>
+        <button type="button" class="btn" data-home-go="settings" data-sup>Settings</button>
+      </div>
+    </section>
+<section class="panel card">
+      <h2>My leave</h2>
+      <div id="homeLeave"><p class="hint">Loading…</p></div>
+    </section>
+    </div>
+  </div>
+
+  <div class="home-panel" id="homePanelProfile" hidden>
+    <div class="home-profile-grid">
+<section class="panel card">
       <div class="home-card-head">
         <h2>My profile</h2>
         <div class="home-profile-actions">
@@ -1916,38 +1964,16 @@
         <p class="auth-error" id="profileMsg" hidden></p>
       </form>
     </section>
-    <section class="panel card" id="homeLubeCard" hidden>
-      <div class="home-card-head">
-        <h2>Lube service today</h2>
-        <button type="button" class="btn" id="homeLubeWeek">View lube week</button>
-      </div>
-      <div id="homeLube"></div>
-    </section>
-    <section class="panel card home-actions-card">
-      <h2>Quick actions</h2>
-      <div class="home-actions-grid">
-        <button type="button" class="btn" data-home-go="schedule">Schedule</button>
-        <button type="button" class="btn" data-home-go="timesheet" data-sup>Timesheet</button>
-        <button type="button" class="btn" data-home-go="leave">Leave Plan</button>
-        <button type="button" class="btn" data-home-go="productivity" data-sup>Productivity</button>
-        <button type="button" class="btn" data-home-go="sales" data-sup>Daily Sales</button>
-        <button type="button" class="btn" data-home-go="inventory" data-sup>Inventory</button>
-        <button type="button" class="btn" data-home-go="docs" data-sup id="homeDocsBtn">Documents</button>
-        <button type="button" class="btn" data-home-go="settings" data-sup>Settings</button>
-      </div>
-    </section>
-    <section class="panel card">
-      <h2>My leave</h2>
-      <div id="homeLeave"><p class="hint">Loading…</p></div>
-    </section>
-    <section class="panel card">
+<section class="panel card">
       <h2>Useful links</h2>
       <a class="btn" id="homeSf" target="_blank" rel="noopener">Open SuccessFactors</a>
       <p class="hint" id="homeSfHint"></p>
       <a class="btn" id="homeFiori" target="_blank" rel="noopener">Open SAP Fiori</a>
       <p class="hint" id="homeFioriHint"></p>
     </section>
+    </div>
   </div>
+
   <picture class="home-car" aria-hidden="true">
     <source srcset="mitsubishi-car.webp" type="image/webp"/>
     <img src="mitsubishi-car.png" alt=""/>
@@ -3891,6 +3917,9 @@
     homePage: document.getElementById("homePage"),
     homeWelcome: document.getElementById("homeWelcome"),
     homeRole: document.getElementById("homeRole"),
+    homeSubtabs: document.getElementById("homeSubtabs"),
+    homePanelDashboard: document.getElementById("homePanelDashboard"),
+    homePanelProfile: document.getElementById("homePanelProfile"),
     homeDate: document.getElementById("homeDate"),
     homeDayStatus: document.getElementById("homeDayStatus"),
     homeTodayDate: document.getElementById("homeTodayDate"),
@@ -4968,6 +4997,26 @@
     }).join("");
   }
 
+  var homeSub = "dashboard";
+  function applyHomeSub(sub, animate){
+    if (sub !== "profile") sub = "dashboard";
+    homeSub = sub;
+    if (el.homePanelDashboard) el.homePanelDashboard.hidden = sub !== "dashboard";
+    if (el.homePanelProfile) el.homePanelProfile.hidden = sub !== "profile";
+    if (el.homePage) el.homePage.classList.toggle("home-profile-view", sub === "profile");
+    if (el.homeSubtabs){
+      Array.prototype.forEach.call(el.homeSubtabs.querySelectorAll("[data-home-sub]"), function(btn){
+        var on = btn.getAttribute("data-home-sub") === sub;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
+    if (animate){
+      var panel = sub === "profile" ? el.homePanelProfile : el.homePanelDashboard;
+      if (panel) animateView(panel);
+    }
+  }
+
   function homeGreeting(){
     var h = new Date().getHours();
     var part = h < 12 ? "Good morning" : (h < 17 ? "Good afternoon" : "Good evening");
@@ -5115,6 +5164,7 @@
 
   function loadHome(){
     if (!el.homePage) return;
+    applyHomeSub(homeSub, false);
     if (el.homeWelcome) el.homeWelcome.textContent = homeGreeting();
     if (el.homeRole) el.homeRole.textContent = (isReadOnly() ? "Mechanic (read-only)" : "Supervisor") + (state.branch ? " · " + state.branch : "");
     if (el.homeDocsBtn) el.homeDocsBtn.hidden = isReadOnly();
@@ -10155,6 +10205,10 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-go]") : null;
     if (btn) setView(btn.getAttribute("data-home-go"));
   });
+  if (el.homeSubtabs) el.homeSubtabs.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-home-sub]") : null;
+    if (btn) applyHomeSub(btn.getAttribute("data-home-sub"), true);
+  });
   if (el.homeLubeWeek) el.homeLubeWeek.addEventListener("click", jumpToLube);
   if (el.homePrint) el.homePrint.addEventListener("click", function(){ renderPrint(); window.print(); });
   if (el.sfInput) el.sfInput.addEventListener("change", function(){
@@ -10230,6 +10284,7 @@
 
   /* ============================== init ============================== */
   applySettingsSub(settingsSub, false);
+  applyHomeSub(homeSub, false);
   enforceMobileTools();
   el.leaveStart.value = iso(TODAY);
   el.leaveEnd.value = iso(TODAY);
