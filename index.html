@@ -8033,16 +8033,27 @@
       var monthShort = xlMonthShort(cursor);
       var used = {};
       var ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
+      var TS_RED = "FFE60012", TS_DARK = "FF1F1F23", TS_GOLD = "FFFFC000";
+      var TS_SUB = "FFFFE7EA", TS_ALT = "FFF7F7F8", TS_WHITE = "FFFFFFFF";
+      var TS_HEAD = "FF2B2B30", TS_LINE_SOFT = "FFDDDDDD";
 
-      function boxBorder(ws, r1, c1, r2, c2, style){
+      function fillRange(ws, r1, c1, r2, c2, argb){
+        for (var rr = r1; rr <= r2; rr++){
+          for (var cc = c1; cc <= c2; cc++){
+            ws.getCell(rr, cc).fill = { type:"pattern", pattern:"solid", fgColor:{ argb: argb } };
+          }
+        }
+      }
+      function boxBorder(ws, r1, c1, r2, c2, style, color){
         for (var rr = r1; rr <= r2; rr++){
           for (var cc = c1; cc <= c2; cc++){
             var cell = ws.getCell(rr, cc);
             var b = {};
-            if (rr === r1) b.top = { style: style };
-            if (rr === r2) b.bottom = { style: style };
-            if (cc === c1) b.left = { style: style };
-            if (cc === c2) b.right = { style: style };
+            var edge = { style: style, color:{ argb: color || "FF8A0009" } };
+            if (rr === r1) b.top = edge;
+            if (rr === r2) b.bottom = edge;
+            if (cc === c1) b.left = edge;
+            if (cc === c2) b.right = edge;
             if (Object.keys(b).length) cell.border = b;
           }
         }
@@ -8062,26 +8073,41 @@
           { width:12.43 }, { width:17.43 }, { width:14.71 }, { width:11.14 }, { width:7.43 },
           { width:12 }, { width:8.86 }, { width:54.86 }, { width:13.57 }, { width:13.14 }, { width:12.57 }
         ];
+        ws.pageSetup.printTitlesRow = "4:5";
+        ws.properties.tabColor = { argb: TS_RED };
 
         ws.mergeCells("B1:K2");
         var tc = ws.getCell("B1");
         tc.value = title;
-        tc.font = { bold:true, size:26 };
+        tc.font = { bold:true, size:24, color:{ argb: TS_WHITE } };
         tc.alignment = { horizontal:"center", vertical:"middle" };
-        boxBorder(ws, 1, 2, 2, 11, "medium");
+        fillRange(ws, 1, 2, 2, 11, TS_RED);
+        boxBorder(ws, 1, 2, 2, 11, "medium", "FF9A000C");
+        ws.getRow(1).height = 31;
+        ws.getRow(2).height = 31;
+        ws.getRow(3).height = 6;
+        fillRange(ws, 3, 2, 3, 11, TS_GOLD);
 
+        ["A4:A5","B4:B5","C4:D4","E4:E5","F4:F5","G4:G5","H4:H5","I4:I5","J4:J5","K4:K5"].forEach(function(rng){
+          ws.mergeCells(rng);
+        });
         var headers = {
-          A4:"DATE", B4:"SAP", C4:"Time", E4:"Break", F4:"Hours", G4:"Flat",
-          H4:"TYPE OF", I4:"Technician", J4:"Group Leader", K4:"Description",
-          C5:"In", D5:"Out", E5:"Time", G5:"Rate", H5:"WORK"
+          A4:"DATE", B4:"SAP", C4:"TIME", C5:"In", D5:"Out",
+          E4:"BREAK TIME", F4:"HOURS", G4:"FLAT RATE",
+          H4:"TYPE OF WORK", I4:"TECHNICIAN", J4:"GROUP LEADER", K4:"DESCRIPTION"
         };
         Object.keys(headers).forEach(function(addr){
           var c = ws.getCell(addr);
           c.value = headers[addr];
-          c.font = { bold:true, size:11 };
+          c.font = { bold:true, size:10.5, color:{ argb: TS_WHITE } };
           c.alignment = { horizontal:"center", vertical:"middle", wrapText:true };
         });
+        fillRange(ws, 4, 1, 5, 11, TS_HEAD);
+        fillRange(ws, 4, 8, 5, 8, "FFB00016");
         xlBorderRange(ws, 4, 1, 5, 11);
+        boxBorder(ws, 4, 1, 5, 11, "medium", "FFB00016");
+        ws.getRow(4).height = 20;
+        ws.getRow(5).height = 20;
 
         var crew = entry.crew.filter(function(x){
           var b = jobBlock(entry.key, x.mechanic.id, false);
@@ -8121,26 +8147,37 @@
         });
 
         var helperTypes = tsHelperTypes(entry.key);
-        var row = 6, grandHours = 0, grandRate = 0, groupIndex = 0;
+        var row = 6, grandHours = 0, grandRate = 0, groupIndex = 0, mechIndex = 0;
         var group = { leader:null, hours:0, rate:0, count:0 };
 
         function flushGroup(){
           if (!group.count) return;
-          row++; /* blank separator like the template */
+          ws.mergeCells(row, 1, row, 5);
+          fillRange(ws, row, 1, row, 11, TS_SUB);
           if (groupIndex > 0){
             var lc = ws.getCell("A" + row);
             lc.value = "Total Hours Worked For " + (ORD[groupIndex] || ((groupIndex + 1) + "th")) + " SHIFT";
-            lc.font = { bold:true, size:11 };
+            lc.font = { bold:true, size:11, color:{ argb:"FF7A0010" } };
+            lc.alignment = { horizontal:"left", vertical:"middle" };
           }
           var f = ws.getCell("F" + row);
           var g = ws.getCell("G" + row);
           f.value = xlRound(group.hours);
           g.value = xlRound(group.rate);
-          f.font = { bold:true, size:11 };
-          g.font = { bold:true, size:11 };
+          f.font = { bold:true, size:11, color:{ argb:"FF7A0010" } };
+          g.font = { bold:true, size:11, color:{ argb:"FF7A0010" } };
           f.numFmt = "0.00";
           g.numFmt = "0.00";
+          f.alignment = { horizontal:"right", vertical:"middle" };
+          g.alignment = { horizontal:"right", vertical:"middle" };
           xlBorderRange(ws, row, 1, row, 11);
+          for (var cc = 1; cc <= 11; cc++){
+            var bc = ws.getCell(row, cc);
+            bc.border = Object.assign({}, bc.border, { top:{ style:"medium", color:{ argb:"FFB00016" } } });
+          }
+          ws.getRow(row).height = 18;
+          row++;
+          ws.getRow(row).height = 7;
           row++;
           groupIndex++;
           group = { leader:null, hours:0, rate:0, count:0 };
@@ -8154,6 +8191,8 @@
           if (group.count && group.leader !== leader) flushGroup();
           group.leader = leader;
 
+          var mechStart = row;
+          var mechFill = mechIndex % 2 ? TS_ALT : TS_WHITE;
           var jobs = block.rows.length ? block.rows : [null];
           jobs.forEach(function(job){
             var hrs = job ? jobHours(job) : 0;
@@ -8178,29 +8217,49 @@
             vals.forEach(function(v, i){
               var cell = ws.getCell(row, i + 1);
               cell.value = v;
-              cell.font = { size:11 };
+              cell.font = { size:10.5, color:{ argb:"FF2A2A2E" } };
               cell.alignment = { vertical:"middle", wrapText: i === 7 || i === 10 };
+              cell.fill = { type:"pattern", pattern:"solid", fgColor:{ argb: mechFill } };
               if (i === 1){ cell.numFmt = "@"; }
-              if (i === 2 || i === 3 || i === 4 || i === 5 || i === 6){ cell.numFmt = "0.00"; }
+              if (i === 2 || i === 3 || i === 4 || i === 5 || i === 6){ cell.numFmt = "0.00"; cell.alignment = { horizontal:"right", vertical:"middle" }; }
+              if (i === 8){ cell.font = { size:10.5, bold:true, color:{ argb:"FF2A2A2E" } }; }
+              if (i === 9){ cell.font = { size:10.5, bold:true, color:{ argb:"FF7A0010" } }; }
               xlBorder(cell);
             });
+            ws.getRow(row).height = 16;
             row++;
           });
+          var lastMechRow = row - 1;
+          for (var bcc = 1; bcc <= 11; bcc++){
+            var bcell = ws.getCell(lastMechRow, bcc);
+            bcell.border = Object.assign({}, bcell.border, { bottom:{ style:"medium", color:{ argb:"FFB00016" } } });
+          }
+          ws.getRow(row).height = 8;
+          fillRange(ws, row, 1, row, 11, "FFFFF2F3");
+          row++;
+          mechIndex++;
         });
         flushGroup();
 
+        ws.mergeCells(row, 1, row, 5);
         var gt = ws.getCell("A" + row);
         gt.value = "GRAND TOTAL HOURS WORKED";
-        gt.font = { bold:true, size:11 };
+        gt.font = { bold:true, size:12, color:{ argb: TS_WHITE } };
+        gt.alignment = { horizontal:"left", vertical:"middle" };
         var f = ws.getCell("F" + row);
         var g = ws.getCell("G" + row);
         f.value = xlRound(grandHours);
         g.value = xlRound(grandRate);
-        f.font = { bold:true, size:11 };
-        g.font = { bold:true, size:11 };
+        f.font = { bold:true, size:12, color:{ argb: TS_WHITE } };
+        g.font = { bold:true, size:12, color:{ argb: TS_WHITE } };
         f.numFmt = "0.00";
         g.numFmt = "0.00";
+        f.alignment = { horizontal:"right", vertical:"middle" };
+        g.alignment = { horizontal:"right", vertical:"middle" };
+        fillRange(ws, row, 1, row, 11, TS_RED);
         xlBorderRange(ws, row, 1, row, 11);
+        boxBorder(ws, row, 1, row, 11, "medium", "FF8A0009");
+        ws.getRow(row).height = 24;
       });
 
       return xlSave(wb, "TIMESHEET-" + monthShort + "-" + y + ".xlsx");
@@ -8524,6 +8583,21 @@
       return { attended: prodRound(t.attended), worked: prodRound(t.worked), idle: prodRound(t.idle) };
     }
 
+    var PR_RED = "FFE60012", PR_RED_DARK = "FF9A000C", PR_DARK = "FF1F1F23";
+    var PR_GOLD = "FFFFC000", PR_WHITE = "FFFFFFFF", PR_ALT = "FFF7F7F8";
+    var PR_QC = "FFEFF6FF", PR_TOTAL = "FFFFE4E8", PR_LINE = "FFDDDDDD";
+    function pFill(cell, argb){ cell.fill = { type:"pattern", pattern:"solid", fgColor:{ argb: argb } }; }
+    function pFillRange(ws, r1, c1, r2, c2, argb){
+      for (var rr = r1; rr <= r2; rr++) for (var cc = c1; cc <= c2; cc++) pFill(ws.getCell(rr, cc), argb);
+    }
+    function pWeekDividers(ws, r1, r2){
+      [4,7,10,13,16,19,22].forEach(function(cc){
+        for (var rr = r1; rr <= r2; rr++){
+          var cell = ws.getCell(rr, cc);
+          cell.border = Object.assign({}, cell.border, { left:{ style:"medium", color:{ argb:"FFC9C9C9" } } });
+        }
+      });
+    }
     function borderCell(cell, size){
       xlBorder(cell);
       if (size) cell.font = { size: size };
@@ -8543,17 +8617,28 @@
     }
     function setPercent(ws, row, col, value, size){
       var c = ws.getCell(row, col);
-      if (value == null || !isFinite(value)){ c.value = null; }
-      else { c.value = value; c.numFmt = "0.00%"; }
-      c.font = { size: size || 12 };
+      var fc = null, bg = null;
+      if (value == null || !isFinite(value)){
+        c.value = null;
+      } else {
+        c.value = value;
+        c.numFmt = "0.00%";
+        if (value >= 0.95){ bg = "FF146C43"; fc = PR_WHITE; }
+        else if (value >= 0.85){ bg = "FFD1FAE5"; fc = "FF065F46"; }
+        else if (value >= 0.70){ bg = "FFFEF3C7"; fc = "FF92400E"; }
+        else { bg = "FFFEE2E2"; fc = "FF991B1B"; }
+      }
+      c.font = { bold:true, size: size || 11, color: fc ? { argb: fc } : { argb:"FF2A2A2E" } };
       c.alignment = { horizontal:"right", vertical:"middle" };
+      if (bg) pFill(c, bg);
       xlBorder(c);
     }
     function headerCell(ws, row, col, value, size){
       var c = ws.getCell(row, col);
       c.value = value;
-      c.font = { bold:true, size: size || 12 };
+      c.font = { bold:true, size: size || 11, color:{ argb: PR_WHITE } };
       c.alignment = { horizontal:"center", vertical:"middle", wrapText:true };
+      pFill(c, PR_DARK);
       xlBorder(c);
     }
 
@@ -8575,20 +8660,29 @@
         ws.mergeCells("A9:AA9");
         var t = ws.getCell("A9");
         t.value = monthly ? "MONTHLY WORKSHOP PRODUCTIVITY REPORT" : "WORKSHOP PRODUCTIVITY REPORT";
-        t.font = { bold:true, size:16 };
+        t.font = { bold:true, size:18, color:{ argb: PR_WHITE } };
         t.alignment = { horizontal:"center", vertical:"middle" };
+        pFillRange(ws, 9, 1, 9, 27, PR_RED);
         if (monthly){
           ws.mergeCells("A10:AA10");
-          var sub0 = ws.getCell("A10"); sub0.value = "Abu Hamour"; sub0.font = { bold:true, size:12 };
+          var sub0 = ws.getCell("A10"); sub0.value = "Abu Hamour";
+          sub0.font = { bold:true, size:11, color:{ argb: PR_WHITE } };
           sub0.alignment = { horizontal:"center", vertical:"middle" };
+          pFillRange(ws, 10, 1, 10, 27, PR_DARK);
           ws.mergeCells("A11:AA11");
           var sub1 = ws.getCell("A11"); sub1.value = "ABU HAMOUR " + monthWords + " " + y;
-          sub1.font = { bold:true, size:12 }; sub1.alignment = { horizontal:"center", vertical:"middle" };
+          sub1.font = { bold:true, size:11, color:{ argb: PR_WHITE } };
+          sub1.alignment = { horizontal:"center", vertical:"middle" };
+          pFillRange(ws, 11, 1, 11, 27, PR_RED_DARK);
         } else {
           ws.mergeCells("A10:AA10");
           var sub = ws.getCell("A10"); sub.value = "ABU HAMOUR " + monthWords + " " + y;
-          sub.font = { bold:true, size:12 }; sub.alignment = { horizontal:"center", vertical:"middle" };
+          sub.font = { bold:true, size:11, color:{ argb: PR_WHITE } };
+          sub.alignment = { horizontal:"center", vertical:"middle" };
+          pFillRange(ws, 10, 1, 10, 27, PR_DARK);
         }
+        ws.mergeCells("A12:AA12");
+        pFillRange(ws, 12, 1, 12, 27, PR_GOLD);
         ws.mergeCells("A13:C13"); headerCell(ws, 13, 1, "Technician", 12);
         if (monthly){
           for (var w = 0; w < 6; w++){
@@ -8605,7 +8699,7 @@
             if (date.getFullYear() === y && date.getMonth() === m){
               var hc = ws.getCell(13, dc1);
               hc.value = pad(date.getDate()) + "/" + pad(date.getMonth() + 1); hc.numFmt = "@";
-              hc.font = { bold:true, size:12 }; hc.alignment = { horizontal:"center", vertical:"middle" }; xlBorder(hc);
+              hc.font = { bold:true, size:11, color:{ argb: PR_WHITE } }; hc.alignment = { horizontal:"center", vertical:"middle" }; xlBorder(hc);
             } else {
               headerCell(ws, 13, dc1, null, 12);
             }
@@ -8631,16 +8725,31 @@
         var abuRow = monthly ? 16 : 17;
         var abu = ws.getCell(abuRow, 1);
         abu.value = "A     B     U          H     A     M     O     U     R";
-        abu.font = { bold:true, size:12 };
+        abu.font = { bold:true, size:11, color:{ argb: PR_WHITE } };
         abu.alignment = { horizontal:"center", vertical:"middle" };
+        pFillRange(ws, abuRow, 1, abuRow, 25, PR_DARK);
+        xlBorderRange(ws, abuRow, 1, abuRow, 25);
+        pFillRange(ws, 13, 1, 15, 27, PR_DARK);
+        pFillRange(ws, 13, 4, 13, 21, "FFB00016");
+        pFillRange(ws, 14, 4, 14, 21, "FFC0000F");
+        pFillRange(ws, 13, 27, 15, 27, "FFB00016");
+        pWeekDividers(ws, 13, 15);
         xlBorderRange(ws, 13, 1, 15, 27);
+        for (var hc2 = 1; hc2 <= 27; hc2++){
+          ws.getCell(13, hc2).border = Object.assign({}, ws.getCell(13, hc2).border, { top:{ style:"medium", color:{ argb: PR_RED_DARK } } });
+          ws.getCell(15, hc2).border = Object.assign({}, ws.getCell(15, hc2).border, { bottom:{ style:"medium", color:{ argb: PR_RED_DARK } } });
+        }
       }
 
       function writeStaffRow(ws, row, idx, r, monthly){
-        var size = monthly ? 11 : 12;
+        var size = monthly ? 10.5 : 11;
+        var baseFill = r.qc ? PR_QC : (idx % 2 ? PR_ALT : PR_WHITE);
+        pFillRange(ws, row, 1, row, 27, baseFill);
         setValue(ws, row, 1, idx + 1, null, size);
         setValue(ws, row, 2, r.mech.name, null, size);
         setValue(ws, row, 3, r.qc ? "ROAD TESTER" : "Auto Mechanic", null, size);
+        ws.getCell(row, 2).font = { bold:true, size:size, color:{ argb:"FF1F1F23" } };
+        ws.getCell(row, 3).font = { size:size, color:{ argb:"FF6B6B72" } };
         if (monthly){
           for (var w = 0; w < 6; w++){
             var t = weekSum(r, weekStarts[w]);
@@ -8669,14 +8778,21 @@
         setNumber(ws, row, 25, mtd.idle, size);
         setValue(ws, row, 26, null, null, size);
         setPercent(ws, row, 27, mtd.attended ? mtd.worked / mtd.attended : null, size);
+        [22,24,25].forEach(function(cc){
+          ws.getCell(row, cc).font = { bold:true, size:size, color:{ argb:"FF1F1F23" } };
+        });
+        pWeekDividers(ws, row, row);
+        ws.getRow(row).height = 16;
       }
 
       function writeTotalRow(ws, row, monthly){
-        var size = monthly ? 11 : 12;
+        var size = monthly ? 10.5 : 11;
+        pFillRange(ws, row, 1, row, 27, PR_TOTAL);
         ws.mergeCells(row, 1, row, 3);
         var lc = ws.getCell(row, 1);
-        lc.value = "Workshop Total";
-        lc.font = { bold:true, size:size };
+        lc.value = "WORKSHOP TOTAL";
+        pFillRange(ws, row, 1, row, 3, "FFC0000F");
+        lc.font = { bold:true, size:size, color:{ argb: PR_WHITE } };
         lc.alignment = { horizontal:"left", vertical:"middle" };
         xlBorderRange(ws, row, 1, row, 27);
         if (monthly){
@@ -8707,46 +8823,78 @@
         setNumber(ws, row, 25, mtot.idle, size);
         setValue(ws, row, 26, null, null, size);
         setPercent(ws, row, 27, mtot.attended ? mtot.worked / mtot.attended : null, size);
+        for (var tc = 4; tc <= 26; tc++){
+          var tcell = ws.getCell(row, tc);
+          tcell.font = { bold:true, size:size, color:{ argb:"FF7A0010" } };
+        }
+        pWeekDividers(ws, row, row);
+        for (var tx = 1; tx <= 27; tx++){
+          var tbc = ws.getCell(row, tx);
+          tbc.border = Object.assign({}, tbc.border, { top:{ style:"medium", color:{ argb:"FFC0000F" } } });
+        }
+        ws.getRow(row).height = 20;
       }
 
-      function writeShiftNotes(ws, monthly){
-        var shiftRow = monthly ? 33 : 34;
-        var b = ws.getCell(shiftRow, 2); b.value = "MORNING SHIFT"; b.font = { bold:true, size:12 };
-        var d = ws.getCell(shiftRow, 4); d.value = "EVENING SHIFT"; d.font = { bold:true, size:12 };
-        morning.slice(0, 6).forEach(function(name, i){ ws.getCell(shiftRow + 1 + i, 2).value = name; });
-        evening.slice(0, 6).forEach(function(name, i){ ws.getCell(shiftRow + 1 + i, 4).value = name; });
-        var noteRow = monthly ? 42 : 43;
+      function writeShiftNotes(ws, monthly, afterRow){
+        var shiftRow = (afterRow || 0) + 1;
+        var b = ws.getCell(shiftRow, 2); b.value = "MORNING SHIFT";
+        b.font = { bold:true, size:11, color:{ argb: PR_WHITE } };
+        pFill(b, "FF0F766E"); xlBorder(b);
+        var d = ws.getCell(shiftRow, 4); d.value = "EVENING SHIFT";
+        d.font = { bold:true, size:11, color:{ argb: PR_WHITE } };
+        pFill(d, "FF7C3AED"); xlBorder(d);
+        morning.slice(0, 6).forEach(function(name, i){
+          var c = ws.getCell(shiftRow + 1 + i, 2);
+          c.value = name; c.font = { size:10.5 };
+          pFill(c, i % 2 ? PR_ALT : PR_WHITE); xlBorder(c);
+          ws.getRow(shiftRow + 1 + i).height = 16;
+        });
+        evening.slice(0, 6).forEach(function(name, i){
+          var c = ws.getCell(shiftRow + 1 + i, 4);
+          c.value = name; c.font = { size:10.5 };
+          pFill(c, i % 2 ? PR_ALT : PR_WHITE); xlBorder(c);
+        });
+        var noteRow = shiftRow + 8;
         notes.slice(0, 4).forEach(function(note, i){
           var r = noteRow + i;
           ws.mergeCells(r, 2, r, 4);
           var c = ws.getCell(r, 2);
           c.value = note;
-          c.font = { size:11 };
+          c.font = { size:10 };
           c.alignment = { vertical:"middle", wrapText:true };
+          pFill(c, "FFFFF6E5"); xlBorder(c);
+          ws.getRow(r).height = 15;
         });
       }
 
       function buildSheet(name, monthly, weekIndex){
         var ws = wb.addWorksheet(name, {
           views: [{ state:"frozen", xSplit:3, ySplit:17 }],
-          pageSetup: { orientation:"landscape", fitToPage:true, fitToWidth:1, fitToHeight:0 }
+          pageSetup: {
+            orientation:"landscape", fitToPage:true, fitToWidth:1, fitToHeight:0,
+            margins:{ left:0.25, right:0.25, top:0.3, bottom:0.3, header:0.15, footer:0.15 }
+          }
         });
         ws._weekIndex = weekIndex || 0;
         ws.columns = (monthly ? monthlyWidths : weeklyWidths).map(function(w){ return { width:w }; });
+        ws.properties.tabColor = { argb: monthly ? PR_RED : "FFB00016" };
         buildHeader(ws, monthly);
+        for (var rr = 1; rr <= 8; rr++) ws.getRow(rr).height = 7;
+        ws.getRow(9).height = 30;
+        ws.getRow(10).height = monthly ? 18 : 17;
+        ws.getRow(11).height = monthly ? 17 : 6;
+        ws.getRow(12).height = 5;
+        ws.getRow(13).height = 20;
+        ws.getRow(14).height = 20;
+        ws.getRow(15).height = 20;
+        ws.getRow(16).height = monthly ? 18 : 6;
+        ws.getRow(17).height = monthly ? 6 : 18;
         var row = 18;
         md.mechRows.forEach(function(r, i){ writeStaffRow(ws, row, i, r, monthly); row++; });
-        row++; /* spacer row like the template */
         writeTotalRow(ws, row, monthly); row++;
         var qcStart = md.mechRows.length;
         md.qcRows.forEach(function(r, i){ writeStaffRow(ws, row, qcStart + i, r, monthly); row++; });
-        writeShiftNotes(ws, monthly);
-        ws.getRow(9).height = 24;
-        ws.getRow(10).height = 20;
-        ws.getRow(11).height = 20;
-        ws.getRow(13).height = 22;
-        ws.getRow(14).height = 22;
-        ws.getRow(15).height = 22;
+        writeShiftNotes(ws, monthly, row);
       }
 
       for (var w = 0; w < 6; w++) buildSheet("week" + (w + 1), false, w);
