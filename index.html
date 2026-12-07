@@ -1646,9 +1646,8 @@
   .home-page .card > .hint{margin-bottom:9px}
   #homeAlerts .home-alert-row:last-child{margin-bottom:0}
   .home-profile-side{display:flex;flex-direction:column;gap:16px;min-width:0}
-  .home-team-leave #homeTeamLeave{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .home-team-leave #homeTeamLeave .home-leave-row{margin-bottom:0}
-  @media (max-width:780px){.home-team-leave #homeTeamLeave{grid-template-columns:1fr}}
+  .home-team-leave #homeTeamLeave .home-leave-row{margin-bottom:6px}
+  .home-team-leave #homeTeamLeave .home-leave-row:last-child{margin-bottom:0}
   .home-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
   .home-subtab{
     border:1px solid var(--line);background:var(--card);color:var(--muted);
@@ -1659,7 +1658,6 @@
   .home-subtab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
   .home-panel{position:relative;z-index:1}
   .home-panel[hidden]{display:none}
-  .home-page.home-profile-view .home-car{display:none}
   .home-profile-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px;align-items:start}
   @media (max-width:900px){.home-profile-grid{grid-template-columns:1fr}}
   @media (max-width:780px){
@@ -1670,6 +1668,8 @@
     .home-dir-row{grid-template-columns:1fr 1fr;gap:4px}
     .home-kpis{grid-template-columns:1fr 1fr}
     .home-wide{grid-column:auto}
+    .home-bottom{grid-template-columns:1fr}
+    .home-car-slot{display:none}
   }
 
   /* ---------- lively home accents ---------- */
@@ -1680,10 +1680,22 @@
   }
   .home-page > .home-hero,.home-page > .home-panel{position:relative;z-index:1}
   .home-car{
-    position:absolute;right:-40px;bottom:-50px;width:560px;max-width:62vw;height:auto;opacity:.55;
-    pointer-events:none;z-index:0;display:block;
+    position:relative;width:100%;max-width:560px;height:auto;opacity:.96;
+    pointer-events:none;display:block;margin:auto auto 0;
     filter:drop-shadow(0 24px 60px rgba(0,0,0,.55)) drop-shadow(0 0 40px rgba(230,0,18,.25));
     animation:car-float 7s ease-in-out infinite;will-change:transform;
+  }
+  .home-bottom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+  .home-bottom-left{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .home-car-slot{
+    position:relative;display:flex;align-items:flex-end;justify-content:center;
+    min-height:320px;overflow:hidden;border-radius:16px;
+    background:radial-gradient(600px 320px at 70% 82%, rgba(230,0,18,.18), rgba(230,0,18,0) 70%);
+  }
+  @media (max-width:780px){
+    .home-bottom{grid-template-columns:1fr}
+    .home-car-slot{display:none}
+    .home-bottom-left{width:100%}
   }
   .home-car img{display:block;width:100%;height:auto}
   @keyframes car-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -1886,10 +1898,6 @@
       </div>
       <div id="homeToday"></div>
     </section>
-<section class="panel card home-wide home-alerts-card" id="homeAlertsCard" hidden>
-      <div class="home-card-head"><h2>Action needed</h2></div>
-      <div id="homeAlerts"></div>
-    </section>
 <section class="panel card home-sales-card" id="homeSalesCard">
       <div class="home-card-head">
         <h2>Sales pulse</h2>
@@ -1904,13 +1912,27 @@
       </div>
       <div id="homeProdPulse"></div>
     </section>
-<section class="panel card home-wide home-team-leave" id="homeTeamLeaveCard">
+    <div class="home-bottom" id="homeBottom">
+      <div class="home-bottom-left">
+<section class="panel card home-alerts-card" id="homeAlertsCard" hidden>
+      <div class="home-card-head"><h2>Action needed</h2></div>
+      <div id="homeAlerts"></div>
+    </section>
+<section class="panel card home-team-leave" id="homeTeamLeaveCard">
       <div class="home-card-head">
         <h2>Team leave · next 7 days</h2>
         <button type="button" class="btn" data-home-go="leave">Leave Plan</button>
       </div>
       <div id="homeTeamLeave"></div>
     </section>
+      </div>
+      <div class="home-car-slot">
+        <picture class="home-car" aria-hidden="true">
+          <source srcset="mitsubishi-car.webp" type="image/webp"/>
+          <img src="mitsubishi-car.png" alt=""/>
+        </picture>
+      </div>
+    </div>
 <section class="panel card home-wide" id="homeLubeCard" hidden>
       <div class="home-card-head">
         <h2>Lube service today</h2>
@@ -1966,10 +1988,6 @@
     </div>
   </div>
 
-  <picture class="home-car" aria-hidden="true">
-    <source srcset="mitsubishi-car.webp" type="image/webp"/>
-    <img src="mitsubishi-car.png" alt=""/>
-  </picture>
 </div>
 
 <main id="schedulePage">
@@ -3924,6 +3942,7 @@
     homeProdPulse: document.getElementById("homeProdPulse"),
     homeTeamLeaveCard: document.getElementById("homeTeamLeaveCard"),
     homeTeamLeave: document.getElementById("homeTeamLeave"),
+    homeBottom: document.getElementById("homeBottom"),
     profileView: document.getElementById("profileView"),
     profileForm: document.getElementById("profileForm"),
     profileEdit: document.getElementById("profileEdit"),
@@ -5148,6 +5167,7 @@
       }
     }
 
+    if (el.homeBottom) el.homeBottom.hidden = ro;
     Array.prototype.forEach.call(el.homePage.querySelectorAll("[data-sup]"), function(btn){
       btn.hidden = ro;
     });
