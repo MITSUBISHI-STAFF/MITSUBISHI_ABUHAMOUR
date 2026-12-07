@@ -7864,6 +7864,15 @@
             if (keys.length > 200) keys.slice(0, keys.length - 200).forEach(function(k){ delete synced[k]; });
             try { localStorage.setItem(SALES_SYNC_KEY, JSON.stringify(synced)); } catch (err){ /* ignore */ }
             if (imported){
+              /* After a catch-up import, show the newest report instead of the last file processed. */
+              var newest = Object.keys(state.dailySales.snapshots || {}).sort().pop();
+              if (newest){
+                var nd = parseISO(newest);
+                cursor = new Date(nd.getFullYear(), nd.getMonth(), 1);
+                weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
+                  ? startOfWeek(TODAY)
+                  : startOfWeek(cursor);
+              }
               saveState();
               renderActiveView();
               scheduleSyncPush();
