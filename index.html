@@ -1669,7 +1669,6 @@
     .home-kpis{grid-template-columns:1fr 1fr}
     .home-wide{grid-column:auto}
     .home-bottom{grid-template-columns:1fr}
-    .home-car-slot{display:none}
   }
 
   /* ---------- lively home accents ---------- */
@@ -1679,29 +1678,24 @@
     background:radial-gradient(700px 340px at 105% -10%, rgba(230,0,18,.22), rgba(230,0,18,0) 60%);
   }
   .home-page > .home-hero,.home-page > .home-panel{position:relative;z-index:1}
-  .home-car{
-    position:relative;width:100%;max-width:560px;height:auto;opacity:.96;
-    pointer-events:none;display:block;margin:auto auto 0;
-    filter:drop-shadow(0 24px 60px rgba(0,0,0,.55)) drop-shadow(0 0 40px rgba(230,0,18,.25));
-    animation:car-float 7s ease-in-out infinite;will-change:transform;
+  .home-hero > .home-hero-car{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    height:calc(100% - 6px);width:auto;max-width:42%;z-index:1;pointer-events:none;
+    filter:drop-shadow(0 12px 26px rgba(0,0,0,.55));
   }
-  .home-bottom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+  .home-hero-car img{display:block;height:100%;width:auto}
+  .home-hero-copy{max-width:calc(100% - 390px)}
+  .home-bottom{grid-column:1/-1}
   .home-bottom-left{display:flex;flex-direction:column;gap:16px;min-width:0}
-  .home-car-slot{
-    position:relative;display:flex;align-items:flex-end;justify-content:center;
-    min-height:320px;overflow:hidden;border-radius:16px;
-    background:radial-gradient(600px 320px at 70% 82%, rgba(230,0,18,.18), rgba(230,0,18,0) 70%);
-  }
+  .home-team-leave #homeTeamLeave{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .home-team-leave #homeTeamLeave .home-leave-row{margin-bottom:0}
   @media (max-width:780px){
-    .home-bottom{grid-template-columns:1fr}
-    .home-car-slot{display:none}
-    .home-bottom-left{width:100%}
+    .home-hero-car{display:none}
+    .home-hero-copy{max-width:100%}
+    .home-team-leave #homeTeamLeave{grid-template-columns:1fr}
   }
-  .home-car img{display:block;width:100%;height:auto}
-  @keyframes car-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-  @media (prefers-reduced-motion:reduce){.home-car{animation:none}}
   .home-hero{
-    padding:18px 20px;border:1px solid rgba(230,0,18,.32);border-radius:18px;
+    padding:18px 20px;border:1px solid rgba(230,0,18,.32);border-radius:18px;min-height:150px;
     background:linear-gradient(135deg, rgba(230,0,18,.16), rgba(21,21,23,.92) 55%);
     box-shadow:0 24px 60px -38px rgba(230,0,18,.65);overflow:hidden;
     animation:home-pop .35s ease-out;
@@ -1718,7 +1712,6 @@
   #homeSf,#homeFiori{border-color:rgba(230,0,18,.35)}
   @keyframes home-pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @media (max-width:780px){
-    .home-car{display:none}
     .home-hero{padding:14px 16px}
   }
 
@@ -1883,6 +1876,10 @@
       <p class="hint" id="homeRole"></p>
       <p class="home-hero-meta"><span id="homeDate"></span><span class="home-day-status" id="homeDayStatus"></span></p>
     </div>
+    <picture class="home-hero-car" aria-hidden="true">
+      <source srcset="outlander-car.webp" type="image/webp"/>
+      <img src="outlander-car.png" alt=""/>
+    </picture>
   </div>
   <div class="home-subtabs" id="homeSubtabs" role="tablist" aria-label="Home sections">
     <button type="button" class="home-subtab is-active" data-home-sub="dashboard" aria-selected="true">Dashboard</button>
@@ -1925,12 +1922,6 @@
       </div>
       <div id="homeTeamLeave"></div>
     </section>
-      </div>
-      <div class="home-car-slot">
-        <picture class="home-car" aria-hidden="true">
-          <source srcset="mitsubishi-car.webp" type="image/webp"/>
-          <img src="mitsubishi-car.png" alt=""/>
-        </picture>
       </div>
     </div>
 <section class="panel card home-wide" id="homeLubeCard" hidden>
