@@ -5194,7 +5194,7 @@
     if (!ro){
       var conflicts = leaveConflicts();
       if (conflicts.length){
-        alerts.push({ go:"leave", ico:"!", text: conflicts.length + " leave conflict" + (conflicts.length === 1 ? "" : "s") + " between mechanics." });
+        alerts.push({ go:"leave", ico:"!", text: conflicts.length + " leave conflict" + (conflicts.length === 1 ? "" : "s") + " among staff." });
       }
       if (!holiday && !closed && !(state.dailySales.snapshots || {})[todayKey]){
         alerts.push({ go:"sales", ico:"↧", text:"Today's sales report has not been imported yet." });
@@ -7449,9 +7449,11 @@
     return new Date(Number(p[0]), Number(p[1]) - 1, 1)
       .toLocaleDateString("en-US", { month:"short", year:"numeric" });
   }
-  /* Mechanics conflict only when two of them take annual leave in the same
-     calendar month, or PP days in the same working week (Saturday start).
-     Office staff and all other leave types do not raise a conflict. */
+  /* Conflict rules:
+     - Any two staff (mechanics or office) with overlapping leave dates.
+     - Two mechanics with annual leave in the same calendar month (PP is ignored here).
+     - Three or more mechanics with annual leave in the same week.
+     - Two or more mechanics with PP leave in the same week. */
   function leaveWeekKey(dateStr){
     var d = parseISO(dateStr);
     d.setDate(d.getDate() - ((d.getDay() + 1) % 7));
@@ -7466,36 +7468,126 @@
     }
     return keys;
   }
+  function uniqueStaffMetas(list){
+    var seen = {}, out = [];
+    list.forEach(function(m){
+      if (seen[m.leave.mechId]) return;
+      seen[m.leave.mechId] = true;
+      out.push(m);
+    });
+    return out;
+  }
+  function makeLeaveConflict(kind, metaList, months, weeks){
+    var uniq = uniqueStaffMetas(metaList);
+    return {
+      kind: kind,
+      staffIds: uniq.map(function(m){ return m.leave.mechId; }),
+      leaveIds: uniq.map(function(m){ return m.leave.id; }),
+      items: uniq.map(function(m){ return m.leave; }),
+      staff: uniq.map(function(m){ return m.staff; }),
+      months: months || [],
+      weeks: weeks || []
+    };
+  }
   function leaveConflicts(){
     var metas = state.leaves.filter(function(l){
-      var staff = staffById(l.mechId);
-      return staff && staff.kind === "mechanic";
+      return !!staffById(l.mechId);
     }).map(function(l){
       return {
         leave: l,
+        staff: staffById(l.mechId),
         types: leaveTypes(l.type),
         months: leaveMonthKeys(l),
         weeks: leaveWeekKeys(l)
       };
     });
     var list = [];
+
+    /* 1. Any two different staff with overlapping dates. */
+    var parent = metas.map(function(_, i){ return i; });
+    function find(i){ while (parent[i] !== i){ parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
+    function union(a, b){ var ra = find(a), rb = find(b); if (ra !== rb) parent[rb] = ra; }
     for (var i = 0; i < metas.length; i++){
       for (var j = i + 1; j < metas.length; j++){
-        var ma = metas[i], mb = metas[j];
-        if (ma.leave.mechId === mb.leave.mechId) continue;
-        var reasons = [];
-        if (ma.types.indexOf("annual") > -1 && mb.types.indexOf("annual") > -1){
-          var sharedMonths = ma.months.filter(function(k){ return mb.months.indexOf(k) > -1; });
-          if (sharedMonths.length) reasons.push({ kind:"annual", months:sharedMonths });
+        if (metas[i].leave.mechId === metas[j].leave.mechId) continue;
+        if (metas[i].leave.start <= metas[j].leave.end && metas[j].leave.start <= metas[i].leave.end){
+          union(i, j);
         }
-        if (ma.types.indexOf("pp") > -1 && mb.types.indexOf("pp") > -1){
-          var sharedWeeks = ma.weeks.filter(function(k){ return mb.weeks.indexOf(k) > -1; });
-          if (sharedWeeks.length) reasons.push({ kind:"pp", weeks:sharedWeeks });
-        }
-        if (reasons.length) list.push({ a: ma.leave, b: mb.leave, reasons: reasons });
       }
     }
-    return list;
+    var dateGroups = {};
+    metas.forEach(function(m, idx){
+      var root = find(idx);
+      if (!dateGroups[root]) dateGroups[root] = [];
+      dateGroups[root].push(m);
+    });
+    Object.keys(dateGroups).forEach(function(root){
+      var group = dateGroups[root];
+      if (uniqueStaffMetas(group).length >= 2) list.push(makeLeaveConflict("dates", group));
+    });
+
+    /* 2. Two mechanics with annual leave in the same month. */
+    var annualMonths = {};
+    metas.forEach(function(m){
+      if (m.staff.kind !== "mechanic" || m.types.indexOf("annual") === -1) return;
+      m.months.forEach(function(k){
+        if (!annualMonths[k]) annualMonths[k] = [];
+        annualMonths[k].push(m);
+      });
+    });
+    Object.keys(annualMonths).sort().forEach(function(k){
+      if (uniqueStaffMetas(annualMonths[k]).length >= 2){
+        list.push(makeLeaveConflict("annual-month", annualMonths[k], [k], []));
+      }
+    });
+
+    /* 3. Three or more mechanics with annual leave in the same week. */
+    var annualWeeks = {}, ppWeeks = {};
+    metas.forEach(function(m){
+      if (m.staff.kind !== "mechanic") return;
+      if (m.types.indexOf("annual") > -1){
+        m.weeks.forEach(function(k){
+          if (!annualWeeks[k]) annualWeeks[k] = [];
+          annualWeeks[k].push(m);
+        });
+      }
+      if (m.types.indexOf("pp") > -1){
+        m.weeks.forEach(function(k){
+          if (!ppWeeks[k]) ppWeeks[k] = [];
+          ppWeeks[k].push(m);
+        });
+      }
+    });
+    Object.keys(annualWeeks).sort().forEach(function(k){
+      if (uniqueStaffMetas(annualWeeks[k]).length >= 3){
+        list.push(makeLeaveConflict("annual-week", annualWeeks[k], [], [k]));
+      }
+    });
+
+    /* 4. Two or more mechanics with PP leave in the same week. */
+    Object.keys(ppWeeks).sort().forEach(function(k){
+      if (uniqueStaffMetas(ppWeeks[k]).length >= 2){
+        list.push(makeLeaveConflict("pp-week", ppWeeks[k], [], [k]));
+      }
+    });
+
+    /* If the exact same staff group breaks several rules, show it once with
+       all reasons instead of repeating the same names. */
+    var merged = {};
+    list.forEach(function(c){
+      var key = c.staffIds.slice().sort().join("|");
+      if (!merged[key]){
+        c.kinds = [c.kind];
+        merged[key] = c;
+      } else {
+        var target = merged[key];
+        if (target.kinds.indexOf(c.kind) === -1) target.kinds.push(c.kind);
+        c.months.forEach(function(m){ if (target.months.indexOf(m) === -1) target.months.push(m); });
+        c.weeks.forEach(function(w){ if (target.weeks.indexOf(w) === -1) target.weeks.push(w); });
+        c.leaveIds.forEach(function(id){ if (target.leaveIds.indexOf(id) === -1) target.leaveIds.push(id); });
+      }
+    });
+    return Object.keys(merged).map(function(k){ return merged[k]; });
   }
   function leaveWeekLabel(key){
     var d = parseISO(key);
@@ -7529,25 +7621,33 @@
     }
 
     var conflictIds = {};
-    conflicts.forEach(function(c){ conflictIds[c.a.id] = true; conflictIds[c.b.id] = true; });
+    conflicts.forEach(function(c){
+      c.leaveIds.forEach(function(id){ conflictIds[id] = true; });
+    });
 
     if (conflicts.length){
       el.leaveAlert.hidden = false;
       el.leaveAlert.innerHTML =
-        '<div class="leave-alert-head">⚠️ Leave conflict — ' + conflicts.length + ' pair' +
-          (conflicts.length === 1 ? "" : "s") + ' of mechanics found</div>' +
+        '<div class="leave-alert-head">⚠️ Leave conflict — ' + conflicts.length + ' found</div>' +
         "<ul>" + conflicts.map(function(c){
-          var a = staffById(c.a.mechId), b = staffById(c.b.mechId);
-          var detail = c.reasons.map(function(r){
-            if (r.kind === "annual"){
+          var names = c.staff.map(function(s, i){
+            return "<b>" + esc(s.name) + "</b> (" + esc(leaveRange(c.items[i])) + ")";
+          }).join(", ");
+          var kinds = c.kinds || [c.kind];
+          var detail = kinds.map(function(k){
+            if (k === "dates") return '<span class="conflict-kind">Same leave dates</span>';
+            if (k === "annual-month"){
               return '<span class="conflict-kind">Annual · same month</span> ' +
-                esc(r.months.map(leaveMonthLabel).join(", "));
+                esc(c.months.map(leaveMonthLabel).join(", "));
             }
-            return '<span class="conflict-kind">PP · same week</span> ' +
-              esc(r.weeks.map(leaveWeekLabel).join(", "));
+            if (k === "annual-week"){
+              return '<span class="conflict-kind">Annual · 3+ in same week</span> ' +
+                esc(c.weeks.map(leaveWeekLabel).join(", "));
+            }
+            return '<span class="conflict-kind">PP · 2+ in same week</span> ' +
+              esc(c.weeks.map(leaveWeekLabel).join(", "));
           }).join(" &nbsp;·&nbsp; ");
-          return "<li><b>" + esc(a.name) + "</b> (" + esc(leaveRange(c.a)) + ") and <b>" + esc(b.name) +
-            "</b> (" + esc(leaveRange(c.b)) + ") — " + detail + "</li>";
+          return "<li>" + names + " — " + detail + "</li>";
         }).join("") + "</ul>";
     } else {
       el.leaveAlert.hidden = true;
@@ -7570,7 +7670,7 @@
       return '<tr class="' + (isPast ? "past " : "") + (marked ? "has-conflict" : "") + '">' +
           '<td><span class="lt-who"><span class="dot" style="background:' + staff.color + '"></span>' +
             '<span class="lt-name-wrap"><b>' + esc(staff.name) + '</b><span class="lt-role">' + esc(staff.role) + '</span></span>' +
-            (marked ? '<span class="lt-warn" title="This leave conflicts with another mechanic">⚠ conflict</span>' : "") +
+            (marked ? '<span class="lt-warn" title="This leave conflicts with other staff">⚠ conflict</span>' : "") +
           "</span></td>" +
           (ro
             ? '<td><span class="leave-type ' + leaveTypeClass(l.type) + '">' + esc(leaveTypeLabel(l.type)) + "</span></td>"
@@ -10124,13 +10224,13 @@
     el.leaveEnd.value = end;
     commit();
     var staff = staffById(mechId);
-    var conflicted = leaveConflicts().some(function(c){ return c.a.id === entry.id || c.b.id === entry.id; });
+    var conflicted = leaveConflicts().some(function(c){ return c.leaveIds.indexOf(entry.id) > -1; });
     /* Advice is computed fresh so a second absence on the same day still warns,
        even when an earlier leave already owns the displayed suggestion card. */
     var advice = coverPlanForLeave(entry);
     var adviceText = advice ? coverAdviceText(advice) : "";
     var base = conflicted
-      ? "Leave added for " + (staff ? staff.name : "staff member") + " — conflicts with another mechanic"
+      ? "Leave added for " + (staff ? staff.name : "staff member") + " — conflicts with other staff"
       : leaveTypeLabel(entry.type) + " added for " + (staff ? staff.name : "staff member");
     toast(adviceText
       ? base + " — " + adviceText + ". Suggested cover is ready below."
