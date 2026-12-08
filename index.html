@@ -326,10 +326,13 @@
   .leave-type{
     font-size:9px;font-weight:750;border-radius:999px;padding:1px 6px;white-space:nowrap;
   }
-  .leave-type.annual{color:#92400e;background-color:#fef3c7}
-  .leave-type.sick{color:#9f1239;background-color:#ffe4e6}
-  .leave-type.pp{color:#1e40af;background-color:#dbeafe}
-  .leave-type.casual{color:#0f766e;background-color:#ccfbf1}
+  .leave-type.annual,.leave-seg.annual{color:#92400e;background-color:#fef3c7}
+  .leave-type.sick,.leave-seg.sick{color:#9f1239;background-color:#ffe4e6}
+  .leave-type.pp,.leave-seg.pp{color:#1e40af;background-color:#dbeafe}
+  .leave-type.casual,.leave-seg.casual{color:#0f766e;background-color:#ccfbf1}
+  .leave-type-combo{display:inline-flex;border-radius:999px;overflow:hidden;border:1px solid #d6d3d1;vertical-align:middle}
+  .leave-seg{font-size:9px;font-weight:750;padding:1px 6px;white-space:nowrap}
+  .leave-seg + .leave-seg{border-left:1px solid rgba(0,0,0,.12)}
   .leave-type-chips{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
   .leave-type-edit{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
   .leave-type-checks{display:flex;flex-wrap:wrap;gap:7px}
@@ -1283,10 +1286,12 @@
     /* leave */
     .leave-row{background:#1c1c1f;border-color:#2a2a2e}
     .leave-now{background:rgba(16,185,129,.18);color:#6ee7b7}
-    .leave-type.annual{background:rgba(245,158,11,.18);color:#fcd34d}
-    .leave-type.sick{background:rgba(244,63,94,.18);color:#fda4af}
-    .leave-type.pp{background:rgba(59,130,246,.18);color:#93c5fd}
-    .leave-type.casual{background:rgba(20,184,166,.2);color:#5eead4}
+    .leave-type.annual,.leave-seg.annual{background:rgba(245,158,11,.18);color:#fcd34d}
+    .leave-type.sick,.leave-seg.sick{background:rgba(244,63,94,.18);color:#fda4af}
+    .leave-type.pp,.leave-seg.pp{background:rgba(59,130,246,.18);color:#93c5fd}
+    .leave-type.casual,.leave-seg.casual{background:rgba(20,184,166,.2);color:#5eead4}
+    .leave-type-combo{border-color:rgba(255,255,255,.16)}
+    .leave-seg + .leave-seg{border-left-color:rgba(255,255,255,.18)}
     .leave-type-checks label{background:#1c1c1f;border-color:#2a2a2e;color:#e4e4e7}
     .leave-table th{background:#1c1c1f;border-bottom-color:#2a2a2e;color:#a1a1aa}
     .leave-table td{border-bottom-color:#26262a}
@@ -1474,6 +1479,16 @@
   .prod-stat b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#fff}
   .prod-stat span{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:750}
   .prod-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .prod-cutoff{
+    display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
+    background:#151517;border:1px solid var(--line);border-radius:10px;padding:4px 8px;
+  }
+  .prod-cutoff input{
+    border:0;background:transparent;color:var(--ink);font:inherit;font-size:11.5px;
+    font-weight:600;letter-spacing:0;text-transform:none;padding:2px;width:120px;
+  }
+  .prod-cutoff input:focus{outline:none;box-shadow:none}
   .prod-weeks{display:inline-flex;flex-wrap:wrap;gap:3px;background:#151517;border:1px solid var(--line);border-radius:10px;padding:3px}
   .prod-weeks button{border:0;background:transparent;border-radius:7px;padding:6px 11px;font-size:11.5px;font-weight:750;color:#a1a1aa}
   .prod-weeks button:hover{background:#26262a;color:#fff}
@@ -2343,6 +2358,7 @@
   </div>
   <div class="prod-toolbar">
     <div class="prod-weeks" id="prodWeeks" role="group" aria-label="Period"></div>
+    <label class="prod-cutoff" for="prodCutoff">Up to <input type="date" id="prodCutoff"/></label>
     <button type="button" class="btn icon-only" id="prodCsv" title="Export productivity CSV" aria-label="Export productivity CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
     <button type="button" class="btn primary" id="prodExcel" title="Export productivity Excel">Export Excel</button>
   </div>
@@ -3501,8 +3517,8 @@
     return types.map(function(t){ return LEAVE_SHORT[t] || LEAVE_SHORT.annual; }).join(" + ");
   }
   function leaveTypeBadges(type){
-    return '<span class="leave-type-chips">' + leaveTypes(type).map(function(t){
-      return '<span class="leave-type ' + t + '">' + esc(LEAVE_SHORT[t] || LEAVE_SHORT.annual) + '</span>';
+    return '<span class="leave-type-combo">' + leaveTypes(type).map(function(t){
+      return '<span class="leave-seg ' + t + '">' + esc(LEAVE_SHORT[t] || LEAVE_SHORT.annual) + '</span>';
     }).join("") + '</span>';
   }
   function isQcTeam(id){ return state.qcTeam.indexOf(id) > -1; }
@@ -4020,6 +4036,7 @@
     prodTable: document.getElementById("prodTable"),
     prodCsv: document.getElementById("prodCsv"),
     prodExcel: document.getElementById("prodExcel"),
+    prodCutoff: document.getElementById("prodCutoff"),
     authGate: document.getElementById("authGate"),
     authForm: document.getElementById("authForm"),
     authUser: document.getElementById("authUser"),
@@ -6300,6 +6317,10 @@
   /* ============================== productivity report ============================== */
   var PROD_STANDARD = 8.25;
   var prodWeek = 0;
+  function prodCutoffValue(){
+    var v = el.prodCutoff && el.prodCutoff.value;
+    return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : iso(TODAY);
+  }
 
   function prodRound(n){ return Math.round(n * 100) / 100; }
   function prodPct(n){ return (Math.round(n * 10) / 10) + "%"; }
@@ -6354,7 +6375,7 @@
     var leave = leaveFor(mech.id, date);
     if (leave) return { leave: leave, off: false, future: false, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
     if (effectiveShift(mech, date) === "off") return { leave: null, off: true, future: false, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
-    if (date > TODAY) return { leave: null, off: false, future: true, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+    if (iso(date) > prodCutoffValue()) return { leave: null, off: false, future: true, none: false, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
     var key = iso(date);
     var monthKey = date.getFullYear() + "-" + pad(date.getMonth() + 1);
     var qc = isQcTeam(mech.id);
@@ -6484,7 +6505,7 @@
   }
   function renderProductivity(){
     if (!el.productivityPage || el.productivityPage.hidden) return;
-    var sig = dataVersion + "|" + cursor.getFullYear() + "-" + cursor.getMonth() + "|" + prodWeek;
+    var sig = dataVersion + "|" + cursor.getFullYear() + "-" + cursor.getMonth() + "|" + prodWeek + "|" + prodCutoffValue();
     if (sig === prodRenderSig && el.prodTable && el.prodTable.innerHTML) return;
     prodRenderSig = sig;
     var y = cursor.getFullYear(), m = cursor.getMonth();
@@ -9459,6 +9480,7 @@
 
   function exportProductivityExcel(){
     var y = cursor.getFullYear(), m = cursor.getMonth();
+    var cutoffKey = prodCutoffValue();
     var md = prodData(y, m, 0);
     var monthWords = xlMonthWords(cursor);
     var monthShort = xlMonthShort(cursor);
@@ -9627,13 +9649,13 @@
           sub0.alignment = { horizontal:"center", vertical:"middle" };
           pFillRange(ws, 10, 1, 10, 27, PR_DARK);
           ws.mergeCells("A11:AA11");
-          var sub1 = ws.getCell("A11"); sub1.value = "ABU HAMOUR " + monthWords + " " + y;
+          var sub1 = ws.getCell("A11"); sub1.value = "ABU HAMOUR " + monthWords + " " + y + " · UP TO " + fmtFullDate(prodCutoffValue()).toUpperCase();
           sub1.font = { bold:true, size:11, color:{ argb: PR_WHITE } };
           sub1.alignment = { horizontal:"center", vertical:"middle" };
           pFillRange(ws, 11, 1, 11, 27, PR_RED_DARK);
         } else {
           ws.mergeCells("A10:AA10");
-          var sub = ws.getCell("A10"); sub.value = "ABU HAMOUR " + monthWords + " " + y;
+          var sub = ws.getCell("A10"); sub.value = "ABU HAMOUR " + monthWords + " " + y + " · UP TO " + fmtFullDate(prodCutoffValue()).toUpperCase();
           sub.font = { bold:true, size:11, color:{ argb: PR_WHITE } };
           sub.alignment = { horizontal:"center", vertical:"middle" };
           pFillRange(ws, 10, 1, 10, 27, PR_DARK);
@@ -9653,7 +9675,7 @@
             var dc1 = 4 + d * 3;
             ws.mergeCells(13, dc1, 13, dc1 + 2);
             var date = new Date(weekStarts[ws._weekIndex].getFullYear(), weekStarts[ws._weekIndex].getMonth(), weekStarts[ws._weekIndex].getDate() + d);
-            if (date.getFullYear() === y && date.getMonth() === m){
+            if (date.getFullYear() === y && date.getMonth() === m && iso(date) <= cutoffKey){
               var hc = ws.getCell(13, dc1);
               hc.value = pad(date.getDate()) + "/" + pad(date.getMonth() + 1); hc.numFmt = "@";
               hc.font = { bold:true, size:11, color:{ argb: PR_WHITE } }; hc.alignment = { horizontal:"center", vertical:"middle" }; xlBorder(hc);
@@ -9719,7 +9741,7 @@
           for (var d = 0; d < 6; d++){
             var date = new Date(weekStarts[ws._weekIndex].getFullYear(), weekStarts[ws._weekIndex].getMonth(), weekStarts[ws._weekIndex].getDate() + d);
             var c1 = 4 + d * 3;
-            if (date.getFullYear() !== y || date.getMonth() !== m){
+            if (date.getFullYear() !== y || date.getMonth() !== m || iso(date) > cutoffKey){
               setNumber(ws, row, c1, null, size); setNumber(ws, row, c1 + 1, null, size); setNumber(ws, row, c1 + 2, null, size);
             } else {
               var data = dateValue(r, date);
@@ -9764,7 +9786,7 @@
           for (var d = 0; d < 6; d++){
             var date = new Date(weekStarts[ws._weekIndex].getFullYear(), weekStarts[ws._weekIndex].getMonth(), weekStarts[ws._weekIndex].getDate() + d);
             var c1 = 4 + d * 3;
-            if (date.getFullYear() !== y || date.getMonth() !== m){
+            if (date.getFullYear() !== y || date.getMonth() !== m || iso(date) > cutoffKey){
               setNumber(ws, row, c1, null, size); setNumber(ws, row, c1 + 1, null, size); setNumber(ws, row, c1 + 2, null, size);
             } else {
               var t = dayTotals(md.mechRows, date);
@@ -9857,7 +9879,14 @@
         ws.pageSetup.printArea = "A1:AA" + Math.max(ws.rowCount, row);
       }
 
-      for (var w = 0; w < 6; w++) buildSheet("week" + (w + 1), false, w);
+      for (var w = 0; w < 6; w++){
+        var weekHasData = false;
+        for (var wd = 0; wd < 6; wd++){
+          var wDate = new Date(weekStarts[w].getFullYear(), weekStarts[w].getMonth(), weekStarts[w].getDate() + wd);
+          if (wDate.getFullYear() === y && wDate.getMonth() === m && iso(wDate) <= cutoffKey) weekHasData = true;
+        }
+        if (weekHasData) buildSheet("week" + (w + 1), false, w);
+      }
       buildSheet("monthly total", true, 0);
 
       return xlSave(wb, "PRODUCTIVITY-" + monthShort + "-" + y + ".xlsx");
@@ -10091,6 +10120,10 @@
     renderProductivity();
   });
   el.prodCsv.addEventListener("click", exportProductivityCSV);
+  if (el.prodCutoff) el.prodCutoff.addEventListener("change", function(){
+    prodRenderSig = "";
+    renderProductivity();
+  });
   if (el.prodExcel) el.prodExcel.addEventListener("click", exportProductivityExcel);
 
   /* ---------------------------- inventory editing ---------------------------- */
@@ -10977,6 +11010,7 @@
   /* ============================== init ============================== */
   applySettingsSub(settingsSub, false);
   applyHomeSub(homeSub, false);
+  if (el.prodCutoff) el.prodCutoff.value = iso(TODAY);
   enforceMobileTools();
   el.leaveStart.value = iso(TODAY);
   el.leaveEnd.value = iso(TODAY);
