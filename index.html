@@ -8927,6 +8927,19 @@
   function xlBorderRange(ws, r1, c1, r2, c2){
     for (var r = r1; r <= r2; r++) for (var c = c1; c <= c2; c++) xlBorder(ws.getCell(r, c));
   }
+  function xlImageBase64(url){
+    return fetch(url, { cache:"force-cache" }).then(function(res){
+      if (!res.ok) throw new Error("image " + res.status);
+      return res.blob();
+    }).then(function(blob){
+      return new Promise(function(resolve){
+        var reader = new FileReader();
+        reader.onload = function(){ resolve(String(reader.result || "").split(",")[1] || ""); };
+        reader.onerror = function(){ resolve(""); };
+        reader.readAsDataURL(blob);
+      });
+    }).catch(function(){ return ""; });
+  }
   function xlSave(wb, filename){
     return wb.xlsx.writeBuffer().then(function(buf){
       var blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
@@ -9569,10 +9582,18 @@
       xlBorder(c);
     }
 
-    loadExcelJS().then(function(ExcelJS){
+    Promise.all([
+      loadExcelJS(),
+      xlImageBase64("mitsubishi-logo.png"),
+      xlImageBase64("qac-logo.png")
+    ]).then(function(results){
+      var ExcelJS = results[0];
+      var mitsuB64 = results[1], qacB64 = results[2];
       var wb = new ExcelJS.Workbook();
       wb.creator = "Abu Hamour Service Center";
       wb.created = new Date();
+      var mitsuImage = mitsuB64 ? wb.addImage({ base64: mitsuB64, extension: "png" }) : null;
+      var qacImage = qacB64 ? wb.addImage({ base64: qacB64, extension: "png" }) : null;
       var weeklyWidths = [14.29,43.57,27].concat(
         [10.57,10.86,8.43, 10.57,10.29,9, 11.43,10,9.43, 8.86,10.43,9.71, 10,10.14,10.43, 11,11.14,10.29],
         [10.29,10.29,10.29,12.71], [1], [16.57]
@@ -9816,6 +9837,8 @@
         ws.getRow(15).height = 20;
         ws.getRow(16).height = monthly ? 18 : 6;
         ws.getRow(17).height = monthly ? 6 : 18;
+        if (mitsuImage !== null) ws.addImage(mitsuImage, { tl:{ col:0.25, row:0.1 }, ext:{ width:52, height:52 } });
+        if (qacImage !== null) ws.addImage(qacImage, { tl:{ col:24, row:0.5 }, ext:{ width:82, height:54 } });
         var row = 18;
         md.mechRows.forEach(function(r, i){ writeStaffRow(ws, row, i, r, monthly); row++; });
         writeTotalRow(ws, row, monthly); row++;
