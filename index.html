@@ -9837,8 +9837,8 @@
         ws.getRow(15).height = 20;
         ws.getRow(16).height = monthly ? 18 : 6;
         ws.getRow(17).height = monthly ? 6 : 18;
-        if (mitsuImage !== null) ws.addImage(mitsuImage, { tl:{ col:0, row:0 }, ext:{ width:120, height:120 } });
-        if (qacImage !== null) ws.addImage(qacImage, { tl:{ col:7.2, row:0.76 }, ext:{ width:594, height:90 } });
+        if (mitsuImage !== null) ws.addImage(mitsuImage, { tl:{ col:0, row:0.05 }, ext:{ width:120, height:120 } });
+        if (qacImage !== null) ws.addImage(qacImage, { tl:{ col:6.1, row:0.08 }, ext:{ width:792, height:120 } });
         var row = 18;
         md.mechRows.forEach(function(r, i){ writeStaffRow(ws, row, i, r, monthly); row++; });
         writeTotalRow(ws, row, monthly); row++;
