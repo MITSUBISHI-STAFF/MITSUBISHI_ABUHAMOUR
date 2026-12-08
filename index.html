@@ -5179,6 +5179,73 @@
     return name ? part + ", " + name : part;
   }
 
+  /* ---------- exported-report reminders ----------
+     "Action needed" reminds supervisors to export the two reports that are sent to
+     management: productivity every working day, and the timesheet + final monthly
+     productivity on the 1st. The export history lives in this browser only, per
+     account, so the shared schedule data is never touched. */
+  var REPORT_EXPORT_KEY = "fleetmaster_report_exports_v1";
+  function reportExportKey(){
+    return REPORT_EXPORT_KEY + ":" + (supaUser && supaUser.id ? supaUser.id : "local");
+  }
+  function readReportExports(){
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(reportExportKey()) || "null"); } catch (err){ data = null; }
+    if (!data || typeof data !== "object") data = {};
+    if (!data.daily || typeof data.daily !== "object") data.daily = {};
+    if (!data.monthly || typeof data.monthly !== "object") data.monthly = {};
+    return data;
+  }
+  function writeReportExports(data){
+    try { localStorage.setItem(reportExportKey(), JSON.stringify(data)); } catch (err){}
+  }
+  function reportMonthKey(date){ return date.getFullYear() + "-" + pad(date.getMonth() + 1); }
+  function reportMonthStart(key){
+    return /^\d{4}-\d{2}$/.test(key || "") ? parseISO(key + "-01") : null;
+  }
+  /* An export only counts as the "final" monthly report when it was made after
+     that month ended (the 1st of the following month or later). */
+  function reportMonthFinal(kind, key){
+    var start = reportMonthStart(key);
+    if (!start) return false;
+    var stamp = readReportExports().monthly[kind + ":" + key];
+    if (!stamp) return false;
+    var at = new Date(stamp);
+    if (isNaN(at.getTime())) return false;
+    return at >= new Date(start.getFullYear(), start.getMonth() + 1, 1);
+  }
+  /* Signature of one day's timesheet entries. If jobs change after an export,
+     the daily productivity reminder comes back. */
+  function reportDaySignature(date){
+    var block = (state.jobs || {})[iso(date)];
+    if (!block) return "";
+    var parts = [];
+    Object.keys(block).sort().forEach(function(id){
+      var b = block[id];
+      if (!b || b.hidden || !b.rows || !b.rows.length) return;
+      parts.push(id + ":" + JSON.stringify(b.rows));
+    });
+    return parts.length ? String(lubeHash(parts.join("|"))) : "";
+  }
+  function reportMonthHasJobs(date){
+    var key = reportMonthKey(date);
+    return Object.keys(state.jobs || {}).some(function(dayKey){
+      if (dayKey.slice(0, 7) !== key) return false;
+      var block = state.jobs[dayKey] || {};
+      return Object.keys(block).some(function(id){
+        var b = block[id];
+        return b && !b.hidden && b.rows && b.rows.length;
+      });
+    });
+  }
+  function markReportExported(kind, date, monthKey){
+    var data = readReportExports();
+    var now = new Date().toISOString();
+    if (date) data.daily[kind] = { date: iso(date), sig: reportDaySignature(date) };
+    if (monthKey) data.monthly[kind + ":" + monthKey] = now;
+    writeReportExports(data);
+  }
+
   function renderHomeDashboard(){
     if (!el.homePage) return;
     var ro = isReadOnly();
@@ -5229,19 +5296,30 @@
       if (conflicts.length){
         alerts.push({ go:"leave", ico:"!", text: conflicts.length + " leave conflict" + (conflicts.length === 1 ? "" : "s") + " among staff." });
       }
-      if (!holiday && !closed && !(state.dailySales.snapshots || {})[todayKey]){
-        alerts.push({ go:"sales", ico:"↧", text:"Today's sales report has not been imported yet." });
+      /* Productivity is sent to management every working day. */
+      var prodToday = readReportExports().daily.productivity;
+      var prodSig = reportDaySignature(TODAY);
+      if (!holiday && !closed && work.length && (!prodToday || prodToday.date !== todayKey || prodToday.sig !== prodSig)){
+        alerts.push({ go:"productivity", month:reportMonthKey(TODAY), ico:"↧", text:"Today's productivity report has not been exported yet." });
       }
-      var inv = invMonthData(invMonthKey(TODAY), false);
-      if (inv && inv.items.length){
-        var uncounted = inv.items.filter(function(it){ return invNum(it.actual) == null; }).length;
-        if (uncounted) alerts.push({ go:"inventory", ico:"≡", text: uncounted + " inventory item" + (uncounted === 1 ? "" : "s") + " not counted this month." });
+      /* The timesheet and the final monthly productivity report are sent on the 1st. */
+      var prevMonth = new Date(TODAY.getFullYear(), TODAY.getMonth() - 1, 1);
+      var prevMonthKey = reportMonthKey(prevMonth);
+      if (reportMonthHasJobs(prevMonth)){
+        var prevMonthLabel = prevMonth.toLocaleDateString("en-US", { month:"long", year:"numeric" });
+        if (!reportMonthFinal("timesheet", prevMonthKey)){
+          alerts.push({ go:"timesheet", month:prevMonthKey, ico:"↧", text:"Timesheet for " + prevMonthLabel + " has not been exported yet." });
+        }
+        if (!reportMonthFinal("productivity", prevMonthKey)){
+          alerts.push({ go:"productivity", month:prevMonthKey, ico:"↧", text:"Final productivity report for " + prevMonthLabel + " has not been exported yet." });
+        }
       }
     }
     if (el.homeAlertsCard) el.homeAlertsCard.hidden = !alerts.length;
     if (el.homeAlerts){
       el.homeAlerts.innerHTML = alerts.map(function(a){
-        return '<button type="button" class="home-alert-row" data-home-go="' + a.go + '">' +
+        return '<button type="button" class="home-alert-row" data-home-go="' + a.go + '"' +
+          (a.month ? ' data-home-month="' + esc(a.month) + '"' : "") + '>' +
           '<span class="ico">' + esc(a.ico) + '</span><span>' + esc(a.text) + '</span><span class="chev">›</span>' +
         '</button>';
       }).join("");
@@ -6440,6 +6518,9 @@
     var csv = rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
     var range = prodWeek > 0 ? ("week-" + prodWeek) : "month";
     download("productivity-" + y + "-" + pad(m + 1) + "-" + range + ".csv", "\uFEFF" + csv, "text/csv;charset=utf-8");
+    markReportExported("productivity",
+      (y === TODAY.getFullYear() && m === TODAY.getMonth()) ? TODAY : null,
+      reportMonthKey(new Date(y, m, 1)));
     toast("Productivity CSV exported");
   }
 
@@ -9041,7 +9122,10 @@
       });
 
       return xlSave(wb, "TIMESHEET-" + monthShort + "-" + y + ".xlsx");
-    }).then(function(){ toast("Timesheet Excel exported"); })
+    }).then(function(){
+      markReportExported("timesheet", null, reportMonthKey(new Date(y, m, 1)));
+      toast("Timesheet Excel exported");
+    })
       .catch(function(err){ toast("Could not export: " + (err && err.message ? err.message : err)); });
   }
 
@@ -9679,7 +9763,12 @@
       buildSheet("monthly total", true, 0);
 
       return xlSave(wb, "PRODUCTIVITY-" + monthShort + "-" + y + ".xlsx");
-    }).then(function(){ toast("Productivity Excel exported"); })
+    }).then(function(){
+      markReportExported("productivity",
+        (y === TODAY.getFullYear() && m === TODAY.getMonth()) ? TODAY : null,
+        reportMonthKey(new Date(y, m, 1)));
+      toast("Productivity Excel exported");
+    })
       .catch(function(err){ toast("Could not export: " + (err && err.message ? err.message : err)); });
   }
 
@@ -10606,7 +10695,17 @@
   if (el.profileSave) el.profileSave.addEventListener("click", saveProfile);
   if (el.homePage) el.homePage.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-go]") : null;
-    if (btn) setView(btn.getAttribute("data-home-go"));
+    if (btn){
+      var targetMonth = reportMonthStart(btn.getAttribute("data-home-month"));
+      if (targetMonth){
+        cursor = targetMonth;
+        weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
+          ? startOfWeek(TODAY) : startOfWeek(cursor);
+        prodWeek = 0;
+        scheduleDirty = true;
+      }
+      setView(btn.getAttribute("data-home-go"));
+    }
   });
   if (el.homeSubtabs) el.homeSubtabs.addEventListener("click", function(e){
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-sub]") : null;
