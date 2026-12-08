@@ -6355,13 +6355,22 @@
     var flat = prodFlatHours(key, mech.id);
     var hasData = !!(block && block.rows && block.rows.length);
     var standard = prodStandard(date);
+    /* Quality testers always get the full standard day, even if they logged
+       only one or two jobs. Their score never drops for lower job volume. */
+    if (qc){
+      return {
+        leave: null, off: false, future: false, none: false,
+        attended: standard, worked: standard, idle: 0, productivity: 100,
+        raw: prodRound(flat), flat: prodRound(flat), qc: true
+      };
+    }
     /* Productivity is driven by flat-rate hours, not clock time. Flat rate is
        capped at the daily standard: 14 flat-rate hours still gives 8.25. */
     var official = state.productivity && state.productivity[monthKey] &&
       state.productivity[monthKey][mech.id] && state.productivity[monthKey][mech.id][key];
     if (hasData){
       var attended = standard;
-      var worked = prodRound(qc && flat <= 0 ? standard : Math.min(flat, standard));
+      var worked = prodRound(Math.min(flat, standard));
       var idle = prodRound(Math.max(0, attended - worked));
       return {
         leave: null, off: false, future: false, none: false,
