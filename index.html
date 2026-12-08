@@ -919,6 +919,10 @@
     font-size:10.5px;font-weight:800;color:#0f766e;background:#ecfdf5;
     border:1px solid #a7f3d0;border-radius:7px;padding:3px 8px;white-space:nowrap;
   }
+  .ts-flat-total{
+    font-size:10.5px;font-weight:800;color:#92400e;background:#fef3c7;
+    border:1px solid #fcd34d;border-radius:7px;padding:3px 8px;white-space:nowrap;
+  }
   .ts-add{padding:4px 9px;font-size:11px;border-radius:8px}
   .ts-rows{display:flex;flex-direction:column;gap:4px}
   .ts-row input{
@@ -6329,6 +6333,13 @@
     block.rows.forEach(function(row){ total += jobHours(row); });
     return total;
   }
+  function prodFlatHours(dateKey, mechId){
+    var block = jobBlock(dateKey, mechId, false);
+    if (!block) return 0;
+    var total = 0;
+    block.rows.forEach(function(row){ total += (Number(row.rate) || 0); });
+    return total;
+  }
   function prodStandard(date){ return isThursday(date) ? 5.25 : 8.25; }
   function prodCell(mech, date){
     var holiday = holidayOn(date);
@@ -6341,20 +6352,24 @@
     var monthKey = date.getFullYear() + "-" + pad(date.getMonth() + 1);
     var qc = isQcTeam(mech.id);
     var block = jobBlock(key, mech.id, false);
-    var raw = prodRawHours(key, mech.id);
+    var flat = prodFlatHours(key, mech.id);
     var hasData = !!(block && block.rows && block.rows.length);
     var standard = prodStandard(date);
-    /* Smart timesheet transfer: a day logged at/above the daily standard
-       counts as full attendance and full worked time in productivity. */
-    if (hasData && raw >= standard - 0.01){
-      return {
-        leave: null, off: false, future: false, none: false,
-        attended: standard, worked: standard, idle: 0,
-        productivity: 100, raw: prodRound(raw), fullDay: true, qc: qc
-      };
-    }
+    /* Productivity is driven by flat-rate hours, not clock time. Flat rate is
+       capped at the daily standard: 14 flat-rate hours still gives 8.25. */
     var official = state.productivity && state.productivity[monthKey] &&
       state.productivity[monthKey][mech.id] && state.productivity[monthKey][mech.id][key];
+    if (hasData){
+      var attended = standard;
+      var worked = prodRound(qc && flat <= 0 ? standard : Math.min(flat, standard));
+      var idle = prodRound(Math.max(0, attended - worked));
+      return {
+        leave: null, off: false, future: false, none: false,
+        attended: attended, worked: worked, idle: idle,
+        productivity: attended ? Math.round((worked / attended) * 1000) / 10 : 0,
+        raw: prodRound(flat), flat: prodRound(flat), qc: qc
+      };
+    }
     if (official){
       var oa = Number(official.attended) || 0;
       var ow = Number(official.worked) || 0;
@@ -6364,19 +6379,19 @@
         leave: null, off: false, future: false, none: false,
         attended: prodRound(oa), worked: prodRound(ow), idle: prodRound(oi),
         productivity: oa ? Math.round((ow / oa) * 1000) / 10 : 0,
-        raw: prodRound(ow), official: true
+        raw: prodRound(ow), flat: prodRound(flat), official: true
       };
     }
     if (!qc && !hasData && state.productivity && state.productivity[monthKey]){
-      return { leave: null, off: false, future: false, none: true, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0 };
+      return { leave: null, off: false, future: false, none: true, attended: 0, worked: 0, idle: 0, productivity: 0, raw: 0, flat: 0 };
     }
     var attended = standard;
-    var worked = prodRound(qc ? attended : Math.min(raw, attended));
+    var worked = prodRound(qc ? attended : Math.min(flat, attended));
     var idle = prodRound(Math.max(0, attended - worked));
     return {
       leave: null, off: false, future: false, none: false, attended: attended, worked: worked, idle: idle,
       productivity: attended ? Math.round((worked / attended) * 1000) / 10 : 0,
-      raw: prodRound(raw), qc: qc
+      raw: prodRound(flat), flat: prodRound(flat), qc: qc
     };
   }
   function prodSum(rows){
@@ -6444,7 +6459,7 @@
     if (d.none) return '<td class="prod-cell prod-leave' + ws + '" title="Not attended"><span class="prod-leave-text">Leave</span></td>';
     if (d.off) return '<td class="prod-cell prod-off' + ws + '" title="Off"></td>';
     var tip = "Attended " + fmtHours(d.attended) + " h · Worked " + fmtHours(d.worked) + " h · Idle " + fmtHours(d.idle) + " h" +
-      (d.raw > PROD_STANDARD ? " · jobs " + fmtHours(d.raw) + " h" : "");
+      (d.flat > 0 ? " · Flat rate " + fmtHours(d.flat) + " h" : "");
     return '<td class="prod-cell ' + prodClass(d.productivity) + ws + '" title="' + esc(tip) + '">' +
       '<span class="pc-line"><i>Attended</i>' + fmtHours(d.attended) + '</span>' +
       '<span class="pc-line"><i>Worked</i>' + fmtHours(d.worked) + '</span>' +
@@ -6940,8 +6955,8 @@
     var isQc = !!qcByMech[mech.id];
     var block = jobBlock(key, mech.id, false);
     if (!block) block = { leader: "", rows: [], hidden: isQc };
-    var total = 0;
-    block.rows.forEach(function(row){ total += jobHours(row); });
+    var total = 0, flatTotal = 0;
+    block.rows.forEach(function(row){ total += jobHours(row); flatTotal += (Number(row.rate) || 0); });
     var hidden = !!block.hidden;
     var leader = leaderForBlock(block, shift);
     var lube = lubeByMech[mech.id] || [];
@@ -6964,6 +6979,7 @@
             (hidden ? "" :
               '<label class="ts-leader">Group leader <input data-job-field="leader" maxlength="60" placeholder="' + esc(groupLeaderForShift(shift) || "Name") + '" value="' + esc(leader) + '" aria-label="Group leader for ' + esc(mech.name) + '"/></label>' +
               '<span class="ts-mech-total" data-ts-mech-total="' + key + "|" + esc(mech.id) + '">' + fmtHours(total) + " h</span>" +
+              '<span class="ts-flat-total" data-ts-flat-total="' + key + "|" + esc(mech.id) + '" title="Total flat rate hours">FR ' + fmtHours(flatTotal) + " h</span>" +
               '<button type="button" class="btn ts-add" data-ts-add>+ Add job</button>') +
           "</div>" +
         "</div>" +
@@ -7059,10 +7075,12 @@
       Array.prototype.forEach.call(card.querySelectorAll("[data-ts-mech]"), function(blockEl){
         var mechId = blockEl.getAttribute("data-mech");
         var block = jobBlock(key, mechId, false);
-        var total = 0;
-        if (block) block.rows.forEach(function(row){ total += jobHours(row); });
+        var total = 0, flatTotal = 0;
+        if (block) block.rows.forEach(function(row){ total += jobHours(row); flatTotal += (Number(row.rate) || 0); });
         var span = blockEl.querySelector("[data-ts-mech-total]");
         if (span) span.textContent = fmtHours(total) + " h";
+        var flatSpan = blockEl.querySelector("[data-ts-flat-total]");
+        if (flatSpan) flatSpan.textContent = "FR " + fmtHours(flatTotal) + " h";
       });
     });
     renderTsStats();
