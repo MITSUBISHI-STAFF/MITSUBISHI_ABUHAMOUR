@@ -2289,6 +2289,31 @@
         </div>
       </section>
 
+      <section class="panel leave-panel" id="leavePastPanel" aria-labelledby="leavePastTitle" hidden>
+        <div class="leave-panel-head">
+          <div>
+            <h2 id="leavePastTitle">Past leave <span class="count-badge" id="leavePastCount">0</span></h2>
+            <p class="hint">Finished leave is moved here automatically so the current list stays clear. Type changes and removals work the same as above.</p>
+          </div>
+        </div>
+        <div class="leave-table-wrap">
+          <table class="leave-table" aria-labelledby="leavePastTitle">
+            <thead>
+              <tr>
+                <th>Staff</th>
+                <th>Type</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Days</th>
+                <th>Status</th>
+                <th><span class="sr-only">Remove</span></th>
+              </tr>
+            </thead>
+            <tbody id="leavePastRows"></tbody>
+          </table>
+        </div>
+      </section>
+
       <section class="panel card cover-panel" id="coverPanel" aria-labelledby="coverPanelTitle" hidden>
         <div class="leave-panel-head">
           <div>
@@ -3896,6 +3921,9 @@
     leavePanelCount: document.getElementById("leavePanelCount"),
     leaveAlert: document.getElementById("leaveAlert"),
     leaveRows: document.getElementById("leaveRows"),
+    leavePastPanel: document.getElementById("leavePastPanel"),
+    leavePastCount: document.getElementById("leavePastCount"),
+    leavePastRows: document.getElementById("leavePastRows"),
     coverPanel: document.getElementById("coverPanel"),
     coverCount: document.getElementById("coverCount"),
     coverList: document.getElementById("coverList"),
@@ -7749,7 +7777,7 @@
 
   function renderLeaveSection(){
     if (!el.leaveRows) return;
-    var sig = dataVersion + "|" + iso(TODAY);
+    var sig = dataVersion + "|" + iso(TODAY) + "|" + (isReadOnly() ? "read-only" : "edit");
     if (sig === leaveRenderSig) return;
     leaveRenderSig = sig;
     var ro = isReadOnly();
@@ -7759,8 +7787,6 @@
       var an = staffById(a.mechId).name, bn = staffById(b.mechId).name;
       return an < bn ? -1 : 1;
     });
-    if (el.leavePanelCount) el.leavePanelCount.textContent = items.length;
-
     var conflicts = leaveConflicts();
     if (el.lpStats){
       var nowCount = items.filter(function(l){ return l.start <= todayKey && l.end >= todayKey; }).length;
@@ -7808,12 +7834,11 @@
       el.leaveAlert.innerHTML = "";
     }
 
-    if (!items.length){
-      el.leaveRows.innerHTML = '<tr><td class="lt-empty" colspan="7">No leave recorded.</td></tr>';
-      return;
-    }
+    var activeItems = items.filter(function(l){ return l.end >= todayKey; });
+    var pastItems = items.filter(function(l){ return l.end < todayKey; }).reverse();
+    if (el.leavePanelCount) el.leavePanelCount.textContent = activeItems.length;
 
-    el.leaveRows.innerHTML = items.map(function(l){
+    function leaveRowHtml(l){
       var staff = staffById(l.mechId);
       var isPast = l.end < todayKey;
       var isNow = l.start <= todayKey && l.end >= todayKey;
@@ -7842,7 +7867,15 @@
           '<td class="lt-status"><span class="leave-status ' + status[0] + '">' + status[1] + "</span></td>" +
           (ro ? "<td></td>" : '<td><button type="button" class="leave-del" data-leave-del="' + l.id + '" title="Remove leave" aria-label="Remove leave for ' + esc(staff.name) + '">✕</button></td>') +
         "</tr>";
-    }).join("");
+    }
+
+    el.leaveRows.innerHTML = activeItems.length
+      ? activeItems.map(leaveRowHtml).join("")
+      : '<tr><td class="lt-empty" colspan="7">' + (pastItems.length ? "No current or upcoming leave." : "No leave recorded.") + '</td></tr>';
+
+    if (el.leavePastPanel) el.leavePastPanel.hidden = !pastItems.length;
+    if (el.leavePastCount) el.leavePastCount.textContent = pastItems.length;
+    if (el.leavePastRows) el.leavePastRows.innerHTML = pastItems.map(leaveRowHtml).join("");
   }
 
 
@@ -8085,7 +8118,10 @@
     coverPlanCache = {};
     var used = {};
     var items = [];
+    var todayKey = iso(TODAY);
     state.leaves.forEach(function(l){
+      /* Finished leave needs no cover; only current and upcoming dates matter. */
+      if (l.end < todayKey) return;
       var plan = coverPlanForLeave(l);
       if (!plan) return;
       plan.moves.forEach(function(mv){
@@ -10447,6 +10483,19 @@
     if (!sel) return;
     changeLeaveType(sel.getAttribute("data-leave-type"), sel.value);
   });
+
+  if (el.leavePastRows){
+    el.leavePastRows.addEventListener("click", async function(e){
+      var btn = e.target.closest ? e.target.closest("[data-leave-del]") : null;
+      if (!btn) return;
+      await removeLeave(btn.getAttribute("data-leave-del"));
+    });
+    el.leavePastRows.addEventListener("change", function(e){
+      var sel = e.target.closest ? e.target.closest("[data-leave-type]") : null;
+      if (!sel) return;
+      changeLeaveType(sel.getAttribute("data-leave-type"), sel.value);
+    });
+  }
 
   el.coverList.addEventListener("click", function(e){
     var btn = e.target.closest ? e.target.closest("[data-cover-apply]") : null;
