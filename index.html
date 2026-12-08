@@ -4,6 +4,9 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="color-scheme" content="dark"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.sheetjs.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://biqghqmmwdaqfhwzeboq.supabase.co https://*.supabase.co wss://*.supabase.co https://api.github.com https://raw.githubusercontent.com https://mitsubishi-abuhamour.netlify.app; frame-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests"/>
+<meta name="referrer" content="strict-origin-when-cross-origin"/>
+<meta name="permissions-policy" content="geolocation=(), microphone=(), camera=(), payment=(), usb=()"/>
 <title>Branch Fleet Master</title>
 <link rel="icon" href="favicon.ico?v=2" sizes="any"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"/>
@@ -2630,7 +2633,7 @@
 
 <section class="print-only" id="printArea"></section>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 (function(){
   "use strict";
@@ -2744,6 +2747,14 @@
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
     });
+  }
+  /* Only allow links that cannot run script. Attachment URLs are normally
+     Supabase signed https links; anything else is dropped. */
+  function safeUrl(url){
+    var u = String(url == null ? "" : url).trim();
+    if (/^https:\/\//i.test(u)) return u;
+    if (/^blob:/i.test(u)) return u;
+    return "";
   }
 
   /* ============================== timesheet helpers ============================== */
@@ -4390,6 +4401,8 @@
   var SUPA_MODE = true;
   var supaUser = null;
   var supaLoginBusy = false;
+  var loginFailures = 0;
+  var loginLockUntil = 0;
 
   function usernameToEmail(name){
     var slug = String(name || "").trim().toLowerCase()
@@ -4428,6 +4441,10 @@
   function isReadOnly(){ return currentRole() === "mechanic"; }
   function isAdminAccount(){
     if (!supaUser) return false;
+    /* The role lives in app_metadata, which users cannot edit themselves.
+       Never trust user_metadata for a privilege decision. */
+    var role = supaUser.app_metadata && supaUser.app_metadata.role;
+    if (role !== "supervisor") return false;
     if (supaUser.email === "mitsubishi.abuhamour@abuh.local") return true;
     return String(supaDisplayName(supaUser) || "").trim().toUpperCase() === "MITSUBISHI ABUHAMOUR";
   }
@@ -4660,13 +4677,29 @@
     var name = el.authUser ? cleanText(el.authUser.value, 80) : "";
     var pass = el.authPass ? el.authPass.value : "";
     if (!name || !pass){ showAuthGate("Enter your username and password."); return; }
+    if (Date.now() < loginLockUntil){
+      showAuthGate("Too many failed attempts. Try again in " + Math.ceil((loginLockUntil - Date.now()) / 1000) + " seconds.");
+      return;
+    }
     supaLoginBusy = true;
     if (el.authSubmit){ el.authSubmit.disabled = true; el.authSubmit.textContent = "Signing in…"; }
     showAuthGate("");
     supa.auth.signInWithPassword({ email: usernameToEmail(name), password: pass }).then(function(res){
       supaLoginBusy = false;
       if (el.authSubmit){ el.authSubmit.disabled = false; el.authSubmit.textContent = "Sign in"; }
-      if (res.error){ showAuthGate("Wrong username or password."); return; }
+      if (res.error){
+        loginFailures++;
+        if (loginFailures >= 5){
+          var wait = Math.min(300, 30 * Math.pow(2, Math.floor((loginFailures - 5) / 2)));
+          loginLockUntil = Date.now() + wait * 1000;
+          showAuthGate("Wrong username or password. Please wait " + wait + " seconds before trying again.");
+        } else {
+          showAuthGate("Wrong username or password.");
+        }
+        return;
+      }
+      loginFailures = 0;
+      loginLockUntil = 0;
       afterSupaLogin(res.data.user);
     }).catch(function(){
       supaLoginBusy = false;
@@ -4694,7 +4727,7 @@
       el.chgMsg.style.color = err ? "#fb7185" : "#6ee7b7";
     }
     if (!cur || !nw){ msg("Enter your current and new password.", true); return; }
-    if (nw.length < 8){ msg("New password must be at least 8 characters.", true); return; }
+    if (nw.length < 10){ msg("New password must be at least 10 characters.", true); return; }
     if (nw !== cf){ msg("New passwords do not match.", true); return; }
     if (el.chgSubmit){ el.chgSubmit.disabled = true; el.chgSubmit.textContent = "Updating…"; }
     if (el.chgMsg) el.chgMsg.hidden = true;
@@ -4727,7 +4760,7 @@
       el.resetMsg.style.color = err ? "#fb7185" : "#6ee7b7";
     }
     if (!username || !code || !nw){ msg("Fill in username, reset code and new password.", true); return; }
-    if (nw.length < 8){ msg("New password must be at least 8 characters.", true); return; }
+    if (nw.length < 10){ msg("New password must be at least 10 characters.", true); return; }
     if (nw !== cf){ msg("New passwords do not match.", true); return; }
     if (el.resetSubmit){ el.resetSubmit.disabled = true; el.resetSubmit.textContent = "Resetting…"; }
     if (el.resetMsg) el.resetMsg.hidden = true;
@@ -5366,12 +5399,13 @@
       } catch (err){ when = ""; }
       var media = "";
       if (a.attachment && a.attachment.url){
-        var url = esc(a.attachment.url);
+        var rawUrl = safeUrl(a.attachment.url);
+        var url = esc(rawUrl);
         var fname = esc(a.attachment.name || "Attachment");
-        if (String(a.attachment.type || "").indexOf("image/") === 0){
-          media = '<a class="announce-media" href="' + url + '" target="_blank" rel="noopener"><img src="' + url + '" alt="' + fname + '" loading="lazy"/></a>';
-        } else {
-          media = '<a class="announce-file" href="' + url + '" target="_blank" rel="noopener"><span class="announce-file-badge">PDF</span>' + fname + '</a>';
+        if (rawUrl && String(a.attachment.type || "").indexOf("image/") === 0){
+          media = '<a class="announce-media" href="' + url + '" target="_blank" rel="noopener noreferrer"><img src="' + url + '" alt="' + fname + '" loading="lazy"/></a>';
+        } else if (rawUrl){
+          media = '<a class="announce-file" href="' + url + '" target="_blank" rel="noopener noreferrer"><span class="announce-file-badge">PDF</span>' + fname + '</a>';
         }
       }
       return '<div class="announce-row">' +
@@ -5702,7 +5736,7 @@
     if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
     syncDirty = true;
     if (syncPushTimer) clearTimeout(syncPushTimer);
-    var delay = SUPA_MODE ? 1800 : (GH_MODE ? 2500 : SYNC_PUSH_DELAY);
+    var delay = SUPA_MODE ? 1800 + Math.floor(Math.random() * 1200) : (GH_MODE ? 2500 : SYNC_PUSH_DELAY);
     syncPushTimer = setTimeout(function(){
       syncPushTimer = null;
       if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
@@ -5713,16 +5747,34 @@
   function startSyncLoop(){
     stopSyncLoop();
     if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
-    var interval = SUPA_MODE ? 10000 : (GH_MODE ? 20000 : SYNC_POLL_MS);
-    syncTimer = setInterval(function(){
-      if (document.hidden || syncInFlight || syncPushTimer) return;
+    /* Poll a little less often and spread the timing out, so many open tabs
+       do not hit the database at the same moment. */
+    var base = SUPA_MODE ? 15000 : (GH_MODE ? 25000 : SYNC_POLL_MS);
+    function schedule(){
+      var wait = Math.round(base * (0.8 + Math.random() * 0.4));
+      syncTimer = setTimeout(tick, wait);
+    }
+    function tick(){
+      syncTimer = null;
+      if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
+      if (document.hidden || navigator.onLine === false || syncInFlight || syncPushTimer){
+        schedule();
+        return;
+      }
       syncInFlight = true;
-      syncPull().then(function(){ syncInFlight = false; }, function(){ syncInFlight = false; });
-    }, interval);
+      syncPull().then(function(){
+        syncInFlight = false;
+        schedule();
+      }, function(){
+        syncInFlight = false;
+        schedule();
+      });
+    }
+    schedule();
   }
 
   function stopSyncLoop(){
-    if (syncTimer) clearInterval(syncTimer);
+    if (syncTimer) clearTimeout(syncTimer);
     syncTimer = null;
     syncInFlight = false;
   }
@@ -8688,6 +8740,9 @@
     excelJsPromise = new Promise(function(resolve, reject){
       var s = document.createElement("script");
       s.src = EXCELJS_CDN;
+      s.integrity = "sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz";
+      s.crossOrigin = "anonymous";
+      s.referrerPolicy = "no-referrer";
       s.onload = function(){ window.ExcelJS ? resolve(window.ExcelJS) : reject(new Error("ExcelJS did not load")); };
       s.onerror = function(){ reject(new Error("Could not load the Excel library. Check your connection and try again.")); };
       document.head.appendChild(s);
@@ -8695,7 +8750,7 @@
     return excelJsPromise;
   }
 
-  var SHEETJS_CDN = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+  var SHEETJS_CDN = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
   var sheetJsPromise = null;
   function loadSheetJS(){
     if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -8703,6 +8758,9 @@
     sheetJsPromise = new Promise(function(resolve, reject){
       var s = document.createElement("script");
       s.src = SHEETJS_CDN;
+      s.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT";
+      s.crossOrigin = "anonymous";
+      s.referrerPolicy = "no-referrer";
       s.onload = function(){ window.XLSX ? resolve(window.XLSX) : reject(new Error("SheetJS did not load")); };
       s.onerror = function(){ reject(new Error("Could not load the Excel reader. Check your connection and try again.")); };
       document.head.appendChild(s);
@@ -10685,6 +10743,11 @@
       return;
     }
     syncPull();
+  });
+
+  window.addEventListener("online", function(){
+    if (!SUPA_MODE && !GH_MODE && !WEB_MODE && !syncFileHandle) return;
+    if (!syncInFlight && !syncPushTimer) syncPull();
   });
 
   el.csvBtn.addEventListener("click", exportCSV);
