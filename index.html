@@ -1840,13 +1840,37 @@
     .ts-stats{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
     .ts-grid-head{display:none}
     .ts-scroll{overflow:visible}
-    .ts-scroll .ts-row{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#141416;margin-bottom:8px}
-    .ts-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+    .ts-scroll .ts-row{
+      min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      gap:10px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;
+      background:#17171a;margin-bottom:9px;
+    }
+    .ts-field{display:flex;flex-direction:column;gap:4px;min-width:0;order:0}
     .ts-field > span{display:block;font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
     .ts-field-wide{grid-column:1/-1}
-    .ts-hrs{grid-column:1/2;justify-self:start;align-self:center;font-size:12px;padding:0}
-    .ts-del{grid-column:2/3;justify-self:end}
-    .ts-day-body{padding:2px 10px 10px}
+    .ts-row > .ts-field:nth-child(1){grid-column:1/-1;order:1}
+    .ts-row > .ts-field:nth-child(2){order:2}
+    .ts-row > .ts-field:nth-child(3){order:3}
+    .ts-row > .ts-field:nth-child(4){order:4}
+    .ts-row > .ts-field:nth-child(6){order:5}
+    .ts-row > .ts-field:nth-child(7){order:6}
+    .ts-row > .ts-hrs{
+      order:7;grid-column:1/2;justify-self:start;align-self:center;
+      display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;
+      color:#6ee7b7;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);
+      border-radius:999px;padding:6px 10px;
+    }
+    .ts-row > .ts-hrs::before{
+      content:"Hours";font-size:8.5px;font-weight:800;text-transform:uppercase;
+      letter-spacing:.05em;color:var(--muted);
+    }
+    .ts-row > .ts-del{
+      order:8;grid-column:2/3;justify-self:end;align-self:center;
+      width:34px;height:34px;padding:0;margin:0;border-radius:50%;
+      display:grid;place-items:center;font-size:15px;
+      color:#ff8a93;background:rgba(230,0,18,.1);border:1px solid rgba(230,0,18,.4);
+    }
+    .ts-day-body{padding:2px 8px 12px}
 
     /* Leave table: rows become cards */
     .leave-page{padding:14px}
