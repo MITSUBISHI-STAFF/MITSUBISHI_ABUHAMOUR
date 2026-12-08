@@ -7666,8 +7666,10 @@
     };
   }
   function leaveConflicts(){
+    var todayKey = iso(TODAY);
     var metas = state.leaves.filter(function(l){
-      return !!staffById(l.mechId);
+      /* Finished leave is history — only current and upcoming leave can conflict. */
+      return !!staffById(l.mechId) && l.end >= todayKey;
     }).map(function(l){
       return {
         leave: l,
