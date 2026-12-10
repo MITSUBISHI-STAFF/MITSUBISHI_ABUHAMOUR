@@ -5195,7 +5195,7 @@
 
   function supabaseSignOut(message){
     if (!supa) return;
-    logoutMessage = message || "";
+    logoutMessage = typeof message === "string" ? message : "";
     clearIdleTimer();
     leavePresence();
     if (el.authRow) el.authRow.classList.remove("is-online");
@@ -12091,7 +12091,7 @@
   el.syncOff.addEventListener("click", disconnectSync);
   if (el.ghSave) el.ghSave.addEventListener("click", connectGitHubFromForm);
   if (el.authForm) el.authForm.addEventListener("submit", submitSupabaseLogin);
-  if (el.authOut) el.authOut.addEventListener("click", supabaseSignOut);
+  if (el.authOut) el.authOut.addEventListener("click", function(){ supabaseSignOut(); });
   if (el.forgotBtn) el.forgotBtn.addEventListener("click", function(){ showResetForm(true); });
   if (el.resetBack) el.resetBack.addEventListener("click", function(){ showResetForm(false); });
   if (el.resetForm) el.resetForm.addEventListener("submit", submitReset);
