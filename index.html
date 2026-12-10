@@ -810,6 +810,13 @@
   .account-meta{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11px}
   .account-meta span{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:750}
   .account-meta b{color:var(--ink);font-weight:700;text-align:right}
+  .online-row{display:flex;align-items:center;gap:10px;padding:9px 11px;background:#1c1c1f;border:1px solid var(--line);border-radius:10px;margin-bottom:7px}
+  .online-row:last-child{margin-bottom:0}
+  .online-dot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(110,231,183,.12)}
+  .online-name{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+  .online-name b{font-size:12.5px;color:#f4f4f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .online-name span{font-size:10px;color:var(--muted);font-weight:650}
+  .online-you{margin-left:auto;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:2px 7px;background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
   .role-mechanic .side{grid-template-columns:1fr!important}
 
   /* ---------- page tabs ---------- */
@@ -2422,6 +2429,7 @@
     <button type="button" class="settings-subtab" data-settings-sub="temp" aria-selected="false">Temporary shifts</button>
     <button type="button" class="settings-subtab" data-settings-sub="holiday" aria-selected="false">Holidays</button>
     <button type="button" class="settings-subtab" data-settings-sub="branch" aria-selected="false">Branch settings</button>
+    <button type="button" class="settings-subtab" data-settings-sub="online" aria-selected="false">Online users</button>
   </div>
 
   <div class="settings-panel" id="setPanelAccount">
@@ -2566,6 +2574,18 @@
         </div>
         <input type="file" id="restoreInput" accept="application/json,.json" hidden/>
         <button type="button" class="btn danger" id="resetAllBtn" style="width:100%;justify-content:center">Reset all data</button>
+      </section>
+    </div>
+  </div>
+
+  <div class="settings-panel" id="setPanelOnline" hidden>
+    <div class="settings-panel-single">
+      <section class="panel card">
+        <div class="home-card-head">
+          <h2>Online now <span class="count-badge" id="onlineCount">0</span></h2>
+          <span class="hint">People currently using Fleet Master</span>
+        </div>
+        <div id="onlineUsers"><p class="hint">Connecting…</p></div>
       </section>
     </div>
   </div>
@@ -4068,6 +4088,9 @@
     setPanelTemp: document.getElementById("setPanelTemp"),
     setPanelHoliday: document.getElementById("setPanelHoliday"),
     setPanelBranch: document.getElementById("setPanelBranch"),
+    setPanelOnline: document.getElementById("setPanelOnline"),
+    onlineCount: document.getElementById("onlineCount"),
+    onlineUsers: document.getElementById("onlineUsers"),
     chgForm: document.getElementById("chgForm"),
     chgCurrent: document.getElementById("chgCurrent"),
     chgNew: document.getElementById("chgNew"),
@@ -4721,8 +4744,95 @@
       return false;
     });
   }
+  var presenceChannel = null;
+  var presenceUsers = [];
+  var presenceColors = ["#6ee7b7", "#93c5fd", "#fcd34d", "#f0abfc", "#fda4af", "#5eead4", "#c4b5fd"];
+  function presenceColor(id){
+    var sum = 0, text = String(id || "");
+    for (var i = 0; i < text.length; i++) sum += text.charCodeAt(i);
+    return presenceColors[sum % presenceColors.length];
+  }
+  function renderOnlineUsers(){
+    if (!el.onlineCount || !el.onlineUsers) return;
+    el.onlineCount.textContent = String(presenceUsers.length);
+    if (!presenceChannel){
+      el.onlineUsers.innerHTML = '<p class="hint">Connecting to the online list…</p>';
+      return;
+    }
+    if (!presenceUsers.length){
+      el.onlineUsers.innerHTML = '<p class="hint">No users online right now.</p>';
+      return;
+    }
+    var myId = supaUser ? supaUser.id : "";
+    el.onlineUsers.innerHTML = presenceUsers.map(function(u){
+      var isMe = u.id === myId;
+      return '<div class="online-row">' +
+        '<span class="online-dot" style="background:' + presenceColor(u.id) + '"></span>' +
+        '<div class="online-name"><b>' + esc(u.name) + '</b><span>' + esc(u.role || "User") + '</span></div>' +
+        (isMe ? '<span class="online-you">You</span>' : "") +
+      '</div>';
+    }).join("");
+  }
+  function updatePresenceUsers(){
+    if (!presenceChannel) return;
+    var state = presenceChannel.presenceState();
+    var users = [];
+    Object.keys(state).forEach(function(key){
+      var metas = state[key] || [];
+      if (!metas.length) return;
+      var meta = metas[metas.length - 1] || {};
+      users.push({
+        id: String(meta.user_id || key),
+        name: cleanText(meta.name, 80) || "User",
+        role: cleanText(meta.role, 40) || "User",
+        at: meta.online_at || ""
+      });
+    });
+    var myId = supaUser ? supaUser.id : "";
+    users.sort(function(a, b){
+      if ((a.id === myId) !== (b.id === myId)) return a.id === myId ? -1 : 1;
+      return a.name < b.name ? -1 : 1;
+    });
+    presenceUsers = users;
+    renderOnlineUsers();
+  }
+  function initPresence(){
+    if (!supa || !supaUser) return;
+    leavePresence();
+    try {
+      presenceChannel = supa.channel("fleetmaster-online", {
+        config: { presence: { key: supaUser.id } }
+      });
+      presenceChannel.on("presence", { event: "sync" }, updatePresenceUsers);
+      presenceChannel.subscribe(function(status){
+        if (status === "SUBSCRIBED" && presenceChannel){
+          presenceChannel.track({
+            user_id: supaUser.id,
+            name: supaDisplayName(supaUser),
+            role: isReadOnly() ? "Mechanic" : "Supervisor",
+            online_at: new Date().toISOString()
+          }).catch(function(){ /* ignore */ });
+          updatePresenceUsers();
+        }
+      });
+    } catch (err){
+      presenceChannel = null;
+      renderOnlineUsers();
+    }
+  }
+  function leavePresence(){
+    if (presenceChannel){
+      try { presenceChannel.untrack(); } catch (err){ /* ignore */ }
+      try { presenceChannel.unsubscribe(); } catch (err){ /* ignore */ }
+    }
+    presenceChannel = null;
+    presenceUsers = [];
+    renderOnlineUsers();
+  }
+
   function supabaseSignOut(){
     if (!supa) return;
+    leavePresence();
     supa.auth.signOut().then(function(){
       supaUser = null;
       stopSyncLoop();
@@ -4736,6 +4846,7 @@
     if (el.authPass) el.authPass.value = "";
     hideAuthGate();
     applyRoleUI();
+    initPresence();
     if (isAdminAccount()) setView("schedule"); else setView("home");
     setSyncState("busy", "Loading shared data…");
     supaPull().then(function(){ startSyncLoop(); if (currentView === "home") loadHome(); });
@@ -5626,6 +5737,7 @@
         if (session && session.user){
           if (!supaUser || supaUser.id !== session.user.id) afterSupaLogin(session.user);
         } else {
+          leavePresence();
           supaUser = null;
           stopSyncLoop();
           if (el.authRow) el.authRow.hidden = true;
@@ -6628,14 +6740,15 @@
 
   var settingsSub = "account";
   function applySettingsSub(sub, animate){
-    var valid = { account:1, temp:1, holiday:1, branch:1 };
+    var valid = { account:1, temp:1, holiday:1, branch:1, online:1 };
     if (!valid[sub]) sub = "account";
     settingsSub = sub;
     var panels = {
       account: el.setPanelAccount,
       temp: el.setPanelTemp,
       holiday: el.setPanelHoliday,
-      branch: el.setPanelBranch
+      branch: el.setPanelBranch,
+      online: el.setPanelOnline
     };
     Object.keys(panels).forEach(function(key){
       if (panels[key]) panels[key].hidden = key !== sub;
@@ -6647,6 +6760,7 @@
         btn.setAttribute("aria-selected", on ? "true" : "false");
       });
     }
+    if (sub === "online") renderOnlineUsers();
     if (animate && panels[sub]) animateView(panels[sub]);
   }
 
