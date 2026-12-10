@@ -698,6 +698,36 @@
   .confirm-actions .btn.danger:hover{background:#c5000f;border-color:#c5000f}
 
   /* ---------- toast / print ---------- */
+  .home-saved-chip{font-size:9.5px;font-weight:750;color:var(--muted);background:#1c1c1f;border:1px solid var(--line);border-radius:999px;padding:2px 7px}
+  .home-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .home-cust-btn{padding:4px 8px;font-size:10px;border-radius:8px}
+  .home-user-hidden{display:none!important}
+  .home-cust-overlay,.palette-overlay{
+    position:fixed;inset:0;z-index:180;display:grid;place-items:start center;padding:12vh 16px 16px;
+    background:rgba(0,0,0,.62);backdrop-filter:blur(3px);
+  }
+  .home-cust-overlay[hidden],.palette-overlay[hidden]{display:none}
+  .palette-box{
+    width:min(620px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 30px 80px -28px rgba(0,0,0,.85);overflow:hidden;
+  }
+  .palette-input{
+    width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);
+    background:#0f0f11;color:var(--ink);font:inherit;font-size:15px;padding:14px 16px;
+  }
+  .palette-input:focus{outline:none;box-shadow:inset 0 -2px 0 var(--brand)}
+  .palette-results{max-height:min(58vh,500px);overflow:auto}
+  .palette-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:#e4e4e7;padding:9px 14px;font:inherit;font-size:12px;cursor:pointer;border-bottom:1px solid #26262a}
+  .palette-item:last-child{border-bottom:none}
+  .palette-item:hover,.palette-item.is-active{background:#1c1c1f}
+  .palette-kind{width:30px;height:24px;border-radius:6px;display:grid;place-items:center;background:#26262a;color:#a1a1aa;font-size:8px;font-weight:900;letter-spacing:.04em;flex:none}
+  .palette-copy{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .palette-copy b{font-size:12px;color:#f4f4f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .palette-copy span{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .palette-foot{padding:7px 14px;border-top:1px solid var(--line);font-size:9px;color:#71717a}
+  .home-cust-box{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 30px 80px -28px rgba(0,0,0,.85)}
+  .home-cust-check{display:flex;align-items:center;gap:8px;font-size:12px;color:#e4e4e7;padding:7px 2px;font-weight:650}
+  .home-cust-check input{width:16px;height:16px;accent-color:var(--brand)}
   .notify-btn{position:relative}
   .notify-badge{
     position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;
@@ -2015,6 +2045,9 @@
       <span class="auth-who" id="authWho"></span>
       <button type="button" class="btn" id="authOut" title="Sign out" aria-label="Sign out">Sign out</button>
     </div>
+    <button type="button" class="btn icon-only" id="searchBtn" title="Search (Ctrl+K)" aria-label="Search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    </button>
     <button type="button" class="btn icon-only notify-btn" id="notifyBtn" title="Notifications" aria-label="Notifications">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       <span class="notify-badge" id="notifyBadge" hidden>0</span>
@@ -2043,7 +2076,7 @@
     <div class="home-hero-copy">
       <h2 id="homeWelcome">Welcome</h2>
       <p class="hint" id="homeRole"></p>
-      <p class="home-hero-meta"><span id="homeDate"></span><span class="home-day-status" id="homeDayStatus"></span></p>
+      <p class="home-hero-meta"><span id="homeDate"></span><span class="home-day-status" id="homeDayStatus"></span><span class="home-saved-chip" id="homeSavedChip"></span></p>
     </div>
     <picture class="home-hero-car" aria-hidden="true">
       <source srcset="outlander-car.webp" type="image/webp"/>
@@ -2059,10 +2092,10 @@
 
   <div class="home-panel" id="homePanelDashboard">
     <div class="home-grid">
-<section class="panel card home-wide home-today-card">
+<section class="panel card home-wide home-today-card" id="homeTodayCard">
       <div class="home-card-head">
         <h2>Today at a glance</h2>
-        <span class="hint" id="homeTodayDate"></span>
+        <div class="home-head-actions"><span class="hint" id="homeTodayDate"></span><button type="button" class="btn home-cust-btn" id="homeCustomize" title="Choose which dashboard cards to show">Customize</button></div>
       </div>
       <div id="homeToday"></div>
     </section>
@@ -2834,6 +2867,26 @@
       <button type="button" class="btn" id="confirmNo">No</button>
       <button type="button" class="btn danger" id="confirmYes">Yes</button>
     </div>
+  </div>
+</div>
+
+<div class="palette-overlay" id="paletteOverlay" hidden>
+  <div class="palette-box" role="dialog" aria-modal="true" aria-label="Search Fleet Master">
+    <input class="palette-input" id="paletteInput" type="search" placeholder="Search staff, SAP, job type, leave, pages…" autocomplete="off" spellcheck="false"/>
+    <div class="palette-results" id="paletteResults"></div>
+    <div class="palette-foot">Ctrl/⌘ K to open · ↑ ↓ to move · Enter to open · Esc to close</div>
+  </div>
+</div>
+
+<div class="home-cust-overlay" id="homeCustomizeOverlay" hidden>
+  <div class="home-cust-box" role="dialog" aria-modal="true" aria-label="Customize dashboard">
+    <div class="home-card-head"><h2>Dashboard cards</h2><button type="button" class="btn" id="homeCustomizeClose">Done</button></div>
+    <p class="hint">Choose what appears on your Dashboard. This is saved for your login only.</p>
+    <label class="home-cust-check"><input type="checkbox" data-home-card="homeSalesCard"/> Sales pulse</label>
+    <label class="home-cust-check"><input type="checkbox" data-home-card="homeProdCard"/> Productivity pulse</label>
+    <label class="home-cust-check"><input type="checkbox" data-home-card="homeTeamLeaveCard"/> Team leave</label>
+    <label class="home-cust-check"><input type="checkbox" data-home-card="homeAlertsCard"/> Action needed</label>
+    <label class="home-cust-check"><input type="checkbox" data-home-card="homeLubeCard"/> Lube service today</label>
   </div>
 </div>
 
@@ -4242,6 +4295,10 @@
     overlay: document.getElementById("overlay"),
     modalRoot: document.getElementById("modalRoot"),
     toast: document.getElementById("toast"),
+    searchBtn: document.getElementById("searchBtn"),
+    paletteOverlay: document.getElementById("paletteOverlay"),
+    paletteInput: document.getElementById("paletteInput"),
+    paletteResults: document.getElementById("paletteResults"),
     notifyBtn: document.getElementById("notifyBtn"),
     notifyBadge: document.getElementById("notifyBadge"),
     notifyPanel: document.getElementById("notifyPanel"),
@@ -4368,6 +4425,10 @@
     homeWelcome: document.getElementById("homeWelcome"),
     homeRole: document.getElementById("homeRole"),
     homeSubtabs: document.getElementById("homeSubtabs"),
+    homeSavedChip: document.getElementById("homeSavedChip"),
+    homeCustomize: document.getElementById("homeCustomize"),
+    homeCustomizeOverlay: document.getElementById("homeCustomizeOverlay"),
+    homeCustomizeClose: document.getElementById("homeCustomizeClose"),
     homePanelDashboard: document.getElementById("homePanelDashboard"),
     homePanelProfile: document.getElementById("homePanelProfile"),
     homePanelAnnouncements: document.getElementById("homePanelAnnouncements"),
@@ -5133,6 +5194,7 @@
       supaUser = null;
       stopSyncLoop();
       if (el.authRow) el.authRow.hidden = true;
+      if (el.searchBtn) el.searchBtn.hidden = true;
       renderNotifications();
       showAuthGate(logoutMessage);
       setTimeout(function(){ logoutMessage = ""; }, 1200);
@@ -5876,6 +5938,8 @@
     Array.prototype.forEach.call(el.homePage.querySelectorAll("[data-sup]"), function(btn){
       btn.hidden = ro;
     });
+    applyHomeCardVisibility();
+    updateSavedChip();
   }
 
   var announcePreviewUrl = null;
@@ -6044,6 +6108,7 @@
           supaUser = null;
           stopSyncLoop();
           if (el.authRow){ el.authRow.hidden = true; el.authRow.classList.remove("is-online"); }
+          if (el.searchBtn) el.searchBtn.hidden = true;
           renderNotifications();
           showAuthGate(logoutMessage);
           setTimeout(function(){ logoutMessage = ""; }, 1200);
@@ -7034,6 +7099,146 @@
     toast("Productivity CSV exported");
   }
 
+  function updateSavedChip(){
+    if (!el.homeSavedChip) return;
+    var when = syncLastSavedAt || (syncCfg && syncCfg.lastSavedAt);
+    el.homeSavedChip.textContent = when ? "Saved " + relTime(when) : "Local copy";
+  }
+
+  function homeHiddenKey(){
+    return "fleetmaster_home_hidden_" + (supaUser ? supaUser.id : "guest");
+  }
+  function getHiddenHomeCards(){
+    try { return JSON.parse(localStorage.getItem(homeHiddenKey()) || "[]") || []; }
+    catch (err){ return []; }
+  }
+  function applyHomeCardVisibility(){
+    var hidden = getHiddenHomeCards();
+    ["homeSalesCard","homeProdCard","homeTeamLeaveCard","homeAlertsCard","homeLubeCard"].forEach(function(id){
+      var card = document.getElementById(id);
+      if (card) card.classList.toggle("home-user-hidden", hidden.indexOf(id) > -1);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-home-card]"), function(cb){
+      cb.checked = hidden.indexOf(cb.getAttribute("data-home-card")) === -1;
+    });
+  }
+  function openHomeCustomize(){
+    if (!el.homeCustomizeOverlay) return;
+    applyHomeCardVisibility();
+    el.homeCustomizeOverlay.hidden = false;
+  }
+  function closeHomeCustomize(){
+    if (el.homeCustomizeOverlay) el.homeCustomizeOverlay.hidden = true;
+  }
+
+  var paletteItems = [], paletteIndex = 0;
+  function palettePages(){
+    var pages = [
+      { label:"Home", view:"home", kind:"Page" },
+      { label:"Schedule", view:"schedule", kind:"Page" },
+      { label:"Timesheet", view:"timesheet", kind:"Page" },
+      { label:"Leave Plan", view:"leave", kind:"Page" },
+      { label:"Productivity", view:"productivity", kind:"Page" },
+      { label:"Inventory", view:"inventory", kind:"Page" },
+      { label:"Daily Sales", view:"sales", kind:"Page" },
+      { label:"Important Docs", view:"docs", kind:"Page" },
+      { label:"Settings", view:"settings", kind:"Page" }
+    ];
+    return pages.filter(function(p){
+      if (isReadOnly() && ["timesheet","productivity","inventory","sales","docs"].indexOf(p.view) > -1) return false;
+      return true;
+    });
+  }
+  function buildPaletteResults(query){
+    var q = String(query || "").trim().toLowerCase();
+    var out = [];
+    palettePages().forEach(function(p){
+      if (!q || p.label.toLowerCase().indexOf(q) > -1) out.push({ kind:"GO", title:p.label, sub:"Open page", action:"page", view:p.view });
+    });
+    if (!q) return out.slice(0, 9);
+    allStaff().forEach(function(s){
+      if (out.length > 24) return;
+      if ((s.name + " " + s.role).toLowerCase().indexOf(q) > -1){
+        out.push({ kind:"WHO", title:s.name, sub:s.role + " · staff", action:"staff", staffId:s.id });
+      }
+    });
+    Object.keys(state.jobs || {}).forEach(function(dateKey){
+      var day = state.jobs[dateKey] || {};
+      Object.keys(day).forEach(function(mechId){
+        var block = day[mechId] || {};
+        (block.rows || []).forEach(function(row){
+          if (out.length > 40) return;
+          var mech = mechById(mechId);
+          var hay = [row.sap, row.type, row.desc, mech ? mech.name : "", dateKey].join(" ").toLowerCase();
+          if (hay.indexOf(q) > -1){
+            out.push({ kind:"SAP", title:(row.sap || "No SAP") + " · " + (row.type || row.desc || "Job"), sub:(mech ? mech.name : "Mechanic") + " · " + dateKey, action:"job", dateKey:dateKey, mechId:mechId, jobId:row.id });
+          }
+        });
+      });
+    });
+    (state.leaves || []).forEach(function(l){
+      if (out.length > 45) return;
+      var staff = staffById(l.mechId);
+      var hay = [staff ? staff.name : "", leaveTypeLabel(l.type), l.start, l.end].join(" ").toLowerCase();
+      if (hay.indexOf(q) > -1){
+        out.push({ kind:"LEAVE", title:(staff ? staff.name : "Staff") + " · " + leaveShort(l.type), sub:l.start + " → " + l.end, action:"leave" });
+      }
+    });
+    (state.announcements || []).slice().reverse().forEach(function(a){
+      if (out.length > 50) return;
+      var hay = [a.text, a.author].join(" ").toLowerCase();
+      if (hay.indexOf(q) > -1) out.push({ kind:"NEWS", title:(a.author || "Supervisor") + " · announcement", sub:(a.text || "Attachment").slice(0, 80), action:"announcement" });
+    });
+    return out.slice(0, 12);
+  }
+  function renderPaletteResults(){
+    if (!el.paletteResults) return;
+    var q = el.paletteInput ? el.paletteInput.value : "";
+    paletteItems = buildPaletteResults(q);
+    paletteIndex = Math.max(0, Math.min(paletteIndex, paletteItems.length - 1));
+    el.paletteResults.innerHTML = paletteItems.length
+      ? paletteItems.map(function(item, i){
+          return '<button type="button" class="palette-item' + (i === paletteIndex ? " is-active" : "") + '" data-palette-index="' + i + '">' +
+            '<span class="palette-kind">' + esc(item.kind) + '</span>' +
+            '<span class="palette-copy"><b>' + esc(item.title) + '</b><span>' + esc(item.sub) + '</span></span>' +
+          '</button>';
+        }).join("")
+      : '<div class="notify-empty">No results found.</div>';
+    var active = el.paletteResults.querySelector(".is-active");
+    if (active && active.scrollIntoView) active.scrollIntoView({ block:"nearest" });
+  }
+  function openPalette(){
+    if (!el.paletteOverlay || !supaUser) return;
+    closeNotify();
+    el.paletteOverlay.hidden = false;
+    if (el.paletteInput){ el.paletteInput.value = ""; el.paletteInput.focus(); }
+    paletteIndex = 0;
+    renderPaletteResults();
+  }
+  function closePalette(){
+    if (el.paletteOverlay) el.paletteOverlay.hidden = true;
+  }
+  function activatePaletteItem(item){
+    if (!item) return;
+    closePalette();
+    if (item.action === "page"){
+      setView(item.view);
+    } else if (item.action === "staff"){
+      setView(isReadOnly() ? "schedule" : "leave");
+    } else if (item.action === "leave"){
+      setView("leave");
+    } else if (item.action === "announcement"){
+      setView("home");
+      applyHomeSub("announcements", true);
+    } else if (item.action === "job"){
+      var d = parseISO(item.dateKey);
+      cursor = new Date(d.getFullYear(), d.getMonth(), 1);
+      tsOpenDays[item.dateKey] = true;
+      tsFocusJob = { date:item.dateKey, mech:item.mechId, id:item.jobId };
+      setView("timesheet");
+    }
+  }
+
   var notifyCurrent = [];
   function notificationSeenKey(){
     return "fleetmaster_notify_seen_" + (supaUser ? supaUser.id : "guest");
@@ -7150,6 +7355,8 @@
     el.monthLabel.textContent = label;
     el.calTitle.textContent = shiftMonthLabel(cursor);
     document.title = state.branch + " — " + label;
+    if (el.searchBtn) el.searchBtn.hidden = !supaUser;
+    updateSavedChip();
     renderNotifications();
   }
 
@@ -11624,6 +11831,47 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-trash-restore]") : null;
     if (btn) restoreTrashItem(btn.getAttribute("data-trash-restore"));
   });
+  if (el.searchBtn) el.searchBtn.addEventListener("click", openPalette);
+  if (el.paletteOverlay) el.paletteOverlay.addEventListener("click", function(e){ if (e.target === el.paletteOverlay) closePalette(); });
+  if (el.paletteInput){
+    el.paletteInput.addEventListener("input", function(){ paletteIndex = 0; renderPaletteResults(); });
+    el.paletteInput.addEventListener("keydown", function(e){
+      if (e.key === "Escape"){ closePalette(); return; }
+      if (!paletteItems.length) return;
+      if (e.key === "ArrowDown"){ e.preventDefault(); paletteIndex = (paletteIndex + 1) % paletteItems.length; renderPaletteResults(); }
+      else if (e.key === "ArrowUp"){ e.preventDefault(); paletteIndex = (paletteIndex - 1 + paletteItems.length) % paletteItems.length; renderPaletteResults(); }
+      else if (e.key === "Enter"){ e.preventDefault(); activatePaletteItem(paletteItems[paletteIndex]); }
+    });
+  }
+  if (el.paletteResults) el.paletteResults.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-palette-index]") : null;
+    if (btn) activatePaletteItem(paletteItems[Number(btn.getAttribute("data-palette-index"))]);
+  });
+  document.addEventListener("keydown", function(e){
+    if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k"){
+      e.preventDefault();
+      if (el.paletteOverlay && !el.paletteOverlay.hidden) closePalette(); else openPalette();
+    } else if (e.key === "Escape"){
+      if (el.paletteOverlay && !el.paletteOverlay.hidden) closePalette();
+      if (el.homeCustomizeOverlay && !el.homeCustomizeOverlay.hidden) closeHomeCustomize();
+    }
+  });
+
+  if (el.homeCustomize) el.homeCustomize.addEventListener("click", openHomeCustomize);
+  if (el.homeCustomizeClose) el.homeCustomizeClose.addEventListener("click", closeHomeCustomize);
+  if (el.homeCustomizeOverlay) el.homeCustomizeOverlay.addEventListener("click", function(e){ if (e.target === el.homeCustomizeOverlay) closeHomeCustomize(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-home-card]"), function(cb){
+    cb.addEventListener("change", function(){
+      var hidden = getHiddenHomeCards();
+      var id = cb.getAttribute("data-home-card");
+      if (cb.checked) hidden = hidden.filter(function(x){ return x !== id; });
+      else if (hidden.indexOf(id) === -1) hidden.push(id);
+      try { localStorage.setItem(homeHiddenKey(), JSON.stringify(hidden)); } catch (err){ /* ignore */ }
+      applyHomeCardVisibility();
+    });
+  });
+  setInterval(updateSavedChip, 30000);
+
   if (el.notifyBtn) el.notifyBtn.addEventListener("click", function(e){
     e.stopPropagation();
     if (el.notifyPanel && !el.notifyPanel.hidden) closeNotify(); else openNotify();
