@@ -747,6 +747,8 @@
   /* ---------- login gate ---------- */
   .user-box{display:flex;align-items:center;gap:8px;background:#151517;border:1px solid #2a2a2e;border-radius:10px;padding:4px 5px 4px 11px}
   .user-box[hidden]{display:none}
+  .user-box.is-online{border-color:rgba(34,197,94,.55);box-shadow:0 0 0 1px rgba(34,197,94,.25),0 0 18px rgba(34,197,94,.2)}
+  .user-box.is-online .auth-who{color:#6ee7b7;text-shadow:0 0 10px rgba(34,197,94,.75)}
   .user-box .auth-who{font-size:11px;font-weight:700;color:#e4e4e7;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .user-box .btn{padding:6px 10px;font-size:11.5px}
   .auth-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;border-top:1px dashed #e2e8f0;padding-top:9px}
@@ -1984,6 +1986,7 @@
     <button type="button" class="home-subtab is-active" data-home-sub="dashboard" aria-selected="true">Dashboard</button>
     <button type="button" class="home-subtab" data-home-sub="profile" aria-selected="false">Profile &amp; links</button>
     <button type="button" class="home-subtab" data-home-sub="announcements" aria-selected="false">Announcements</button>
+    <button type="button" class="home-subtab" data-home-sub="online" aria-selected="false">Online users</button>
   </div>
 
   <div class="home-panel" id="homePanelDashboard">
@@ -2106,6 +2109,18 @@
       <section class="panel card">
         <div class="home-card-head"><h2>Notice board</h2><span class="hint" id="announceCount"></span></div>
         <div id="announceList"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="home-panel" id="homePanelOnline" hidden>
+    <div class="settings-panel-single">
+      <section class="panel card">
+        <div class="home-card-head">
+          <h2>Online now <span class="count-badge" id="onlineCount">0</span></h2>
+          <span class="hint">People currently using Fleet Master</span>
+        </div>
+        <div id="onlineUsers"><p class="hint">Connecting…</p></div>
       </section>
     </div>
   </div>
@@ -2429,7 +2444,6 @@
     <button type="button" class="settings-subtab" data-settings-sub="temp" aria-selected="false">Temporary shifts</button>
     <button type="button" class="settings-subtab" data-settings-sub="holiday" aria-selected="false">Holidays</button>
     <button type="button" class="settings-subtab" data-settings-sub="branch" aria-selected="false">Branch settings</button>
-    <button type="button" class="settings-subtab" data-settings-sub="online" aria-selected="false">Online users</button>
   </div>
 
   <div class="settings-panel" id="setPanelAccount">
@@ -2578,17 +2592,6 @@
     </div>
   </div>
 
-  <div class="settings-panel" id="setPanelOnline" hidden>
-    <div class="settings-panel-single">
-      <section class="panel card">
-        <div class="home-card-head">
-          <h2>Online now <span class="count-badge" id="onlineCount">0</span></h2>
-          <span class="hint">People currently using Fleet Master</span>
-        </div>
-        <div id="onlineUsers"><p class="hint">Connecting…</p></div>
-      </section>
-    </div>
-  </div>
 </div>
 
 <div class="sales-page" id="salesPage" hidden>
@@ -4088,7 +4091,7 @@
     setPanelTemp: document.getElementById("setPanelTemp"),
     setPanelHoliday: document.getElementById("setPanelHoliday"),
     setPanelBranch: document.getElementById("setPanelBranch"),
-    setPanelOnline: document.getElementById("setPanelOnline"),
+    homePanelOnline: document.getElementById("homePanelOnline"),
     onlineCount: document.getElementById("onlineCount"),
     onlineUsers: document.getElementById("onlineUsers"),
     chgForm: document.getElementById("chgForm"),
@@ -4830,14 +4833,45 @@
     renderOnlineUsers();
   }
 
-  function supabaseSignOut(){
+  var IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+  var idleTimer = null;
+  var lastActivityAt = 0;
+  var logoutMessage = "";
+  function clearIdleTimer(){
+    if (idleTimer){ clearTimeout(idleTimer); idleTimer = null; }
+  }
+  function resetIdleTimer(){
+    clearIdleTimer();
+    if (!supaUser) return;
+    idleTimer = setTimeout(function(){
+      logoutMessage = "Signed out after 30 minutes of inactivity.";
+      supabaseSignOut(logoutMessage);
+    }, IDLE_TIMEOUT_MS);
+  }
+  function noteActivity(){
+    if (!supaUser) return;
+    var now = Date.now();
+    if (now - lastActivityAt < 5000) return;
+    lastActivityAt = now;
+    resetIdleTimer();
+  }
+  function startIdleTimer(){
+    lastActivityAt = Date.now();
+    resetIdleTimer();
+  }
+
+  function supabaseSignOut(message){
     if (!supa) return;
+    logoutMessage = message || "";
+    clearIdleTimer();
     leavePresence();
+    if (el.authRow) el.authRow.classList.remove("is-online");
     supa.auth.signOut().then(function(){
       supaUser = null;
       stopSyncLoop();
       if (el.authRow) el.authRow.hidden = true;
-      showAuthGate("");
+      showAuthGate(logoutMessage);
+      setTimeout(function(){ logoutMessage = ""; }, 1200);
     });
   }
   function afterSupaLogin(user){
@@ -4846,6 +4880,8 @@
     if (el.authPass) el.authPass.value = "";
     hideAuthGate();
     applyRoleUI();
+    if (el.authRow) el.authRow.classList.add("is-online");
+    startIdleTimer();
     initPresence();
     if (isAdminAccount()) setView("schedule"); else setView("home");
     setSyncState("busy", "Loading shared data…");
@@ -5332,11 +5368,12 @@
 
   var homeSub = "dashboard";
   function applyHomeSub(sub, animate){
-    if (["dashboard","profile","announcements"].indexOf(sub) === -1) sub = "dashboard";
+    if (["dashboard","profile","announcements","online"].indexOf(sub) === -1) sub = "dashboard";
     homeSub = sub;
     if (el.homePanelDashboard) el.homePanelDashboard.hidden = sub !== "dashboard";
     if (el.homePanelProfile) el.homePanelProfile.hidden = sub !== "profile";
     if (el.homePanelAnnouncements) el.homePanelAnnouncements.hidden = sub !== "announcements";
+    if (el.homePanelOnline) el.homePanelOnline.hidden = sub !== "online";
     if (el.homePage) el.homePage.classList.toggle("home-profile-view", sub === "profile");
     if (el.homeSubtabs){
       Array.prototype.forEach.call(el.homeSubtabs.querySelectorAll("[data-home-sub]"), function(btn){
@@ -5347,7 +5384,7 @@
     }
     if (sub === "announcements") renderAnnouncements();
     if (animate){
-      var panel = sub === "profile" ? el.homePanelProfile : (sub === "announcements" ? el.homePanelAnnouncements : el.homePanelDashboard);
+      var panel = sub === "profile" ? el.homePanelProfile : (sub === "announcements" ? el.homePanelAnnouncements : (sub === "online" ? el.homePanelOnline : el.homePanelDashboard));
       if (panel) animateView(panel);
     }
   }
@@ -5737,11 +5774,13 @@
         if (session && session.user){
           if (!supaUser || supaUser.id !== session.user.id) afterSupaLogin(session.user);
         } else {
+          clearIdleTimer();
           leavePresence();
           supaUser = null;
           stopSyncLoop();
-          if (el.authRow) el.authRow.hidden = true;
-          showAuthGate("");
+          if (el.authRow){ el.authRow.hidden = true; el.authRow.classList.remove("is-online"); }
+          showAuthGate(logoutMessage);
+          setTimeout(function(){ logoutMessage = ""; }, 1200);
         }
       }, 0);
     });
@@ -6740,15 +6779,14 @@
 
   var settingsSub = "account";
   function applySettingsSub(sub, animate){
-    var valid = { account:1, temp:1, holiday:1, branch:1, online:1 };
+    var valid = { account:1, temp:1, holiday:1, branch:1 };
     if (!valid[sub]) sub = "account";
     settingsSub = sub;
     var panels = {
       account: el.setPanelAccount,
       temp: el.setPanelTemp,
       holiday: el.setPanelHoliday,
-      branch: el.setPanelBranch,
-      online: el.setPanelOnline
+      branch: el.setPanelBranch
     };
     Object.keys(panels).forEach(function(key){
       if (panels[key]) panels[key].hidden = key !== sub;
@@ -11177,6 +11215,10 @@
   }
   if (mobileLayoutQuery.addEventListener) mobileLayoutQuery.addEventListener("change", enforceMobileTools);
   else if (mobileLayoutQuery.addListener) mobileLayoutQuery.addListener(enforceMobileTools);
+
+  ["mousemove","mousedown","keydown","touchstart","scroll","pointerdown"].forEach(function(evt){
+    document.addEventListener(evt, noteActivity, { passive: true });
+  });
 
   /* ============================== init ============================== */
   applySettingsSub(settingsSub, false);
