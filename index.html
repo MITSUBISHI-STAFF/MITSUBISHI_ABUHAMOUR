@@ -335,6 +335,30 @@
   .leave-seg + .leave-seg{border-left:1px solid rgba(0,0,0,.12)}
   .leave-type-chips{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
   .leave-type-edit{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+  .leave-request-form{margin:8px 0 12px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+  .req-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;background:#1c1c1f;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:12px}
+  .req-row:last-child{margin-bottom:0}
+  .req-row b{color:#f4f4f5}
+  .req-note{font-size:10.5px;color:var(--muted);flex:1;min-width:120px}
+  .req-status{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:2px 7px;background:#26262a;color:#a1a1aa}
+  .req-status.approved{background:rgba(16,185,129,.16);color:#6ee7b7}
+  .req-status.rejected{background:rgba(244,63,94,.16);color:#fda4af}
+  .req-status.pending{background:rgba(245,158,11,.16);color:#fcd34d}
+  .req-actions{display:flex;gap:5px;margin-left:auto}
+  .req-actions .btn{padding:4px 8px;font-size:10px}
+  .leave-allowance-row{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+  .leave-allowance-row label{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .leave-allowance-row input{width:64px;border:1px solid var(--line);border-radius:7px;padding:4px 6px;background:#0f0f11;color:var(--ink);font-size:11.5px;font-weight:700;text-transform:none;letter-spacing:0}
+  .leave-balance-row{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:8px;align-items:center;padding:7px 9px;border-bottom:1px solid #26262a;font-size:11px}
+  .leave-balance-row:last-child{border-bottom:none}
+  .leave-balance-row b{color:#f4f4f5}
+  .leave-bal-head{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:5px}
+  .leave-balance-row span{font-variant-numeric:tabular-nums;color:#d4d4d8}
+  .leave-balance-row span small{display:block;font-size:8.5px;color:var(--muted)}
+  @media (max-width:780px){
+    .leave-balance-row{grid-template-columns:1.2fr 1fr 1fr 1fr;font-size:10px;gap:4px;padding:6px 5px}
+    .leave-allowance-row{gap:8px}
+  }
   .leave-type-checks{display:flex;flex-wrap:wrap;gap:7px}
   .leave-type-checks label{
     display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;
@@ -674,6 +698,32 @@
   .confirm-actions .btn.danger:hover{background:#c5000f;border-color:#c5000f}
 
   /* ---------- toast / print ---------- */
+  .notify-btn{position:relative}
+  .notify-badge{
+    position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;
+    border-radius:999px;background:var(--brand);color:#fff;font-size:9px;font-weight:900;
+    display:grid;place-items:center;line-height:1;border:1px solid #0a0a0b;
+  }
+  .notify-panel{
+    position:fixed;right:16px;top:72px;width:min(390px,calc(100vw - 24px));
+    max-height:min(70vh,560px);overflow:auto;z-index:160;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 24px 60px -26px rgba(0,0,0,.8);animation:pop .16s ease-out;
+  }
+  .notify-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1}
+  .notify-head b{font-size:13px;color:#f4f4f5}
+  .notify-close{border:0;background:transparent;color:var(--muted);font-size:15px;font-weight:800;cursor:pointer;padding:2px 4px}
+  .notify-close:hover{color:#fff}
+  .notify-item{display:flex;gap:9px;width:100%;text-align:left;border:0;background:transparent;color:#e4e4e7;padding:10px 13px;border-bottom:1px solid #26262a;font:inherit;cursor:pointer}
+  .notify-item:last-child{border-bottom:none}
+  .notify-item:hover{background:#1c1c1f}
+  .notify-ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(230,0,18,.14);color:#ff8a93;font-size:12px;font-weight:900;flex:none}
+  .notify-copy{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .notify-copy b{font-size:11.5px;color:#f4f4f5}
+  .notify-copy span{font-size:10.5px;color:var(--muted);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .notify-empty{padding:18px 13px;color:var(--muted);font-size:12px;text-align:center}
+  .notify-mark{font-size:9px;color:#71717a;padding:8px 13px 10px;border-top:1px solid #26262a}
+
   .toast{
     position:fixed;left:50%;bottom:24px;z-index:100;
     transform:translate(-50%,16px);opacity:0;pointer-events:none;
@@ -819,6 +869,13 @@
   .online-name b{font-size:12.5px;color:#f4f4f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .online-name span{font-size:10px;color:var(--muted);font-weight:650}
   .online-you{margin-left:auto;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:2px 7px;background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+  .activity-row,.trash-row{display:flex;align-items:center;gap:10px;padding:9px 11px;background:#1c1c1f;border:1px solid var(--line);border-radius:10px;margin-bottom:7px}
+  .activity-row:last-child,.trash-row:last-child{margin-bottom:0}
+  .activity-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+  .activity-main b{font-size:12px;color:#f4f4f5}
+  .activity-main span{font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .activity-meta{font-size:9.5px;color:var(--muted);white-space:nowrap;text-align:right}
+  .trash-row .btn{padding:5px 10px;font-size:11px}
   .role-mechanic .side{grid-template-columns:1fr!important}
 
   /* ---------- page tabs ---------- */
@@ -856,7 +913,7 @@
   .ts-toolbar .ts-note{font-size:11px;color:var(--muted);margin-left:auto}
   .ts-grid-head,.ts-row{
     display:grid;
-    grid-template-columns:130px 104px 104px 64px 56px 64px 320px 28px;
+    grid-template-columns:130px 104px 104px 64px 56px 64px 320px 60px;
     gap:6px;align-items:center;
   }
   .ts-grid-head{
@@ -890,6 +947,11 @@
   }
   .ts-day:not([open]) .ts-day-sum::after{transform:rotate(0deg)}
   .ts-day-sum b{font-size:13px;font-weight:800}
+  .ts-copy-day{
+    border:1px solid var(--line);background:#1c1c1f;color:#a1a1aa;border-radius:7px;
+    padding:3px 7px;font-size:9px;font-weight:800;cursor:pointer;white-space:nowrap;
+  }
+  .ts-copy-day:hover{border-color:var(--brand);color:#fff;background:rgba(230,0,18,.12)}
   .ts-day-date{font-size:12px;color:#475569;font-weight:700}
   .ts-day-meta{margin-left:auto;font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}
   .ts-day-body{border-top:1px solid #edf1f7;padding:2px 14px 8px}
@@ -938,6 +1000,12 @@
     border:1px solid #fcd34d;border-radius:7px;padding:3px 8px;white-space:nowrap;
   }
   .ts-add{padding:4px 9px;font-size:11px;border-radius:8px}
+  .ts-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+  .ts-dup,.ts-del{width:26px;height:26px;padding:0;border-radius:7px;border:1px solid var(--line);background:#1c1c1f;font-weight:800;cursor:pointer;display:grid;place-items:center;font-size:12px}
+  .ts-dup{color:#93c5fd}.ts-dup:hover{background:rgba(59,130,246,.15);border-color:#3b82f6}
+  .ts-del{color:#fb7185}.ts-del:hover{background:rgba(230,0,18,.15);border-color:#e60012}
+  .ts-row.is-overlap{box-shadow:inset 3px 0 0 #f59e0b;border-color:rgba(245,158,11,.5)}
+  .ts-overlap-warn{font-size:9px;font-weight:800;color:#fcd34d;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);border-radius:7px;padding:3px 7px;white-space:nowrap}
   .ts-rows{display:flex;flex-direction:column;gap:4px}
   .ts-row input{
     width:100%;min-width:0;border:1px solid #dbe3ee;border-radius:7px;
@@ -1873,12 +1941,8 @@
       content:"Hours";font-size:8.5px;font-weight:800;text-transform:uppercase;
       letter-spacing:.05em;color:var(--muted);
     }
-    .ts-row > .ts-del{
-      order:8;grid-column:2/3;justify-self:end;align-self:center;
-      width:34px;height:34px;padding:0;margin:0;border-radius:50%;
-      display:grid;place-items:center;font-size:15px;
-      color:#ff8a93;background:rgba(230,0,18,.1);border:1px solid rgba(230,0,18,.4);
-    }
+    .ts-row > .ts-actions{order:8;grid-column:2/3;justify-self:end;align-self:center;display:flex;gap:6px}
+    .ts-row > .ts-actions .ts-dup,.ts-row > .ts-actions .ts-del{width:34px;height:34px;border-radius:50%;font-size:15px}
     .ts-day-body{padding:2px 8px 12px}
 
     /* Leave table: rows become cards */
@@ -1951,6 +2015,10 @@
       <span class="auth-who" id="authWho"></span>
       <button type="button" class="btn" id="authOut" title="Sign out" aria-label="Sign out">Sign out</button>
     </div>
+    <button type="button" class="btn icon-only notify-btn" id="notifyBtn" title="Notifications" aria-label="Notifications">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="notify-badge" id="notifyBadge" hidden>0</span>
+    </button>
     <button type="button" class="btn icon-only" id="csvBtn" title="Export CSV" aria-label="Export CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
     <button type="button" class="btn primary icon-only" id="printBtn" title="Print / PDF" aria-label="Print or save as PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button>
   </div>
@@ -2259,6 +2327,7 @@
     <button type="button" class="btn" id="tsCollapse">Collapse all</button>
     <button type="button" class="btn primary" id="tsExcel">Export Excel</button>
     <button type="button" class="btn" id="tsImport">Import Excel</button>
+    <button type="button" class="btn" id="tsCheck" title="Check for missing fields and overlapping jobs">Check timesheet</button>
     <input type="file" id="tsImportInput" accept=".xlsx,.xls,.csv" hidden/>
     <span class="ts-note">Print / PDF puts the timesheet right after the monthly schedule.</span>
   </div>
@@ -2370,6 +2439,48 @@
         </div>
       </section>
 
+      <section class="panel leave-panel" id="leaveRequestsPanel">
+        <div class="leave-panel-head">
+          <div>
+            <h2>Leave requests <span class="count-badge" id="leaveRequestCount">0</span></h2>
+            <p class="hint">Staff can request leave here. Supervisors approve or reject pending requests; approved requests become normal leave records.</p>
+          </div>
+        </div>
+        <form id="leaveRequestForm" class="leave-request-form">
+          <div class="leave-grid">
+            <div class="field"><label for="reqStaff">Staff member</label><select id="reqStaff"></select></div>
+            <div class="field"><label for="reqType">Type</label><select id="reqType">
+              <option value="annual">Annual leave</option>
+              <option value="casual">Casual leave</option>
+              <option value="sick">Sick leave</option>
+              <option value="pp">PP days</option>
+            </select></div>
+          </div>
+          <div class="leave-grid">
+            <div class="field"><label for="reqStart">From</label><input type="date" id="reqStart" required/></div>
+            <div class="field"><label for="reqEnd">To</label><input type="date" id="reqEnd"/></div>
+          </div>
+          <div class="field"><label for="reqNote">Note (optional)</label><input id="reqNote" maxlength="160" placeholder="Reason or comment"/></div>
+          <button class="btn primary" type="submit">Submit request</button>
+        </form>
+        <div id="leaveRequestList"></div>
+      </section>
+
+      <section class="panel card" id="leaveBalancesPanel">
+        <div class="leave-panel-head">
+          <div>
+            <h2>Leave balances <span class="count-badge" id="leaveBalanceYear">—</span></h2>
+            <p class="hint">Used and remaining days for the current year. Approved leave counts automatically.</p>
+          </div>
+        </div>
+        <div class="leave-allowance-row" id="leaveAllowanceRow">
+          <label>Annual <input type="number" min="0" max="365" step="1" id="allowAnnual"/></label>
+          <label>Casual <input type="number" min="0" max="365" step="1" id="allowCasual"/></label>
+          <label>Sick <input type="number" min="0" max="365" step="1" id="allowSick"/></label>
+        </div>
+        <div id="leaveBalanceRows"></div>
+      </section>
+
       <section class="panel card cover-panel" id="coverPanel" aria-labelledby="coverPanelTitle" hidden>
         <div class="leave-panel-head">
           <div>
@@ -2444,6 +2555,7 @@
     <button type="button" class="settings-subtab" data-settings-sub="temp" aria-selected="false">Temporary shifts</button>
     <button type="button" class="settings-subtab" data-settings-sub="holiday" aria-selected="false">Holidays</button>
     <button type="button" class="settings-subtab" data-settings-sub="branch" aria-selected="false">Branch settings</button>
+    <button type="button" class="settings-subtab" id="settingsActivityTab" data-settings-sub="activity" aria-selected="false">Activity</button>
   </div>
 
   <div class="settings-panel" id="setPanelAccount">
@@ -2592,6 +2704,19 @@
     </div>
   </div>
 
+  <div class="settings-panel" id="setPanelActivity" hidden>
+    <div class="settings-columns">
+      <section class="panel card">
+        <div class="home-card-head"><h2>Recent activity</h2><span class="hint">Who changed what</span></div>
+        <div id="activityList"></div>
+      </section>
+      <section class="panel card">
+        <div class="home-card-head"><h2>Deleted items <span class="count-badge" id="trashCount">0</span></h2><span class="hint">Restore within 30 days</span></div>
+        <div id="trashList"></div>
+      </section>
+    </div>
+  </div>
+
 </div>
 
 <div class="sales-page" id="salesPage" hidden>
@@ -2710,6 +2835,11 @@
       <button type="button" class="btn danger" id="confirmYes">Yes</button>
     </div>
   </div>
+</div>
+
+<div class="notify-panel" id="notifyPanel" hidden role="dialog" aria-label="Notifications">
+  <div class="notify-head"><b>Notifications</b><button type="button" class="notify-close" id="notifyClose" aria-label="Close notifications">✕</button></div>
+  <div id="notifyList"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -3090,6 +3220,11 @@
       holidays: [],
       /* Supervisor announcements shown on the Home → Announcements subtab. */
       announcements: [],
+      /* Audit trail, soft-deleted items, leave requests and annual allowances. */
+      audit: [],
+      trash: [],
+      leaveRequests: [],
+      leaveSettings: { annual:30, casual:15, sick:15 },
       days: {},
       /* Monthly inventory, Abu Hamour only. */
       inventory: seedInventory(),
@@ -3167,6 +3302,45 @@
       });
     }
 
+    /* Audit trail and soft-deleted items. */
+    s.audit = [];
+    if (Array.isArray(data.audit)){
+      data.audit.slice(-300).forEach(function(a){
+        if (!a || typeof a !== "object") return;
+        s.audit.push({
+          id: a.id ? String(a.id) : uid(),
+          at: typeof a.at === "string" ? a.at : new Date().toISOString(),
+          by: cleanText(a.by, 60) || "System",
+          action: cleanText(a.action, 80) || "Change",
+          detail: cleanText(a.detail, 240) || ""
+        });
+      });
+    }
+    s.trash = [];
+    if (Array.isArray(data.trash)){
+      var cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      data.trash.slice(-100).forEach(function(t){
+        if (!t || typeof t !== "object") return;
+        var at = typeof t.deletedAt === "string" ? t.deletedAt : new Date().toISOString();
+        if (Date.parse(at) < cutoff) return;
+        s.trash.push({
+          id: t.id ? String(t.id) : uid(),
+          kind: cleanText(t.kind, 30),
+          label: cleanText(t.label, 160) || "Deleted item",
+          deletedAt: at,
+          deletedBy: cleanText(t.deletedBy, 60) || "System",
+          data: t.data && typeof t.data === "object" ? t.data : null
+        });
+      });
+    }
+    s.leaveSettings = { annual:30, casual:15, sick:15 };
+    if (data.leaveSettings && typeof data.leaveSettings === "object"){
+      ["annual","casual","sick"].forEach(function(k){
+        var n = Number(data.leaveSettings[k]);
+        if (isFinite(n) && n >= 0 && n <= 365) s.leaveSettings[k] = Math.round(n);
+      });
+    }
+
     var validIds = {};
     s.mechanics.forEach(function(m){ validIds[m.id] = true; });
     /* Leave also applies to office staff, so those IDs are valid for leave records only. */
@@ -3215,6 +3389,39 @@
           type: normalizeLeaveTypes(l.types || l.type).join("+"),
           start: start,
           end: end
+        });
+      });
+    }
+
+    /* Leave requests (pending / approved / rejected). */
+    s.leaveRequests = [];
+    if (Array.isArray(data.leaveRequests)){
+      var seenReq = {};
+      data.leaveRequests.slice(-200).forEach(function(r){
+        if (!r || typeof r !== "object") return;
+        var mechId = r.mechId != null ? String(r.mechId) : "";
+        if (!leaveIds[mechId]) return;
+        var start = typeof r.start === "string" ? r.start : "";
+        var end = typeof r.end === "string" ? r.end : start;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) end = start;
+        if (end < start){ var rswap = start; start = end; end = rswap; }
+        var rid = r.id ? String(r.id) : uid();
+        if (seenReq[rid]) rid = uid();
+        seenReq[rid] = true;
+        var status = ["pending","approved","rejected"].indexOf(r.status) > -1 ? r.status : "pending";
+        s.leaveRequests.push({
+          id: rid,
+          mechId: mechId,
+          type: normalizeLeaveTypes(r.types || r.type).join("+"),
+          start: start,
+          end: end,
+          note: cleanText(r.note, 200),
+          status: status,
+          requestedAt: typeof r.requestedAt === "string" ? r.requestedAt : new Date().toISOString(),
+          requestedBy: cleanText(r.requestedBy, 60) || "Staff",
+          decidedAt: typeof r.decidedAt === "string" ? r.decidedAt : "",
+          decidedBy: cleanText(r.decidedBy, 60)
         });
       });
     }
@@ -3969,6 +4176,7 @@
     tsCollapse: document.getElementById("tsCollapse"),
     tsExcel: document.getElementById("tsExcel"),
     tsImport: document.getElementById("tsImport"),
+    tsCheck: document.getElementById("tsCheck"),
     tsImportInput: document.getElementById("tsImportInput"),
     qcCount: document.getElementById("qcCount"),
     qcOne: document.getElementById("qcOne"),
@@ -3984,6 +4192,22 @@
     leavePanelCount: document.getElementById("leavePanelCount"),
     leaveAlert: document.getElementById("leaveAlert"),
     leaveRows: document.getElementById("leaveRows"),
+    leaveRequestsPanel: document.getElementById("leaveRequestsPanel"),
+    leaveRequestForm: document.getElementById("leaveRequestForm"),
+    reqStaff: document.getElementById("reqStaff"),
+    reqType: document.getElementById("reqType"),
+    reqStart: document.getElementById("reqStart"),
+    reqEnd: document.getElementById("reqEnd"),
+    reqNote: document.getElementById("reqNote"),
+    leaveRequestCount: document.getElementById("leaveRequestCount"),
+    leaveRequestList: document.getElementById("leaveRequestList"),
+    leaveBalancesPanel: document.getElementById("leaveBalancesPanel"),
+    leaveBalanceYear: document.getElementById("leaveBalanceYear"),
+    leaveAllowanceRow: document.getElementById("leaveAllowanceRow"),
+    allowAnnual: document.getElementById("allowAnnual"),
+    allowCasual: document.getElementById("allowCasual"),
+    allowSick: document.getElementById("allowSick"),
+    leaveBalanceRows: document.getElementById("leaveBalanceRows"),
     leavePastPanel: document.getElementById("leavePastPanel"),
     leavePastCount: document.getElementById("leavePastCount"),
     leavePastRows: document.getElementById("leavePastRows"),
@@ -4018,6 +4242,11 @@
     overlay: document.getElementById("overlay"),
     modalRoot: document.getElementById("modalRoot"),
     toast: document.getElementById("toast"),
+    notifyBtn: document.getElementById("notifyBtn"),
+    notifyBadge: document.getElementById("notifyBadge"),
+    notifyPanel: document.getElementById("notifyPanel"),
+    notifyList: document.getElementById("notifyList"),
+    notifyClose: document.getElementById("notifyClose"),
     confirmOverlay: document.getElementById("confirmOverlay"),
     confirmTitle: document.getElementById("confirmTitle"),
     confirmMsg: document.getElementById("confirmMsg"),
@@ -4087,6 +4316,11 @@
     settingsWho: document.getElementById("settingsWho"),
     settingsBranchName: document.getElementById("settingsBranchName"),
     settingsSubtabs: document.getElementById("settingsSubtabs"),
+    settingsActivityTab: document.getElementById("settingsActivityTab"),
+    setPanelActivity: document.getElementById("setPanelActivity"),
+    activityList: document.getElementById("activityList"),
+    trashList: document.getElementById("trashList"),
+    trashCount: document.getElementById("trashCount"),
     setPanelAccount: document.getElementById("setPanelAccount"),
     setPanelTemp: document.getElementById("setPanelTemp"),
     setPanelHoliday: document.getElementById("setPanelHoliday"),
@@ -4552,6 +4786,7 @@
     if (el.tabProductivity) el.tabProductivity.hidden = ro;
     if (el.tabDocs) el.tabDocs.hidden = ro;
     if (el.tabQuotation) el.tabQuotation.hidden = ro;
+    if (el.settingsActivityTab) el.settingsActivityTab.hidden = ro;
     if (el.tabHome) el.tabHome.hidden = isAdminAccount();
     if (el.homeDocsBtn) el.homeDocsBtn.hidden = ro;
     if (el.csvBtn) el.csvBtn.hidden = ro;
@@ -4581,6 +4816,34 @@
     if (syncLastSavedAt) parts.push("saved " + relTime(syncLastSavedAt));
     if (syncLastCheck) parts.push("checked " + relTime(syncLastCheck));
     return parts.join(" · ");
+  }
+  function currentActorName(){
+    return supaUser ? supaDisplayName(supaUser) : "System";
+  }
+  function addAudit(action, detail){
+    if (!Array.isArray(state.audit)) state.audit = [];
+    state.audit.push({
+      id: uid(),
+      at: new Date().toISOString(),
+      by: currentActorName(),
+      action: cleanText(action, 80) || "Change",
+      detail: cleanText(detail, 240)
+    });
+    if (state.audit.length > 300) state.audit = state.audit.slice(-300);
+  }
+  function addTrash(kind, label, data){
+    if (!Array.isArray(state.trash)) state.trash = [];
+    var snapshot = null;
+    try { snapshot = JSON.parse(JSON.stringify(data)); } catch (err){ snapshot = null; }
+    state.trash.push({
+      id: uid(),
+      kind: cleanText(kind, 30),
+      label: cleanText(label, 160) || "Deleted item",
+      deletedAt: new Date().toISOString(),
+      deletedBy: currentActorName(),
+      data: snapshot
+    });
+    if (state.trash.length > 100) state.trash = state.trash.slice(-100);
   }
   function cloneStateSnapshot(){
     try { return JSON.parse(JSON.stringify(state)); }
@@ -4870,6 +5133,7 @@
       supaUser = null;
       stopSyncLoop();
       if (el.authRow) el.authRow.hidden = true;
+      renderNotifications();
       showAuthGate(logoutMessage);
       setTimeout(function(){ logoutMessage = ""; }, 1200);
     });
@@ -4883,6 +5147,7 @@
     if (el.authRow) el.authRow.classList.add("is-online");
     startIdleTimer();
     initPresence();
+    renderNotifications();
     if (isAdminAccount()) setView("schedule"); else setView("home");
     setSyncState("busy", "Loading shared data…");
     supaPull().then(function(){ startSyncLoop(); if (currentView === "home") loadHome(); });
@@ -5779,6 +6044,7 @@
           supaUser = null;
           stopSyncLoop();
           if (el.authRow){ el.authRow.hidden = true; el.authRow.classList.remove("is-online"); }
+          renderNotifications();
           showAuthGate(logoutMessage);
           setTimeout(function(){ logoutMessage = ""; }, 1200);
         }
@@ -6768,6 +7034,115 @@
     toast("Productivity CSV exported");
   }
 
+  var notifyCurrent = [];
+  function notificationSeenKey(){
+    return "fleetmaster_notify_seen_" + (supaUser ? supaUser.id : "guest");
+  }
+  function loadNotifySeen(){
+    try { return JSON.parse(localStorage.getItem(notificationSeenKey()) || "[]") || []; }
+    catch (err){ return []; }
+  }
+  function saveNotifySeen(ids){
+    try {
+      var cut = ids.slice(-300);
+      localStorage.setItem(notificationSeenKey(), JSON.stringify(cut));
+    } catch (err){ /* ignore */ }
+  }
+  function notificationItems(){
+    if (!supaUser) return [];
+    var items = [], ro = isReadOnly();
+    var todayKey = iso(TODAY);
+    (state.announcements || []).slice(-20).reverse().forEach(function(a){
+      items.push({
+        id: "ann:" + a.id,
+        ico: "A",
+        title: "New announcement",
+        text: (a.author || "Supervisor") + " · " + (a.text || a.attachment && a.attachment.name || "Attachment"),
+        action: "announcement"
+      });
+    });
+    var requests = (state.leaveRequests || []).filter(function(r){
+      if (r.status !== "pending") return false;
+      if (!ro) return true;
+      var me = currentStaff();
+      return !!(me && me.id === r.mechId);
+    });
+    requests.slice(-10).forEach(function(r){
+      var staff = staffById(r.mechId);
+      items.push({
+        id: "req:" + r.id,
+        ico: "L",
+        title: "Leave request",
+        text: (staff ? staff.name : "Staff") + " · " + leaveTypeLabel(r.type) + " · " + fmtFullDate(r.start) + " → " + fmtFullDate(r.end),
+        action: "leave"
+      });
+    });
+    if (!ro){
+      var conflicts = leaveConflicts();
+      if (conflicts.length){
+        items.push({
+          id: "conflicts:" + conflicts.map(function(c){ return c.staffIds.slice().sort().join(","); }).join("|"),
+          ico: "!",
+          title: "Leave conflicts",
+          text: conflicts.length + " conflict" + (conflicts.length === 1 ? "" : "s") + " need attention",
+          action: "leave"
+        });
+      }
+      var holiday = holidayOn(TODAY);
+      var closed = state.closedDays.indexOf(TODAY.getDay()) > -1;
+      if (!holiday && !closed && !(state.dailySales.snapshots || {})[todayKey]){
+        items.push({ id: "sales:" + todayKey, ico: "$", title: "Sales report missing", text: "Today's sales report has not been imported", action: "sales" });
+      }
+      var inv = invMonthData(invMonthKey(TODAY), false);
+      if (inv && inv.items.length){
+        var uncounted = inv.items.filter(function(it){ return invNum(it.actual) == null; }).length;
+        if (uncounted){
+          items.push({ id: "inventory:" + invMonthKey(TODAY) + ":" + uncounted, ico: "I", title: "Inventory count", text: uncounted + " item" + (uncounted === 1 ? "" : "s") + " not counted this month", action: "inventory" });
+        }
+      }
+    }
+    return items;
+  }
+  function renderNotifications(){
+    if (!el.notifyBtn || !el.notifyBadge) return;
+    if (!supaUser){
+      el.notifyBtn.hidden = true;
+      if (el.notifyPanel) el.notifyPanel.hidden = true;
+      return;
+    }
+    el.notifyBtn.hidden = false;
+    notifyCurrent = notificationItems();
+    var seen = loadNotifySeen();
+    var unread = notifyCurrent.filter(function(n){ return seen.indexOf(n.id) === -1; }).length;
+    el.notifyBadge.hidden = !unread;
+    el.notifyBadge.textContent = unread > 99 ? "99+" : String(unread);
+    if (el.notifyList){
+      el.notifyList.innerHTML = notifyCurrent.length
+        ? notifyCurrent.map(function(n){
+            return '<button type="button" class="notify-item" data-notify-id="' + esc(n.id) + '">' +
+              '<span class="notify-ico">' + esc(n.ico) + '</span>' +
+              '<span class="notify-copy"><b>' + esc(n.title) + '</b><span>' + esc(n.text) + '</span></span>' +
+            '</button>';
+          }).join("")
+        : '<div class="notify-empty">You are all caught up.</div>';
+    }
+  }
+  function openNotify(){
+    if (!el.notifyPanel) return;
+    var bar = document.querySelector(".appbar");
+    if (bar) el.notifyPanel.style.top = Math.max(62, bar.getBoundingClientRect().bottom + 8) + "px";
+    el.notifyPanel.hidden = false;
+    var ids = notifyCurrent.map(function(n){ return n.id; });
+    var seen = loadNotifySeen();
+    ids.forEach(function(id){ if (seen.indexOf(id) === -1) seen.push(id); });
+    saveNotifySeen(seen);
+    renderNotifications();
+    if (el.notifyClose) el.notifyClose.focus();
+  }
+  function closeNotify(){
+    if (el.notifyPanel) el.notifyPanel.hidden = true;
+  }
+
   function renderHeader(){
     el.branchTitle.textContent = state.branch;
     var activeMonth = cursor;
@@ -6775,18 +7150,83 @@
     el.monthLabel.textContent = label;
     el.calTitle.textContent = shiftMonthLabel(cursor);
     document.title = state.branch + " — " + label;
+    renderNotifications();
+  }
+
+  function fmtAuditTime(value){
+    try { return new Date(value).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }); }
+    catch (err){ return ""; }
+  }
+  function renderActivity(){
+    if (!el.activityList || !el.trashList) return;
+    var audit = (state.audit || []).slice().reverse().slice(0, 80);
+    el.activityList.innerHTML = audit.length
+      ? audit.map(function(a){
+          return '<div class="activity-row"><div class="activity-main"><b>' + esc(a.action) + '</b>' +
+            (a.detail ? '<span>' + esc(a.detail) + '</span>' : '') +
+            '</div><div class="activity-meta">' + esc(a.by) + ' · ' + esc(fmtAuditTime(a.at)) + '</div></div>';
+        }).join("")
+      : '<p class="hint">No activity recorded yet.</p>';
+
+    var trash = (state.trash || []).slice().reverse();
+    if (el.trashCount) el.trashCount.textContent = String(trash.length);
+    el.trashList.innerHTML = trash.length
+      ? trash.map(function(t){
+          return '<div class="trash-row"><div class="activity-main"><b>' + esc(t.label) + '</b>' +
+            '<span>' + esc(t.kind) + ' · deleted ' + esc(fmtAuditTime(t.deletedAt)) + ' by ' + esc(t.deletedBy) + '</span>' +
+            '</div><button type="button" class="btn" data-trash-restore="' + esc(t.id) + '">Restore</button></div>';
+        }).join("")
+      : '<p class="hint">Nothing deleted in the last 30 days.</p>';
+  }
+
+  function restoreTrashItem(id){
+    var item = (state.trash || []).filter(function(t){ return t.id === id; })[0];
+    if (!item || !item.data){ toast("This item can no longer be restored"); return; }
+    var data = item.data;
+    if (item.kind === "leave"){
+      if (!data.mechId || !staffById(data.mechId)){ toast("The staff member no longer exists"); return; }
+      var leave = { id: (state.leaves.some(function(l){ return l.id === data.id; }) ? uid() : data.id),
+        mechId: data.mechId, type: data.type, start: data.start, end: data.end };
+      state.leaves.push(leave);
+      addAudit("Restored leave", (staffById(leave.mechId) || {}).name + " · " + leave.start + " → " + leave.end);
+    } else if (item.kind === "timesheet-job"){
+      if (!data.dateKey || !data.mechId || !data.row){ toast("The saved job is incomplete"); return; }
+      var block = jobBlock(data.dateKey, data.mechId, true);
+      var row = data.row;
+      if (block.rows.some(function(r){ return r.id === row.id; })) row.id = uid();
+      block.rows.push(row);
+      addAudit("Restored timesheet job", data.dateKey + " · " + (mechById(data.mechId) || {}).name);
+    } else if (item.kind === "inventory-item"){
+      if (!data.monthKey || !data.item){ toast("The saved item is incomplete"); return; }
+      var month = invMonthData(data.monthKey, true);
+      if (month.items.some(function(it){ return it.id === data.item.id; })) data.item.id = uid();
+      month.items.push(data.item);
+      addAudit("Restored inventory item", data.item.name + " · " + invMonthLabel(data.monthKey));
+    } else if (item.kind === "holiday"){
+      if (!data.start){ toast("The saved holiday is incomplete"); return; }
+      if (state.holidays.some(function(h){ return h.id === data.id; })) data.id = uid();
+      state.holidays.push(data);
+      addAudit("Restored holiday", data.name);
+    } else {
+      toast("This item cannot be restored automatically"); return;
+    }
+    state.trash = (state.trash || []).filter(function(t){ return t.id !== id; });
+    commit();
+    renderActivity();
+    toast("Restored");
   }
 
   var settingsSub = "account";
   function applySettingsSub(sub, animate){
-    var valid = { account:1, temp:1, holiday:1, branch:1 };
+    var valid = { account:1, temp:1, holiday:1, branch:1, activity:1 };
     if (!valid[sub]) sub = "account";
     settingsSub = sub;
     var panels = {
       account: el.setPanelAccount,
       temp: el.setPanelTemp,
       holiday: el.setPanelHoliday,
-      branch: el.setPanelBranch
+      branch: el.setPanelBranch,
+      activity: el.setPanelActivity
     };
     Object.keys(panels).forEach(function(key){
       if (panels[key]) panels[key].hidden = key !== sub;
@@ -6799,6 +7239,7 @@
       });
     }
     if (sub === "online") renderOnlineUsers();
+    if (sub === "activity") renderActivity();
     if (animate && panels[sub]) animateView(panels[sub]);
   }
 
@@ -7136,9 +7577,28 @@
       '<div class="ts-stat"><b>' + active + '</b><span>Mechanics</span></div>';
   }
 
-  function tsJobRowHtml(mech, job, helperType){
+  function tsMinutes(value){
+    var m = jobTimeMinutes(value);
+    return m == null ? null : m;
+  }
+  function tsOverlapIds(block){
+    var ids = {};
+    var rows = (block && block.rows || []).map(function(row){
+      return { id: row.id, a: tsMinutes(row.in), b: tsMinutes(row.out) };
+    }).filter(function(x){ return x.a != null && x.b != null && x.b > x.a; });
+    for (var i = 0; i < rows.length; i++){
+      for (var j = i + 1; j < rows.length; j++){
+        if (rows[i].a < rows[j].b && rows[j].a < rows[i].b){
+          ids[rows[i].id] = true;
+          ids[rows[j].id] = true;
+        }
+      }
+    }
+    return ids;
+  }
+  function tsJobRowHtml(mech, job, helperType, overlap){
     var shownType = helperType || job.type;
-    return '<div class="ts-row' + (helperType ? " is-helper" : "") + '" data-job-id="' + esc(job.id) + '">' +
+    return '<div class="ts-row' + (helperType ? " is-helper" : "") + (overlap ? " is-overlap" : "") + '" data-job-id="' + esc(job.id) + '"' + (overlap ? ' title="This job overlaps another job for the same mechanic"' : "") + '>' +
         '<label class="ts-field"><span>SAP no.</span><input data-job-field="sap" inputmode="numeric" maxlength="40" placeholder="SAP" value="' + esc(job.sap) + '" aria-label="SAP number for ' + esc(mech.name) + '"/></label>' +
         '<label class="ts-field"><span>Time in</span><input type="time" data-job-field="in" value="' + esc(job.in) + '" aria-label="Job time in for ' + esc(mech.name) + '"/></label>' +
         '<label class="ts-field"><span>Time out</span><input type="time" data-job-field="out" value="' + esc(job.out) + '" aria-label="Job time out for ' + esc(mech.name) + '"/></label>' +
@@ -7146,7 +7606,10 @@
         '<span class="ts-hrs" data-job-hrs="' + esc(job.id) + '">' + fmtHours(jobHours(job)) + "</span>" +
         '<label class="ts-field"><span>Flat rate</span><input type="number" step="0.01" min="0" data-job-field="rate" placeholder="0.00" value="' + esc(job.rate) + '" aria-label="Flat rate for ' + esc(mech.name) + '"/></label>' +
         '<label class="ts-field ts-field-wide"><span>Type of work</span><input list="tsWorkTypes" data-job-field="type" maxlength="120"' + (helperType ? " readonly" : "") + ' placeholder="e.g. 10KM SERVICE" value="' + esc(shownType) + '" title="' + (helperType ? "Same SAP as another mechanic — marked as helping" : "") + '" aria-label="Type of work for ' + esc(mech.name) + '"/></label>' +
-        '<button type="button" class="ts-del" data-ts-del title="Remove this job" aria-label="Remove this job">×</button>' +
+        '<span class="ts-actions">' +
+          '<button type="button" class="ts-dup" data-ts-dup title="Duplicate this job" aria-label="Duplicate this job">⧉</button>' +
+          '<button type="button" class="ts-del" data-ts-del title="Remove this job" aria-label="Remove this job">×</button>' +
+        '</span>' +
       "</div>";
   }
 
@@ -7160,10 +7623,12 @@
     var total = 0, flatTotal = 0;
     block.rows.forEach(function(row){ total += jobHours(row); flatTotal += (Number(row.rate) || 0); });
     var hidden = !!block.hidden;
+    var overlapIds = tsOverlapIds(block);
+    var overlapCount = Object.keys(overlapIds).length;
     var leader = leaderForBlock(block, shift);
     var lube = lubeByMech[mech.id] || [];
     var rows = block.rows.length
-      ? block.rows.map(function(job){ return tsJobRowHtml(mech, job, helperTypes && helperTypes[mech.id + "|" + job.id]); }).join("")
+      ? block.rows.map(function(job){ return tsJobRowHtml(mech, job, helperTypes && helperTypes[mech.id + "|" + job.id], !!overlapIds[job.id]); }).join("")
       : '<p class="ts-empty">No jobs yet — press “Add job” to log the first one.</p>';
 
     return '<div class="ts-mech' + (hidden ? " is-excluded" : "") + '" data-ts-mech data-date="' + key + '" data-mech="' + esc(mech.id) + '">' +
@@ -7181,6 +7646,7 @@
             (hidden ? "" :
               '<label class="ts-leader">Group leader <input data-job-field="leader" maxlength="60" placeholder="' + esc(groupLeaderForShift(shift) || "Name") + '" value="' + esc(leader) + '" aria-label="Group leader for ' + esc(mech.name) + '"/></label>' +
               '<span class="ts-mech-total" data-ts-mech-total="' + key + "|" + esc(mech.id) + '">' + fmtHours(total) + " h</span>" +
+              '<span class="ts-overlap-warn" data-ts-overlap="' + key + "|" + esc(mech.id) + '"' + (overlapCount ? "" : " hidden") + '>⚠ ' + overlapCount + ' overlap</span>' +
               '<span class="ts-flat-total" data-ts-flat-total="' + key + "|" + esc(mech.id) + '" title="Total flat rate hours">FR ' + fmtHours(flatTotal) + " h</span>" +
               '<button type="button" class="btn ts-add" data-ts-add>+ Add job</button>') +
           "</div>" +
@@ -7248,6 +7714,7 @@
             "<b>" + DAY_NAMES[entry.date.getDay()] + "</b>" +
             '<span class="ts-day-date">' + entry.date.toLocaleDateString("en-US", { month:"short", day:"numeric" }) + "</span>" +
             '<span class="ts-day-meta">' + visible + ' mechanics · <span data-ts-day-jobs="' + entry.key + '">' + totals.jobs + '</span> jobs · <span data-ts-day-total="' + entry.key + '">' + fmtHours(totals.hours) + " h</span></span>" +
+            '<button type="button" class="ts-copy-day" data-ts-copy-day="' + entry.key + '" title="Copy jobs from the previous day">Copy prev</button>' +
           "</summary>" +
           '<div class="ts-day-body" data-ts-body="' + entry.key + '" data-ts-built="' + (open ? "1" : "0") + '">' + body + "</div>" +
         "</details>";
@@ -7264,6 +7731,110 @@
     }
   }
 
+  function tsRefreshOverlapWarnings(dateKey){
+    var card = el.tsList.querySelector('details[data-ts-day="' + dateKey + '"]');
+    if (!card) return;
+    Array.prototype.forEach.call(card.querySelectorAll("[data-ts-mech]"), function(mechEl){
+      var mechId = mechEl.getAttribute("data-mech");
+      var block = jobBlock(dateKey, mechId, false);
+      var ids = tsOverlapIds(block);
+      var count = Object.keys(ids).length;
+      Array.prototype.forEach.call(mechEl.querySelectorAll("[data-job-id]"), function(rowEl){
+        rowEl.classList.toggle("is-overlap", !!ids[rowEl.getAttribute("data-job-id")]);
+      });
+      var badge = mechEl.querySelector("[data-ts-overlap]");
+      if (badge){
+        badge.hidden = !count;
+        badge.textContent = "⚠ " + count + " overlap";
+      }
+    });
+  }
+  function tsDuplicateJob(button){
+    var mechEl = button.closest("[data-ts-mech]");
+    var rowEl = button.closest("[data-job-id]");
+    if (!mechEl || !rowEl) return;
+    var dateKey = mechEl.getAttribute("data-date");
+    var mechId = mechEl.getAttribute("data-mech");
+    var block = jobBlock(dateKey, mechId, false);
+    if (!block) return;
+    var jobId = rowEl.getAttribute("data-job-id");
+    var index = -1;
+    var job = null;
+    block.rows.forEach(function(row, i){ if (row.id === jobId){ index = i; job = row; } });
+    if (!job) return;
+    var clone = JSON.parse(JSON.stringify(job));
+    clone.id = uid();
+    block.rows.splice(index + 1, 0, clone);
+    addAudit("Duplicated timesheet job", ((mechById(mechId) || {}).name || "Mechanic") + " · " + fmtFullDate(dateKey) + " · " + (clone.type || "Job"));
+    tsOpenDays[dateKey] = true;
+    commit();
+    toast("Job duplicated");
+  }
+  function copyPreviousTimesheetDay(dateKey){
+    var keys = Object.keys(state.jobs || {}).filter(function(k){
+      if (k >= dateKey) return false;
+      var day = state.jobs[k] || {};
+      return Object.keys(day).some(function(id){ return day[id] && day[id].rows && day[id].rows.length; });
+    }).sort();
+    if (!keys.length){ toast("No earlier day with jobs to copy"); return; }
+    var sourceKey = keys[keys.length - 1];
+    var source = state.jobs[sourceKey] || {};
+    var target = state.jobs[dateKey] = state.jobs[dateKey] || {};
+    var copied = 0;
+    Object.keys(source).forEach(function(mechId){
+      var block = source[mechId];
+      if (!block || !block.rows || !block.rows.length) return;
+      if (!mechById(mechId)) return;
+      target[mechId] = {
+        leader: block.leader || "",
+        hidden: !!block.hidden,
+        rows: block.rows.map(function(row){
+          var clone = JSON.parse(JSON.stringify(row));
+          clone.id = uid();
+          copied++;
+          return clone;
+        })
+      };
+    });
+    if (!copied){ toast("The previous day has no jobs"); return; }
+    addAudit("Copied previous day timesheet", fmtFullDate(sourceKey) + " → " + fmtFullDate(dateKey) + " · " + copied + " jobs");
+    tsOpenDays[dateKey] = true;
+    commit();
+    toast("Copied " + copied + " jobs from " + fmtFullDate(sourceKey));
+  }
+  function tsValidationIssues(y, m){
+    var prefix = y + "-" + pad(m + 1) + "-";
+    var issues = { sap:0, time:0, type:0, rate:0, overlap:0 };
+    Object.keys(state.jobs || {}).forEach(function(key){
+      if (key.indexOf(prefix) !== 0) return;
+      var day = state.jobs[key] || {};
+      Object.keys(day).forEach(function(mechId){
+        var block = day[mechId];
+        if (!block || block.hidden) return;
+        var rows = block.rows || [];
+        rows.forEach(function(row){
+          if (!String(row.sap || "").trim()) issues.sap++;
+          if (!String(row.in || "").trim() || !String(row.out || "").trim()) issues.time++;
+          if (!String(row.type || "").trim()) issues.type++;
+          if (!String(row.rate || "").trim()) issues.rate++;
+        });
+        issues.overlap += Object.keys(tsOverlapIds(block)).length;
+      });
+    });
+    return issues;
+  }
+  function tsCheckTimesheet(){
+    var issues = tsValidationIssues(cursor.getFullYear(), cursor.getMonth());
+    var total = issues.sap + issues.time + issues.type + issues.rate + issues.overlap;
+    if (!total){ toast("Timesheet check passed — all required fields are complete"); return; }
+    var bits = [];
+    if (issues.sap) bits.push(issues.sap + " missing SAP");
+    if (issues.time) bits.push(issues.time + " missing time");
+    if (issues.type) bits.push(issues.type + " missing type");
+    if (issues.rate) bits.push(issues.rate + " missing flat rate");
+    if (issues.overlap) bits.push(issues.overlap + " overlapping jobs");
+    toast("Timesheet check: " + bits.join(" · "));
+  }
   function tsSortJobRows(dateKey, mechId){
     var block = jobBlock(dateKey, mechId, false);
     if (!block || block.rows.length < 2) return;
@@ -7359,6 +7930,7 @@
     var block = jobBlock(dateKey, mechId, true);
     var job = { id: uid(), sap:"", in:"", out:"", brk:"", rate:"", type:"", desc:"" };
     block.rows.push(job);
+    addAudit("Added timesheet job", fmtFullDate(dateKey) + " · " + ((mechById(mechId) || {}).name || "Mechanic"));
     tsOpenDays[dateKey] = true;
     tsFocusJob = { date: dateKey, mech: mechId, id: job.id };
     commit();
@@ -7379,7 +7951,12 @@
       ? "“" + (job.type || job.desc) + "”" + (job.sap ? " (SAP " + job.sap + ")" : "")
       : "this job";
     if (!(await askConfirm("Remove " + jobLabel + " from " + (mech ? mech.name : "this mechanic") +
-        " on " + fmtFullDate(dateKey) + "?\n\nThis cannot be undone.", { title:"Remove timesheet job?" }))) return;
+        " on " + fmtFullDate(dateKey) + "?\n\nThis can be restored from Settings → Activity.", { title:"Remove timesheet job?" }))) return;
+    if (job){
+      addTrash("timesheet-job", (mech ? mech.name : "Mechanic") + " · " + (job.type || "Job") + " · " + fmtFullDate(dateKey),
+        { dateKey: dateKey, mechId: mechId, row: job });
+    }
+    addAudit("Removed timesheet job", (mech ? mech.name : "Mechanic") + " · " + fmtFullDate(dateKey) + " · " + (job ? (job.type || job.sap || "Job") : "Job"));
     block.rows = block.rows.filter(function(row){ return row.id !== jobId; });
     if (!block.rows.length && !block.leader && (block.hidden || !isQcTeam(mechId))){
       delete state.jobs[dateKey][mechId];
@@ -8031,6 +8608,116 @@
     return fmtLeaveDate(key) + " – " + end.toLocaleDateString("en-US", { month:"short", day:"numeric" });
   }
 
+  function leaveUsedDays(staffId, type, year){
+    var yStart = new Date(year, 0, 1), yEnd = new Date(year, 11, 31);
+    return (state.leaves || []).reduce(function(total, l){
+      if (l.mechId !== staffId) return total;
+      if (leaveTypes(l.type).indexOf(type) === -1) return total;
+      var s = parseISO(l.start), e = parseISO(l.end);
+      if (s < yStart) s = yStart;
+      if (e > yEnd) e = yEnd;
+      if (s > e) return total;
+      return total + Math.round((e - s) / 86400000) + 1;
+    }, 0);
+  }
+  function renderLeaveRequests(){
+    if (!el.leaveRequestList) return;
+    var ro = isReadOnly();
+    var me = currentStaff();
+    if (el.leaveRequestForm) el.leaveRequestForm.hidden = ro;
+    if (el.leaveRequestsPanel) el.leaveRequestsPanel.hidden = false;
+
+    var staffList = ro ? (me ? [me] : []) : allStaff();
+    var current = el.reqStaff ? el.reqStaff.value : "";
+    if (el.reqStaff){
+      el.reqStaff.innerHTML = staffList.length
+        ? staffList.map(function(s){ return '<option value="' + esc(s.id) + '">' + esc(s.name) + " — " + esc(s.role || "Staff") + "</option>"; }).join("")
+        : '<option value="">No staff</option>';
+      if (current && staffList.some(function(s){ return s.id === current; })) el.reqStaff.value = current;
+      else if (me && staffList.some(function(s){ return s.id === me.id; })) el.reqStaff.value = me.id;
+    }
+    if (el.reqStart && !el.reqStart.value) el.reqStart.value = iso(TODAY);
+    if (el.reqEnd && !el.reqEnd.value) el.reqEnd.value = el.reqStart ? el.reqStart.value : iso(TODAY);
+
+    var requests = (state.leaveRequests || []).filter(function(r){
+      return ro ? (me && r.mechId === me.id) : true;
+    }).sort(function(a, b){
+      var ap = a.status === "pending" ? 0 : 1, bp = b.status === "pending" ? 0 : 1;
+      if (ap !== bp) return ap - bp;
+      return String(b.requestedAt || "").localeCompare(String(a.requestedAt || ""));
+    });
+    if (!ro) requests = requests.slice(0, 30);
+    var pending = requests.filter(function(r){ return r.status === "pending"; }).length;
+    if (el.leaveRequestCount) el.leaveRequestCount.textContent = String(pending);
+    if (!requests.length){
+      el.leaveRequestList.innerHTML = '<p class="hint">No leave requests yet.</p>';
+      return;
+    }
+    el.leaveRequestList.innerHTML = requests.map(function(r){
+      var staff = staffById(r.mechId);
+      var status = r.status || "pending";
+      return '<div class="req-row">' +
+        '<span class="dot" style="background:' + (staff ? staff.color : "#e60012") + '"></span>' +
+        '<b>' + esc(staff ? staff.name : "Staff") + '</b>' +
+        '<span>' + esc(leaveTypeLabel(r.type)) + ' · ' + esc(fmtFullDate(r.start)) + ' → ' + esc(fmtFullDate(r.end)) + '</span>' +
+        (r.note ? '<span class="req-note">' + esc(r.note) + '</span>' : "") +
+        '<span class="req-status ' + status + '">' + esc(status) + '</span>' +
+        (!ro && status === "pending"
+          ? '<span class="req-actions"><button type="button" class="btn primary" data-req-approve="' + esc(r.id) + '">Approve</button>' +
+            '<button type="button" class="btn" data-req-reject="' + esc(r.id) + '">Reject</button></span>'
+          : "") +
+      '</div>';
+    }).join("");
+  }
+  function renderLeaveBalances(){
+    if (!el.leaveBalanceRows) return;
+    var ro = isReadOnly();
+    var me = currentStaff();
+    var year = TODAY.getFullYear();
+    if (el.leaveBalanceYear) el.leaveBalanceYear.textContent = String(year);
+    ["annual","casual","sick"].forEach(function(k){
+      var input = el[k === "annual" ? "allowAnnual" : (k === "casual" ? "allowCasual" : "allowSick")];
+      if (!input) return;
+      input.value = String((state.leaveSettings || {})[k] || 0);
+      input.disabled = ro;
+    });
+    if (el.leaveAllowanceRow) el.leaveAllowanceRow.hidden = ro;
+    var staff = ro ? (me ? [me] : []) : allStaff();
+    if (!staff.length){
+      el.leaveBalanceRows.innerHTML = '<p class="hint">No staff recorded.</p>';
+      return;
+    }
+    var head = '<div class="leave-balance-row leave-bal-head"><span>Staff</span><span>Annual used / left</span><span>Casual used / left</span><span>Sick used / left</span></div>';
+    el.leaveBalanceRows.innerHTML = head + staff.map(function(s){
+      function metric(type){
+        var used = leaveUsedDays(s.id, type, year);
+        var allow = Number((state.leaveSettings || {})[type]) || 0;
+        return '<span>' + used + ' / ' + (allow - used) + '<small>allowance ' + allow + '</small></span>';
+      }
+      return '<div class="leave-balance-row"><b>' + esc(s.name) + '</b>' + metric("annual") + metric("casual") + metric("sick") + '</div>';
+    }).join("");
+  }
+
+  function approveLeaveRequest(id, approve){
+    var req = (state.leaveRequests || []).filter(function(r){ return r.id === id; })[0];
+    if (!req || req.status !== "pending") return;
+    req.status = approve ? "approved" : "rejected";
+    req.decidedAt = new Date().toISOString();
+    req.decidedBy = currentActorName();
+    if (approve){
+      var leave = { id: "req-" + req.id, mechId: req.mechId, type: req.type, start: req.start, end: req.end };
+      if (state.leaves.some(function(l){ return l.id === leave.id; })) leave.id = uid();
+      state.leaves.push(leave);
+      addAudit("Approved leave request", (staffById(req.mechId) || {}).name + " · " + req.start + " → " + req.end);
+    } else {
+      addAudit("Rejected leave request", (staffById(req.mechId) || {}).name + " · " + req.start + " → " + req.end);
+    }
+    commit();
+    renderLeaveRequests();
+    renderLeaveBalances();
+    toast(approve ? "Leave request approved" : "Leave request rejected");
+  }
+
   function renderLeaveSection(){
     if (!el.leaveRows) return;
     var sig = dataVersion + "|" + iso(TODAY) + "|" + (isReadOnly() ? "read-only" : "edit");
@@ -8547,6 +9234,8 @@
       renderTimesheet();
     } else if (currentView === "leave"){
       renderLeaveSection();
+      renderLeaveRequests();
+      renderLeaveBalances();
       renderCoverage();
     } else if (currentView === "productivity"){
       renderProductivity();
@@ -8557,6 +9246,7 @@
     } else if (currentView === "settings"){
       renderSettings();
       renderTempShift();
+      renderActivity();
       applySettingsSub(settingsSub, false);
     } else if (currentView === "home"){
       renderHomeDashboard();
@@ -10262,7 +10952,7 @@
       renderScheduleBundle();
     }
     if (timesheet) renderTimesheet();
-    if (leave){ renderLeaveSection(); renderCoverage(); }
+    if (leave){ renderLeaveSection(); renderLeaveRequests(); renderLeaveBalances(); renderCoverage(); }
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
     if (sales){
@@ -10380,6 +11070,8 @@
       var item = month.items.filter(function(x){ return x.id === id; })[0];
       if (!(await askConfirm("Remove " + (item ? "“" + item.name + "”" : "this item") + " from " + invMonthLabel(key) + "?",
           { title:"Remove inventory item?" }))) return;
+      if (item) addTrash("inventory-item", item.name + " · " + invMonthLabel(key), { monthKey: key, item: item });
+      addAudit("Removed inventory item", (item ? item.name : "Item") + " · " + invMonthLabel(key));
       month.items = month.items.filter(function(x){ return x.id !== id; });
       commit();
       return;
@@ -10441,6 +11133,7 @@
     scheduleSaveState();
     scheduleSyncPush();
     tsRefreshTotals();
+    if (field === "in" || field === "out") tsRefreshOverlapWarnings(dateKey);
     if (field === "sap" || field === "in" || field === "out") tsRefreshHelperTypes(dateKey);
   });
 
@@ -10491,6 +11184,18 @@
       if (mechEl) tsAddJob(mechEl);
       return;
     }
+    var copyDay = e.target.closest("[data-ts-copy-day]");
+    if (copyDay){
+      e.preventDefault();
+      e.stopPropagation();
+      var copyKey = copyDay.getAttribute("data-ts-copy-day");
+      askConfirm("Copy every job from the previous working day into " + fmtFullDate(copyKey) +
+        "?\n\nExisting jobs for the same mechanics on that day will be replaced.", { title:"Copy previous day?" })
+        .then(function(ok){ if (ok) copyPreviousTimesheetDay(copyKey); });
+      return;
+    }
+    var dup = e.target.closest("[data-ts-dup]");
+    if (dup){ tsDuplicateJob(dup); return; }
     var del = e.target.closest("[data-ts-del]");
     if (del) tsRemoveJob(del);
   });
@@ -10505,6 +11210,7 @@
 
   el.tsExpand.addEventListener("click", function(){ setAllTsDays(true); });
   el.tsCollapse.addEventListener("click", function(){ setAllTsDays(false); });
+  if (el.tsCheck) el.tsCheck.addEventListener("click", tsCheckTimesheet);
   if (el.tsExcel) el.tsExcel.addEventListener("click", exportTimesheetExcel);
   if (el.tsImport) el.tsImport.addEventListener("click", function(){ if (el.tsImportInput) el.tsImportInput.click(); });
   if (el.tsImportInput) el.tsImportInput.addEventListener("change", function(){
@@ -10648,7 +11354,7 @@
     if (!mech) return;
     if (!(await askConfirm("Remove " + mech.name + " from the schedule?\n\nTheir leave records and schedule changes will also be removed.",
         { title:"Remove mechanic?" }))) return;
-
+    addAudit("Removed mechanic", mech.name);
     state.mechanics = state.mechanics.filter(function(m){ return m.id !== id; });
     state.leaves = state.leaves.filter(function(l){ return l.mechId !== id; });
     if (state.qcTeam.indexOf(id) > -1){
@@ -10729,6 +11435,7 @@
     if (!pickedTypes.length){ toast("Pick at least one leave type"); return; }
     var entry = { id: uid(), mechId: mechId, type: normalizeLeaveTypes(pickedTypes).join("+"), start: start, end: end };
     state.leaves.push(entry);
+    addAudit("Added leave", (staffById(mechId) || {}).name + " · " + leaveTypeLabel(entry.type) + " · " + start + " → " + end);
     el.leaveEnd.value = end;
     commit();
     var staff = staffById(mechId);
@@ -10752,9 +11459,11 @@
     if (!(await askConfirm("Remove " + leaveTypeLabel(leave.type) + " for " +
         (staff ? staff.name : "this staff member") + " (" + leaveRange(leave) + ")?",
         { title:"Remove leave?" }))) return;
+    addTrash("leave", leaveTypeLabel(leave.type) + " for " + (staff ? staff.name : "staff") + " · " + leaveRange(leave), leave);
+    addAudit("Removed leave", (staff ? staff.name : "Staff") + " · " + leaveRange(leave));
     state.leaves = state.leaves.filter(function(l){ return l.id !== id; });
     commit();
-    toast("Leave removed");
+    toast("Leave removed — can be restored from Settings → Activity");
   }
 
   function changeLeaveType(id, type){
@@ -10764,6 +11473,7 @@
     if (leave.type === next) return;
     var previous = leave.type;
     leave.type = next;
+    addAudit("Changed leave type", (staffById(leave.mechId) || {}).name + " · " + leaveTypeLabel(previous) + " → " + leaveTypeLabel(next));
     commit();
     var mech = mechById(leave.mechId);
     toast((mech ? mech.name : "Mechanic") + " leave changed from " + leaveTypeLabel(previous) +
@@ -10801,6 +11511,60 @@
     });
   }
 
+
+  if (el.leaveRequestForm) el.leaveRequestForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (isReadOnly()) return;
+    var mechId = el.reqStaff ? el.reqStaff.value : "";
+    var start = el.reqStart ? el.reqStart.value : "";
+    var end = el.reqEnd ? (el.reqEnd.value || start) : start;
+    if (!mechId || !start){ toast("Pick a staff member and a start date"); return; }
+    if (end < start){ var swap = start; start = end; end = swap; }
+    if (!Array.isArray(state.leaveRequests)) state.leaveRequests = [];
+    state.leaveRequests.push({
+      id: uid(),
+      mechId: mechId,
+      type: normalizeLeaveTypes(el.reqType ? el.reqType.value : "annual").join("+"),
+      start: start,
+      end: end,
+      note: el.reqNote ? cleanText(el.reqNote.value, 160) : "",
+      status: "pending",
+      requestedAt: new Date().toISOString(),
+      requestedBy: currentActorName(),
+      decidedAt: "",
+      decidedBy: ""
+    });
+    addAudit("Submitted leave request", (staffById(mechId) || {}).name + " · " + start + " → " + end);
+    if (el.reqNote) el.reqNote.value = "";
+    commit();
+    renderLeaveRequests();
+    toast("Leave request submitted");
+  });
+  if (el.reqStart) el.reqStart.addEventListener("change", function(){
+    if (el.reqEnd && (!el.reqEnd.value || el.reqEnd.value < el.reqStart.value)) el.reqEnd.value = el.reqStart.value;
+  });
+  if (el.leaveRequestList) el.leaveRequestList.addEventListener("click", function(e){
+    var approve = e.target.closest ? e.target.closest("[data-req-approve]") : null;
+    var reject = e.target.closest ? e.target.closest("[data-req-reject]") : null;
+    if (approve) approveLeaveRequest(approve.getAttribute("data-req-approve"), true);
+    else if (reject) approveLeaveRequest(reject.getAttribute("data-req-reject"), false);
+  });
+  ["allowAnnual","allowCasual","allowSick"].forEach(function(key){
+    var type = key === "allowAnnual" ? "annual" : (key === "allowCasual" ? "casual" : "sick");
+    var input = el[key];
+    if (!input) return;
+    input.addEventListener("change", function(){
+      if (isReadOnly()) return;
+      var n = Number(input.value);
+      if (!isFinite(n) || n < 0) n = 0;
+      if (n > 365) n = 365;
+      if (!state.leaveSettings) state.leaveSettings = { annual:30, casual:15, sick:15 };
+      state.leaveSettings[type] = Math.round(n);
+      addAudit("Changed leave allowance", type + " = " + Math.round(n) + " days");
+      commit();
+      renderLeaveBalances();
+    });
+  });
   el.coverList.addEventListener("click", function(e){
     var btn = e.target.closest ? e.target.closest("[data-cover-apply]") : null;
     if (!btn) return;
@@ -10854,6 +11618,37 @@
     if (!cleared){ toast("No temporary changes in those dates"); return; }
     commit();
     toast("Cleared " + cleared + " temporary shift change" + (cleared === 1 ? "" : "s"));
+  });
+
+  if (el.trashList) el.trashList.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-trash-restore]") : null;
+    if (btn) restoreTrashItem(btn.getAttribute("data-trash-restore"));
+  });
+  if (el.notifyBtn) el.notifyBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    if (el.notifyPanel && !el.notifyPanel.hidden) closeNotify(); else openNotify();
+  });
+  if (el.notifyClose) el.notifyClose.addEventListener("click", closeNotify);
+  if (el.notifyList) el.notifyList.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-notify-id]") : null;
+    if (!btn) return;
+    var item = notifyCurrent.filter(function(n){ return n.id === btn.getAttribute("data-notify-id"); })[0];
+    closeNotify();
+    if (!item) return;
+    if (item.action === "announcement"){
+      setView("home");
+      applyHomeSub("announcements", true);
+    } else {
+      setView(item.action);
+    }
+  });
+  document.addEventListener("click", function(e){
+    if (!el.notifyPanel || el.notifyPanel.hidden) return;
+    if (el.notifyPanel.contains(e.target) || (el.notifyBtn && el.notifyBtn.contains(e.target))) return;
+    closeNotify();
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && el.notifyPanel && !el.notifyPanel.hidden) closeNotify();
   });
 
   if (el.settingsSubtabs) el.settingsSubtabs.addEventListener("click", function(e){
@@ -10910,6 +11705,8 @@
     var h = state.holidays.filter(function(x){ return x.id === id; })[0];
     if (!h) return;
     if (!(await askConfirm("Remove public holiday “" + h.name + "”?", { title:"Remove public holiday?" }))) return;
+    addTrash("holiday", h.name + " · " + holidayRange(h), h);
+    addAudit("Removed public holiday", h.name);
     state.holidays = state.holidays.filter(function(x){ return x.id !== id; });
     lubeCache = {};
     commit();
@@ -11178,6 +11975,8 @@
           { title:"Delete document?" }))) return;
       supa.storage.from(DOCS_BUCKET).remove([name]).then(function(res){
         if (res.error) throw res.error;
+        addAudit("Deleted document", name);
+        commit();
         toast("Deleted " + name);
         docsRefresh();
       }).catch(function(err){ toast("Could not delete: " + (err && err.message ? err.message : err)); });
