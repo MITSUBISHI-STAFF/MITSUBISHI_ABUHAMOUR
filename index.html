@@ -1568,7 +1568,13 @@
   .lp-stat b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#fff}
   .lp-stat span{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:750}
   .lp-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
-  .lp-form-card{position:sticky;top:84px}
+  .lp-form-card{position:static}
+  .lp-left{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .lp-left > .panel{margin:0}
+  #leaveRequestsPanel .leave-panel-head{margin-bottom:8px}
+  #leaveRequestsPanel .leave-request-form .leave-grid{gap:10px}
+  #leaveRequestsPanel .leave-request-form .leave-grid:first-of-type{grid-template-columns:1fr}
+  #leaveRequestsPanel .req-row{padding:8px 9px;margin-bottom:7px}
   .role-mechanic .lp-grid{grid-template-columns:1fr}
   .lp-tables{min-width:0}
   .leave-page .leave-panel,.leave-page .cover-panel{width:100%;max-width:none;margin:0 0 16px}
@@ -2389,6 +2395,7 @@
     <div class="lp-stats" id="lpStats"></div>
   </div>
   <div class="lp-grid">
+    <div class="lp-left">
     <section class="panel card lp-form-card">
       <h2>Add leave</h2>
       <p class="hint">Pick a mechanic or an office staff member, then choose the dates and type.</p>
@@ -2419,6 +2426,35 @@
         <button class="btn primary" type="submit">Add leave</button>
       </form>
     </section>
+
+      <section class="panel card" id="leaveRequestsPanel">
+        <div class="leave-panel-head">
+          <div>
+            <h2>Leave requests <span class="count-badge" id="leaveRequestCount">0</span></h2>
+            <p class="hint">Staff can request leave here. Supervisors approve or reject pending requests; approved requests become normal leave records.</p>
+          </div>
+        </div>
+        <form id="leaveRequestForm" class="leave-request-form">
+          <div class="leave-grid">
+            <div class="field"><label for="reqStaff">Staff member</label><select id="reqStaff"></select></div>
+            <div class="field"><label for="reqType">Type</label><select id="reqType">
+              <option value="annual">Annual leave</option>
+              <option value="casual">Casual leave</option>
+              <option value="sick">Sick leave</option>
+              <option value="pp">PP days</option>
+            </select></div>
+          </div>
+          <div class="leave-grid">
+            <div class="field"><label for="reqStart">From</label><input type="date" id="reqStart" required/></div>
+            <div class="field"><label for="reqEnd">To</label><input type="date" id="reqEnd"/></div>
+          </div>
+          <div class="field"><label for="reqNote">Note (optional)</label><input id="reqNote" maxlength="160" placeholder="Reason or comment"/></div>
+          <button class="btn primary" type="submit">Submit request</button>
+        </form>
+        <div id="leaveRequestList"></div>
+      </section>
+
+    </div>
 
     <div class="lp-tables">
       <section class="panel leave-panel" id="leavePanel" aria-labelledby="leavePanelTitle">
@@ -2470,33 +2506,6 @@
             <tbody id="leavePastRows"></tbody>
           </table>
         </div>
-      </section>
-
-      <section class="panel leave-panel" id="leaveRequestsPanel">
-        <div class="leave-panel-head">
-          <div>
-            <h2>Leave requests <span class="count-badge" id="leaveRequestCount">0</span></h2>
-            <p class="hint">Staff can request leave here. Supervisors approve or reject pending requests; approved requests become normal leave records.</p>
-          </div>
-        </div>
-        <form id="leaveRequestForm" class="leave-request-form">
-          <div class="leave-grid">
-            <div class="field"><label for="reqStaff">Staff member</label><select id="reqStaff"></select></div>
-            <div class="field"><label for="reqType">Type</label><select id="reqType">
-              <option value="annual">Annual leave</option>
-              <option value="casual">Casual leave</option>
-              <option value="sick">Sick leave</option>
-              <option value="pp">PP days</option>
-            </select></div>
-          </div>
-          <div class="leave-grid">
-            <div class="field"><label for="reqStart">From</label><input type="date" id="reqStart" required/></div>
-            <div class="field"><label for="reqEnd">To</label><input type="date" id="reqEnd"/></div>
-          </div>
-          <div class="field"><label for="reqNote">Note (optional)</label><input id="reqNote" maxlength="160" placeholder="Reason or comment"/></div>
-          <button class="btn primary" type="submit">Submit request</button>
-        </form>
-        <div id="leaveRequestList"></div>
       </section>
 
       <section class="panel card" id="leaveBalancesPanel">
