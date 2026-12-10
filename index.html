@@ -2247,23 +2247,12 @@
     <div class="ts-list" id="tsList"></div>
   </div>
   <datalist id="tsWorkTypes">
-    <option value="10KM"></option>
-    <option value="10K"></option>
-    <option value="20K PMP"></option>
-    <option value="40KM"></option>
-    <option value="LUBE"></option>
-    <option value="LUBE SVC"></option>
-    <option value="LUBE + GEAR OIL + FILTER"></option>
-    <option value="TIMING BELT"></option>
-    <option value="BATTERY"></option>
-    <option value="CHANGE BATTERY"></option>
-    <option value="4WD SWITCH"></option>
+    <option value="10KM SERVICE"></option>
+    <option value="20KM SERVICE"></option>
+    <option value="40KM SERVICE"></option>
+    <option value="80KM SERVICE"></option>
+    <option value="LUBE SERVICE"></option>
     <option value="1ST SERVICE"></option>
-    <option value="ADDTNL"></option>
-    <option value="DIAGNOSIS"></option>
-    <option value="REPAIR"></option>
-    <option value="QC"></option>
-    <option value="QUALITY TESTING"></option>
   </datalist>
 </div>
 
@@ -7004,7 +6993,7 @@
         '<label class="ts-field"><span>Break (h)</span><input type="number" step="0.25" min="0" data-job-field="brk" placeholder="0" value="' + esc(job.brk) + '" aria-label="Break hours for ' + esc(mech.name) + '"/></label>' +
         '<span class="ts-hrs" data-job-hrs="' + esc(job.id) + '">' + fmtHours(jobHours(job)) + "</span>" +
         '<label class="ts-field"><span>Flat rate</span><input type="number" step="0.01" min="0" data-job-field="rate" placeholder="0.00" value="' + esc(job.rate) + '" aria-label="Flat rate for ' + esc(mech.name) + '"/></label>' +
-        '<label class="ts-field ts-field-wide"><span>Type of work</span><input list="tsWorkTypes" data-job-field="type" maxlength="120"' + (helperType ? " readonly" : "") + ' placeholder="e.g. 10KM" value="' + esc(shownType) + '" title="' + (helperType ? "Same SAP as another mechanic — marked as helping" : "") + '" aria-label="Type of work for ' + esc(mech.name) + '"/></label>' +
+        '<label class="ts-field ts-field-wide"><span>Type of work</span><input list="tsWorkTypes" data-job-field="type" maxlength="120"' + (helperType ? " readonly" : "") + ' placeholder="e.g. 10KM SERVICE" value="' + esc(shownType) + '" title="' + (helperType ? "Same SAP as another mechanic — marked as helping" : "") + '" aria-label="Type of work for ' + esc(mech.name) + '"/></label>' +
         '<button type="button" class="ts-del" data-ts-del title="Remove this job" aria-label="Remove this job">×</button>' +
       "</div>";
   }
