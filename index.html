@@ -7123,6 +7123,40 @@
     }
   }
 
+  function tsSortJobRows(dateKey, mechId){
+    var block = jobBlock(dateKey, mechId, false);
+    if (!block || block.rows.length < 2) return;
+    var sorted = block.rows.map(function(row, index){
+      var mins = jobTimeMinutes(row.in);
+      return { row: row, index: index, mins: mins == null ? Infinity : mins };
+    }).sort(function(a, b){
+      if (a.mins !== b.mins) return a.mins - b.mins;
+      return a.index - b.index;
+    });
+    var changed = sorted.some(function(x, i){ return x.row !== block.rows[i]; });
+    if (!changed) return;
+    block.rows = sorted.map(function(x){ return x.row; });
+    dataVersion++;
+    scheduleSaveState();
+    scheduleSyncPush();
+
+    /* Move the existing cards instead of re-rendering the whole day, so the
+       page does not jump while the user is entering times. */
+    var mechEl = el.tsList.querySelector(
+      '[data-ts-mech][data-date="' + dateKey + '"][data-mech="' + mechId + '"]'
+    );
+    var container = mechEl ? mechEl.querySelector(".ts-rows") : null;
+    if (!container) return;
+    var byId = {};
+    Array.prototype.forEach.call(container.querySelectorAll("[data-job-id]"), function(rowEl){
+      byId[rowEl.getAttribute("data-job-id")] = rowEl;
+    });
+    block.rows.forEach(function(row){
+      var rowEl = byId[row.id];
+      if (rowEl) container.appendChild(rowEl);
+    });
+  }
+
   function tsRefreshTotals(){
     Array.prototype.forEach.call(el.tsList.querySelectorAll("details[data-ts-day]"), function(card){
       var key = card.getAttribute("data-ts-day");
@@ -10296,6 +10330,16 @@
     }
     tsOpenDays[dateKey] = true;
     commit();
+  });
+
+  el.tsList.addEventListener("change", function(e){
+    var input = e.target && e.target.closest ? e.target.closest("[data-job-field]") : null;
+    if (!input) return;
+    var field = input.getAttribute("data-job-field");
+    if (field !== "in" && field !== "out") return;
+    var mechEl = input.closest("[data-ts-mech]");
+    if (!mechEl) return;
+    tsSortJobRows(mechEl.getAttribute("data-date"), mechEl.getAttribute("data-mech"));
   });
 
   el.tsList.addEventListener("click", function(e){
