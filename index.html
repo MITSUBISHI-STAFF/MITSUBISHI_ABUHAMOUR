@@ -8148,6 +8148,9 @@
     var dateKey = mechEl.getAttribute("data-date");
     var mechId = mechEl.getAttribute("data-mech");
     var block = jobBlock(dateKey, mechId, true);
+    /* Starting with the 2nd job, adding a new job fills the previous job's OUT time from the PC clock. */
+    var prevJob = block.rows[block.rows.length - 1];
+    if (prevJob && !prevJob.out) prevJob.out = currentTimeHHMM();
     var job = { id: uid(), sap:"", in:"", out:"", brk:"", rate:"", type:"", desc:"" };
     block.rows.push(job);
     addAudit("Added timesheet job", fmtFullDate(dateKey) + " · " + ((mechById(mechId) || {}).name || "Mechanic"));
