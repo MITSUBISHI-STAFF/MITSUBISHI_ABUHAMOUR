@@ -3040,6 +3040,10 @@
     var v = String(value == null ? "" : value).trim();
     return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : "";
   }
+  function currentTimeHHMM(){
+    var now = new Date();
+    return pad(now.getHours()) + ":" + pad(now.getMinutes());
+  }
   function cleanNumber(value){
     var v = String(value == null ? "" : value).trim();
     return /^\d{1,4}(\.\d{0,2})?$/.test(v) ? v : "";
@@ -11340,7 +11344,16 @@
       if (!job) return;
       if (field === "brk" || field === "rate") job[field] = cleanNumber(input.value);
       else if (field === "in" || field === "out") job[field] = cleanTime(input.value);
-      else job[field] = cleanText(input.value, field === "type" ? 120 : (field === "desc" ? 200 : 60));
+      else {
+        job[field] = cleanText(input.value, field === "type" ? 120 : (field === "desc" ? 200 : 60));
+        /* Writing a SAP number on a job with no start time fills Time in from the PC clock. */
+        if (field === "sap" && job.sap && !job.in){
+          var clockIn = currentTimeHHMM();
+          job.in = clockIn;
+          var clockInField = rowEl.querySelector('[data-job-field="in"]');
+          if (clockInField) clockInField.value = clockIn;
+        }
+      }
       var hoursEl = rowEl.querySelector("[data-job-hrs]");
       if (hoursEl) hoursEl.textContent = fmtHours(jobHours(job));
     }
