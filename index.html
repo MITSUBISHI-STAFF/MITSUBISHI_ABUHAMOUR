@@ -3608,7 +3608,7 @@
               var id = r.id ? String(r.id) : uid();
               if (seen[id]) id = uid();
               seen[id] = true;
-              rows.push({
+              var row = {
                 id: id,
                 sap: cleanText(r.sap, 40),
                 in: cleanTime(r.in),
@@ -3617,7 +3617,14 @@
                 rate: cleanNumber(r.rate),
                 type: cleanText(r.type, 120),
                 desc: cleanText(r.desc, 200)
-              });
+              };
+              var outAuto = cleanText(r.outAuto, 60);
+              if (outAuto) row.outAuto = outAuto;
+              rows.push(row);
+            });
+            /* Drop auto-OUT links whose next job no longer exists. */
+            rows.forEach(function(row){
+              if (row.outAuto && !rows.some(function(other){ return other.id === row.outAuto; })) delete row.outAuto;
             });
           }
           var leader = cleanText(src.leader, 60);
@@ -7414,6 +7421,7 @@
       var block = jobBlock(data.dateKey, data.mechId, true);
       var row = data.row;
       if (block.rows.some(function(r){ return r.id === row.id; })) row.id = uid();
+      delete row.outAuto;
       block.rows.push(row);
       addAudit("Restored timesheet job", data.dateKey + " · " + (mechById(data.mechId) || {}).name);
     } else if (item.kind === "inventory-item"){
@@ -7984,6 +7992,7 @@
     if (!job) return;
     var clone = JSON.parse(JSON.stringify(job));
     clone.id = uid();
+    delete clone.outAuto;
     block.rows.splice(index + 1, 0, clone);
     addAudit("Duplicated timesheet job", ((mechById(mechId) || {}).name || "Mechanic") + " · " + fmtFullDate(dateKey) + " · " + (clone.type || "Job"));
     tsOpenDays[dateKey] = true;
@@ -8011,6 +8020,7 @@
         rows: block.rows.map(function(row){
           var clone = JSON.parse(JSON.stringify(row));
           clone.id = uid();
+          delete clone.outAuto;
           copied++;
           return clone;
         })
@@ -8148,10 +8158,13 @@
     var dateKey = mechEl.getAttribute("data-date");
     var mechId = mechEl.getAttribute("data-mech");
     var block = jobBlock(dateKey, mechId, true);
+    var job = { id: uid(), sap:"", in:"", out:"", brk:"", rate:"", type:"", desc:"" };
     /* Starting with the 2nd job, adding a new job fills the previous job's OUT time from the PC clock. */
     var prevJob = block.rows[block.rows.length - 1];
-    if (prevJob && !prevJob.out) prevJob.out = currentTimeHHMM();
-    var job = { id: uid(), sap:"", in:"", out:"", brk:"", rate:"", type:"", desc:"" };
+    if (prevJob && !prevJob.out){
+      prevJob.out = currentTimeHHMM();
+      prevJob.outAuto = job.id;
+    }
     block.rows.push(job);
     addAudit("Added timesheet job", fmtFullDate(dateKey) + " · " + ((mechById(mechId) || {}).name || "Mechanic"));
     tsOpenDays[dateKey] = true;
@@ -8180,6 +8193,13 @@
         { dateKey: dateKey, mechId: mechId, row: job });
     }
     addAudit("Removed timesheet job", (mech ? mech.name : "Mechanic") + " · " + fmtFullDate(dateKey) + " · " + (job ? (job.type || job.sap || "Job") : "Job"));
+    /* Removing the next job clears the OUT time it auto-filled on the previous job. */
+    block.rows.forEach(function(row){
+      if (row.outAuto === jobId){
+        row.out = "";
+        delete row.outAuto;
+      }
+    });
     block.rows = block.rows.filter(function(row){ return row.id !== jobId; });
     if (!block.rows.length && !block.leader && (block.hidden || !isQcTeam(mechId))){
       delete state.jobs[dateKey][mechId];
@@ -11346,7 +11366,10 @@
       var job = block.rows.filter(function(row){ return row.id === jobId; })[0];
       if (!job) return;
       if (field === "brk" || field === "rate") job[field] = cleanNumber(input.value);
-      else if (field === "in" || field === "out") job[field] = cleanTime(input.value);
+      else if (field === "in" || field === "out"){
+        if (field === "out") delete job.outAuto;
+        job[field] = cleanTime(input.value);
+      }
       else {
         job[field] = cleanText(input.value, field === "type" ? 120 : (field === "desc" ? 200 : 60));
         /* Writing a SAP number on a job with no start time fills Time in from the PC clock. */
