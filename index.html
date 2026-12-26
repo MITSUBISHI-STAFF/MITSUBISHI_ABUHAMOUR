@@ -336,6 +336,19 @@
   .leave-type-chips{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
   .leave-type-edit{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
   .leave-request-form{margin:8px 0 12px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+  #leavePastPanel .leave-past-toggle{
+    display:inline-flex;align-items:center;gap:8px;
+    margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;
+    letter-spacing:inherit;text-align:left;cursor:pointer;
+  }
+  #leavePastPanel .leave-past-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+  #leavePastPanel .leave-past-chevron{
+    width:6px;height:6px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;
+    transform:rotate(45deg);transition:transform .16s ease;margin-top:-2px;opacity:.85;
+  }
+  #leavePastPanel .leave-past-toggle[aria-expanded="true"] .leave-past-chevron{transform:rotate(-135deg);margin-top:3px}
+  #leavePastPanel:not(.is-open) .leave-panel-head{margin-bottom:0}
+  #leavePastPanel:not(.is-open) .leave-panel-head .hint{display:none}
   .req-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;background:#1c1c1f;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:12px}
   .req-row:last-child{margin-bottom:0}
   .req-row b{color:#f4f4f5}
@@ -2486,11 +2499,17 @@
       <section class="panel leave-panel" id="leavePastPanel" aria-labelledby="leavePastTitle" hidden>
         <div class="leave-panel-head">
           <div>
-            <h2 id="leavePastTitle">Past leave <span class="count-badge" id="leavePastCount">0</span></h2>
+            <h2 id="leavePastTitle">
+              <button type="button" class="leave-past-toggle" id="leavePastToggle" aria-expanded="false" aria-controls="leavePastBody" title="Show or hide past leave">
+                <span>Past leave</span>
+                <span class="count-badge" id="leavePastCount">0</span>
+                <span class="leave-past-chevron" aria-hidden="true"></span>
+              </button>
+            </h2>
             <p class="hint">Finished leave is moved here automatically so the current list stays clear. Type changes and removals work the same as above.</p>
           </div>
         </div>
-        <div class="leave-table-wrap">
+        <div class="leave-table-wrap" id="leavePastBody" hidden>
           <table class="leave-table" aria-labelledby="leavePastTitle">
             <thead>
               <tr>
@@ -4499,6 +4518,8 @@
     allowSick: document.getElementById("allowSick"),
     leaveBalanceRows: document.getElementById("leaveBalanceRows"),
     leavePastPanel: document.getElementById("leavePastPanel"),
+    leavePastToggle: document.getElementById("leavePastToggle"),
+    leavePastBody: document.getElementById("leavePastBody"),
     leavePastCount: document.getElementById("leavePastCount"),
     leavePastRows: document.getElementById("leavePastRows"),
     coverPanel: document.getElementById("coverPanel"),
@@ -9278,10 +9299,10 @@
       ? activeItems.map(leaveRowHtml).join("")
       : '<tr><td class="lt-empty" colspan="7">' + (pastItems.length ? "No current or upcoming leave." : "No leave recorded.") + '</td></tr>';
 
-    /* Past leave stays stored but is hidden from the leave plan. */
-    if (el.leavePastPanel) el.leavePastPanel.hidden = true;
-    if (el.leavePastCount) el.leavePastCount.textContent = "0";
-    if (el.leavePastRows) el.leavePastRows.innerHTML = "";
+    /* Past leave stays stored and collapsed behind its header until opened. */
+    if (el.leavePastPanel) el.leavePastPanel.hidden = !pastItems.length;
+    if (el.leavePastCount) el.leavePastCount.textContent = pastItems.length;
+    if (el.leavePastRows) el.leavePastRows.innerHTML = pastItems.map(leaveRowHtml).join("");
   }
 
 
@@ -11972,6 +11993,14 @@
     changeLeaveType(sel.getAttribute("data-leave-type"), sel.value);
   });
 
+  if (el.leavePastToggle && el.leavePastBody){
+    el.leavePastToggle.addEventListener("click", function(){
+      var open = el.leavePastBody.hidden;
+      el.leavePastBody.hidden = !open;
+      el.leavePastToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (el.leavePastPanel) el.leavePastPanel.classList.toggle("is-open", open);
+    });
+  }
   if (el.leavePastRows){
     el.leavePastRows.addEventListener("click", async function(e){
       var btn = e.target.closest ? e.target.closest("[data-leave-del]") : null;
