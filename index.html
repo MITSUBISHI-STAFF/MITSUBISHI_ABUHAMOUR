@@ -1810,9 +1810,24 @@
   .announce-text{font-size:12.5px;line-height:1.55;color:#e4e4e7;margin-top:5px;white-space:pre-line;overflow-wrap:anywhere}
   .announce-del{border:0;background:transparent;color:#71717a;font-weight:800;font-size:14px;cursor:pointer;padding:0 2px}
   .announce-del:hover{color:#ff8a93}
+  .announce-actions{display:flex;align-items:center;gap:6px}
+  .announce-edit{border:1px solid var(--line);background:#26262a;color:#e4e4e7;font:inherit;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:3px 7px;cursor:pointer}
+  .announce-edit:hover{border-color:var(--brand);color:#fff}
   .announce-attach-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
   .announce-file-name{font-size:11px;color:var(--muted)}
   .announce-preview img{display:block;max-width:220px;max-height:140px;border-radius:8px;border:1px solid var(--line);margin-top:8px}
+  .announce-draft-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .announce-draft-item{display:flex;align-items:center;gap:8px;background:#1c1c1f;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11px;color:#d4d4d8}
+  .announce-draft-item img{width:42px;height:42px;max-width:42px;max-height:42px;object-fit:cover;border-radius:6px;border:1px solid var(--line);margin-top:0;flex:none}
+  .announce-draft-badge{width:42px;height:42px;border-radius:6px;display:grid;place-items:center;background:#26262a;color:#ff8a93;font-size:8.5px;font-weight:900;flex:none}
+  .announce-draft-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+  .announce-draft-copy b{font-size:11px;font-weight:700;color:#f4f4f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .announce-draft-copy span{font-size:9.5px;color:var(--muted)}
+  .announce-draft-remove{border:0;background:transparent;color:#71717a;font:inherit;font-size:10px;font-weight:800;cursor:pointer;padding:4px 6px;border-radius:6px}
+  .announce-draft-remove:hover{color:#ff8a93;background:rgba(230,0,18,.12)}
+  .announce-composer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .announce-composer-actions .btn{justify-content:center}
+  .home-announce-scroll{max-height:420px;overflow:auto;padding-right:2px}
   .announce-media{display:block;margin-top:8px}
   .announce-media img{display:block;width:100%;max-width:520px;max-height:360px;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:#0f0f11}
   .announce-file{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#26262a;color:#f4f4f5;text-decoration:none;font-size:11.5px;font-weight:700}
@@ -2118,6 +2133,13 @@
       </div>
       <div id="homeToday"></div>
     </section>
+<section class="panel card home-wide home-announce-card" id="homeAnnounceCard">
+      <div class="home-card-head">
+        <h2>Announcements <span class="hint" id="homeAnnounceCount"></span></h2>
+        <button type="button" class="btn" data-announce-open>Open notice board</button>
+      </div>
+      <div id="homeAnnounceList" class="home-announce-scroll"></div>
+    </section>
 <section class="panel card home-sales-card" id="homeSalesCard">
       <div class="home-card-head">
         <h2>Sales pulse</h2>
@@ -2211,19 +2233,22 @@
   <div class="home-panel" id="homePanelAnnouncements" hidden>
     <div class="home-announce-wrap">
       <section class="panel card" id="announceComposerCard">
-        <div class="home-card-head"><h2>New announcement</h2><span class="hint">Visible to all staff</span></div>
+        <div class="home-card-head"><h2 id="announceComposerTitle">New announcement</h2><span class="hint">Visible to all staff</span></div>
         <form id="announceForm">
           <div class="field">
             <label for="announceText">Message</label>
             <textarea id="announceText" maxlength="800" rows="4" placeholder="Write a message for the team…"></textarea>
           </div>
           <div class="announce-attach-row">
-            <label class="btn" for="announceFile">Attach JPG, PNG or PDF</label>
-            <input type="file" id="announceFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" hidden/>
-            <span class="announce-file-name" id="announceFileName">No file attached</span>
+            <label class="btn" for="announceFile">Attach JPG, PNG or PDF files</label>
+            <input type="file" id="announceFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple hidden/>
+            <span class="announce-file-name" id="announceFileName">No files attached</span>
           </div>
           <div class="announce-preview" id="announcePreview"></div>
-          <button type="submit" class="btn primary" id="announcePost">Post announcement</button>
+          <div class="announce-composer-actions">
+            <button type="submit" class="btn primary" id="announcePost">Post announcement</button>
+            <button type="button" class="btn ghost" id="announceCancelEdit" hidden>Cancel edit</button>
+          </div>
         </form>
       </section>
       <section class="panel card">
@@ -2910,6 +2935,7 @@
   <div class="home-cust-box" role="dialog" aria-modal="true" aria-label="Customize dashboard">
     <div class="home-card-head"><h2>Dashboard cards</h2><button type="button" class="btn" id="homeCustomizeClose">Done</button></div>
     <p class="hint">Choose what appears on your Dashboard. This is saved for your login only.</p>
+    <label class="home-cust-check"><input type="checkbox" data-home-card="homeAnnounceCard"/> Announcements</label>
     <label class="home-cust-check"><input type="checkbox" data-home-card="homeSalesCard"/> Sales pulse</label>
     <label class="home-cust-check"><input type="checkbox" data-home-card="homeProdCard"/> Productivity pulse</label>
     <label class="home-cust-check"><input type="checkbox" data-home-card="homeTeamLeaveCard"/> Team leave</label>
@@ -3363,27 +3389,39 @@
       data.announcements.forEach(function(a){
         if (!a || typeof a !== "object") return;
         var text = String(a.text == null ? "" : a.text).replace(/\r\n?/g, "\n").trim().slice(0, 800);
-        var att = null;
-        if (a.attachment && typeof a.attachment === "object" && typeof a.attachment.url === "string" && a.attachment.url){
-          att = {
-            path: cleanText(a.attachment.path, 240),
-            url: String(a.attachment.url),
-            name: cleanText(a.attachment.name, 160) || "Attachment",
-            type: cleanText(a.attachment.type, 80) || "application/octet-stream",
-            size: Number(a.attachment.size) || 0
+        var atts = [], seenAtt = {};
+        function takeAttachment(src){
+          if (!src || typeof src !== "object" || typeof src.url !== "string" || !src.url) return;
+          var att = {
+            path: cleanText(src.path, 240),
+            url: String(src.url),
+            name: cleanText(src.name, 160) || "Attachment",
+            type: cleanText(src.type, 80) || "application/octet-stream",
+            size: Number(src.size) || 0
           };
+          var key = att.path || att.url;
+          if (seenAtt[key] || seenAtt["url:" + att.url]) return;
+          seenAtt[key] = true;
+          seenAtt["url:" + att.url] = true;
+          atts.push(att);
         }
-        if (!text && !att) return;
+        if (Array.isArray(a.attachments)) a.attachments.slice(0, 20).forEach(takeAttachment);
+        takeAttachment(a.attachment);
+        atts = atts.slice(0, 20);
+        if (!text && !atts.length) return;
         var aid = a.id ? String(a.id) : uid();
         if (seenAnnounce[aid]) aid = uid();
         seenAnnounce[aid] = true;
-        s.announcements.push({
+        var entry = {
           id: aid,
           text: text,
           author: cleanText(a.author, 60) || "Supervisor",
           createdAt: typeof a.createdAt === "string" ? a.createdAt : new Date().toISOString(),
-          attachment: att
-        });
+          attachment: atts[0] || null,
+          attachments: atts
+        };
+        if (typeof a.updatedAt === "string" && a.updatedAt) entry.updatedAt = a.updatedAt;
+        s.announcements.push(entry);
       });
     }
 
@@ -4691,12 +4729,14 @@
     homePanelProfile: document.getElementById("homePanelProfile"),
     homePanelAnnouncements: document.getElementById("homePanelAnnouncements"),
     announceComposerCard: document.getElementById("announceComposerCard"),
+    announceComposerTitle: document.getElementById("announceComposerTitle"),
     announceForm: document.getElementById("announceForm"),
     announceText: document.getElementById("announceText"),
     announceFile: document.getElementById("announceFile"),
     announceFileName: document.getElementById("announceFileName"),
     announcePreview: document.getElementById("announcePreview"),
     announcePost: document.getElementById("announcePost"),
+    announceCancelEdit: document.getElementById("announceCancelEdit"),
     announceList: document.getElementById("announceList"),
     announceCount: document.getElementById("announceCount"),
     homeDate: document.getElementById("homeDate"),
@@ -4711,6 +4751,9 @@
     homeProdPulse: document.getElementById("homeProdPulse"),
     homeTeamLeaveCard: document.getElementById("homeTeamLeaveCard"),
     homeTeamLeave: document.getElementById("homeTeamLeave"),
+    homeAnnounceCard: document.getElementById("homeAnnounceCard"),
+    homeAnnounceList: document.getElementById("homeAnnounceList"),
+    homeAnnounceCount: document.getElementById("homeAnnounceCount"),
     homeBottom: document.getElementById("homeBottom"),
     profileView: document.getElementById("profileView"),
     profileForm: document.getElementById("profileForm"),
@@ -6193,6 +6236,7 @@
     }
 
     if (el.homeBottom) el.homeBottom.hidden = ro;
+    renderHomeAnnouncements();
     Array.prototype.forEach.call(el.homePage.querySelectorAll("[data-sup]"), function(btn){
       btn.hidden = ro;
     });
@@ -6200,7 +6244,12 @@
     updateSavedChip();
   }
 
-  var announcePreviewUrl = null;
+  var announceEditId = null;
+  var announceDraftAttachments = [];
+  var announceDraftRemoved = [];
+  var announceDraftFiles = [];
+  var announceBusy = false;
+  var ANNOUNCE_MAX_FILES = 10;
   function announceFileKind(file){
     var name = String(file && file.name || "");
     var type = String(file && file.type || "").toLowerCase();
@@ -6255,49 +6304,260 @@
     }
     return { path: path, url: signed.data.signedUrl, name: kind.name || ("Attachment." + ext), type: contentType, size: payload.size || 0 };
   }
-  function clearAnnounceAttachment(){
-    if (announcePreviewUrl){ URL.revokeObjectURL(announcePreviewUrl); announcePreviewUrl = null; }
-    if (el.announceFile) el.announceFile.value = "";
-    if (el.announceFileName) el.announceFileName.textContent = "No file attached";
-    if (el.announcePreview) el.announcePreview.innerHTML = "";
+  function cloneAnnouncementAttachment(att){
+    return {
+      path: String(att && att.path || ""),
+      url: String(att && att.url || ""),
+      name: String(att && att.name || "Attachment"),
+      type: String(att && att.type || "application/octet-stream"),
+      size: Number(att && att.size) || 0
+    };
+  }
+  function announcementAttachments(a){
+    var out = [], seen = {};
+    if (!a) return out;
+    function add(src){
+      if (!src || typeof src !== "object" || typeof src.url !== "string" || !src.url) return;
+      var att = {
+        path: typeof src.path === "string" ? src.path : "",
+        url: String(src.url),
+        name: cleanText(src.name, 160) || "Attachment",
+        type: cleanText(src.type, 80) || "application/octet-stream",
+        size: Number(src.size) || 0
+      };
+      var key = att.path || att.url;
+      if (seen[key] || seen["url:" + att.url]) return;
+      seen[key] = true;
+      seen["url:" + att.url] = true;
+      out.push(att);
+    }
+    if (Array.isArray(a.attachments)) a.attachments.forEach(add);
+    add(a.attachment);
+    return out;
+  }
+  function announcementById(id){
+    return (state.announcements || []).filter(function(a){ return a.id === id; })[0] || null;
+  }
+  function sortedAnnouncements(){
+    return (state.announcements || []).slice().sort(function(a, b){
+      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    });
+  }
+  function announcementAttachmentsHtml(a){
+    return announcementAttachments(a).map(function(att){
+      var rawUrl = safeUrl(att.url);
+      if (!rawUrl) return "";
+      var url = esc(rawUrl);
+      var fname = esc(att.name || "Attachment");
+      if (String(att.type || "").toLowerCase().indexOf("image/") === 0){
+        return '<a class="announce-media" href="' + url + '" target="_blank" rel="noopener noreferrer"><img src="' + url + '" alt="' + fname + '" loading="lazy"/></a>';
+      }
+      return '<a class="announce-file" href="' + url + '" target="_blank" rel="noopener noreferrer"><span class="announce-file-badge">PDF</span>' + fname + '</a>';
+    }).join("");
+  }
+  function announcementRowHtml(a, ro){
+    var when = "";
+    try {
+      when = new Date(a.createdAt).toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+    } catch (err){ when = ""; }
+    var actions = "";
+    if (!ro){
+      actions = '<span class="announce-actions">' +
+        '<button type="button" class="announce-edit" data-announce-edit="' + esc(a.id) + '" title="Edit announcement" aria-label="Edit announcement">Edit</button>' +
+        '<button type="button" class="announce-del" data-announce-del="' + esc(a.id) + '" title="Delete announcement" aria-label="Delete announcement">✕</button>' +
+      '</span>';
+    }
+    return '<div class="announce-row">' +
+      '<div class="announce-meta"><span><b>' + esc(a.author || "Supervisor") + '</b>' + (when ? " · " + esc(when) : "") + (a.updatedAt ? " · edited" : "") + '</span>' + actions + '</div>' +
+      (a.text ? '<div class="announce-text">' + esc(a.text) + '</div>' : "") +
+      announcementAttachmentsHtml(a) +
+    '</div>';
   }
 
+  function revokeDraftPreview(entry){
+    if (entry && entry.previewUrl){
+      try { URL.revokeObjectURL(entry.previewUrl); } catch (err){ /* ignore */ }
+      entry.previewUrl = "";
+    }
+  }
+  function resetAnnouncementDraft(){
+    announceDraftFiles.forEach(revokeDraftPreview);
+    announceDraftFiles = [];
+    announceDraftAttachments = [];
+    announceDraftRemoved = [];
+    if (el.announceFile) el.announceFile.value = "";
+  }
+  function renderAnnouncementComposerState(){
+    var ro = isReadOnly();
+    var editing = !!(announceEditId && announcementById(announceEditId));
+    if (el.announceComposerCard) el.announceComposerCard.hidden = ro;
+    if (el.announceComposerTitle) el.announceComposerTitle.textContent = editing ? "Edit announcement" : "New announcement";
+    if (el.announceCancelEdit) el.announceCancelEdit.hidden = !editing || ro;
+    if (el.announcePost && !announceBusy) el.announcePost.textContent = editing ? "Save changes" : "Post announcement";
+  }
+  function renderAnnouncementDraftPreview(){
+    if (el.announceFileName){
+      var count = announceDraftAttachments.length + announceDraftFiles.length;
+      el.announceFileName.textContent = count ? count + (count === 1 ? " file attached" : " files attached") : "No files attached";
+    }
+    if (!el.announcePreview) return;
+    var rows = [];
+    announceDraftAttachments.forEach(function(att, idx){
+      var rawUrl = safeUrl(att.url);
+      var thumb = rawUrl && String(att.type || "").toLowerCase().indexOf("image/") === 0
+        ? '<img src="' + esc(rawUrl) + '" alt=""/>'
+        : '<span class="announce-draft-badge">PDF</span>';
+      rows.push('<div class="announce-draft-item">' + thumb +
+        '<span class="announce-draft-copy"><b>' + esc(att.name || "Attachment") + '</b><span>Attached' + (att.size ? " · " + esc(fmtBytes(att.size)) : "") + '</span></span>' +
+        '<button type="button" class="announce-draft-remove" data-announce-remove="existing" data-index="' + idx + '" aria-label="Remove ' + esc(att.name || "attachment") + '">Remove</button>' +
+      '</div>');
+    });
+    announceDraftFiles.forEach(function(entry, idx){
+      var file = entry.file;
+      var kind = announceFileKind(file);
+      var thumb = kind.image && entry.previewUrl
+        ? '<img src="' + esc(entry.previewUrl) + '" alt=""/>'
+        : '<span class="announce-draft-badge">' + (kind.pdf ? "PDF" : "FILE") + '</span>';
+      rows.push('<div class="announce-draft-item">' + thumb +
+        '<span class="announce-draft-copy"><b>' + esc(file.name || "File") + '</b><span>' + (kind.image ? "Image" : "PDF") + ' · ' + esc(fmtBytes(file.size)) + ' · new</span></span>' +
+        '<button type="button" class="announce-draft-remove" data-announce-remove="new" data-index="' + idx + '" aria-label="Remove ' + esc(file.name || "file") + '">Remove</button>' +
+      '</div>');
+    });
+    el.announcePreview.innerHTML = rows.length ? '<div class="announce-draft-list">' + rows.join("") + '</div>' : "";
+  }
+  function resetAnnouncementComposer(clearText){
+    announceEditId = null;
+    resetAnnouncementDraft();
+    if (clearText && el.announceText) el.announceText.value = "";
+    renderAnnouncementComposerState();
+    renderAnnouncementDraftPreview();
+  }
+  function addAnnouncementFiles(fileList){
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    var total = announceDraftAttachments.length + announceDraftFiles.length;
+    var skippedType = false, skippedSize = false, skippedMax = false;
+    files.forEach(function(file){
+      var kind = announceFileKind(file);
+      if (!kind.image && !kind.pdf){ skippedType = true; return; }
+      if (file.size > 15 * 1024 * 1024){ skippedSize = true; return; }
+      if (total >= ANNOUNCE_MAX_FILES){ skippedMax = true; return; }
+      var dup = announceDraftFiles.some(function(x){
+        return x.file.name === file.name && x.file.size === file.size && x.file.lastModified === file.lastModified;
+      });
+      if (dup) return;
+      announceDraftFiles.push({ file: file, previewUrl: kind.image ? URL.createObjectURL(file) : "" });
+      total++;
+    });
+    if (el.announceFile) el.announceFile.value = "";
+    if (skippedType) toast("Only JPG, PNG or PDF files are allowed");
+    else if (skippedSize) toast("Each file must be under 15 MB");
+    else if (skippedMax) toast("You can attach up to " + ANNOUNCE_MAX_FILES + " files per announcement");
+    renderAnnouncementDraftPreview();
+  }
+  function removeAnnouncementDraftItem(kind, idx){
+    if (isReadOnly() || !isFinite(idx) || idx < 0) return;
+    if (kind === "existing"){
+      if (!announceEditId) return;
+      var att = announceDraftAttachments[idx];
+      if (!att) return;
+      announceDraftAttachments.splice(idx, 1);
+      announceDraftRemoved.push(cloneAnnouncementAttachment(att));
+      renderAnnouncementDraftPreview();
+    } else if (kind === "new"){
+      var entry = announceDraftFiles[idx];
+      if (!entry) return;
+      announceDraftFiles.splice(idx, 1);
+      revokeDraftPreview(entry);
+      renderAnnouncementDraftPreview();
+    }
+  }
+  function startEditAnnouncement(id){
+    if (isReadOnly()) return false;
+    var item = announcementById(id);
+    if (!item){ toast("That announcement is no longer available"); return false; }
+    resetAnnouncementDraft();
+    announceEditId = item.id;
+    announceDraftAttachments = announcementAttachments(item).map(cloneAnnouncementAttachment);
+    if (el.announceText) el.announceText.value = item.text || "";
+    if (el.announceFile) el.announceFile.value = "";
+    renderAnnouncementComposerState();
+    renderAnnouncementDraftPreview();
+    return true;
+  }
+  function announcementPathStillUsed(path){
+    if (!path) return false;
+    return (state.announcements || []).some(function(a){
+      return announcementAttachments(a).some(function(att){ return att.path === path; });
+    });
+  }
+  async function removeAnnouncementStoragePaths(paths){
+    if (!supa || !Array.isArray(paths) || !paths.length) return;
+    var unique = [];
+    paths.forEach(function(p){
+      var path = p && typeof p === "object" ? p.path : p;
+      if (path && unique.indexOf(path) === -1 && !announcementPathStillUsed(path)) unique.push(path);
+    });
+    if (!unique.length) return;
+    try { await supa.storage.from(DOCS_BUCKET).remove(unique); } catch (err){ /* ignore cleanup errors */ }
+  }
   function renderAnnouncements(){
     if (!el.announceList) return;
     var ro = isReadOnly();
-    if (el.announceComposerCard) el.announceComposerCard.hidden = ro;
-    var items = (state.announcements || []).slice().sort(function(a, b){
-      return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
-    });
+    if (announceEditId && (ro || !announcementById(announceEditId))){
+      resetAnnouncementComposer(true);
+    }
+    renderAnnouncementComposerState();
+    renderAnnouncementDraftPreview();
+    var items = sortedAnnouncements();
     if (el.announceCount) el.announceCount.textContent = items.length + " message" + (items.length === 1 ? "" : "s");
     if (!items.length){
       el.announceList.innerHTML = '<p class="hint">No announcements yet.' + (ro ? "" : " Post the first message above.") + '</p>';
       return;
     }
-    el.announceList.innerHTML = items.map(function(a){
-      var when = "";
-      try {
-        when = new Date(a.createdAt).toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
-      } catch (err){ when = ""; }
-      var media = "";
-      if (a.attachment && a.attachment.url){
-        var rawUrl = safeUrl(a.attachment.url);
-        var url = esc(rawUrl);
-        var fname = esc(a.attachment.name || "Attachment");
-        if (rawUrl && String(a.attachment.type || "").indexOf("image/") === 0){
-          media = '<a class="announce-media" href="' + url + '" target="_blank" rel="noopener noreferrer"><img src="' + url + '" alt="' + fname + '" loading="lazy"/></a>';
-        } else if (rawUrl){
-          media = '<a class="announce-file" href="' + url + '" target="_blank" rel="noopener noreferrer"><span class="announce-file-badge">PDF</span>' + fname + '</a>';
-        }
+    el.announceList.innerHTML = items.map(function(a){ return announcementRowHtml(a, ro); }).join("");
+  }
+  function renderHomeAnnouncements(){
+    if (!el.homeAnnounceList) return;
+    var ro = isReadOnly();
+    var items = sortedAnnouncements();
+    if (el.homeAnnounceCount) el.homeAnnounceCount.textContent = items.length ? "(" + items.length + ")" : "";
+    if (!items.length){
+      el.homeAnnounceList.innerHTML = '<p class="hint">No announcements yet.' + (ro ? "" : " Post one from the notice board.") + '</p>';
+      return;
+    }
+    el.homeAnnounceList.innerHTML = items.map(function(a){ return announcementRowHtml(a, ro); }).join("");
+  }
+  function renderAnnouncementViews(){
+    renderAnnouncements();
+    renderHomeAnnouncements();
+  }
+  async function handleAnnouncementListClick(e){
+    if (!e.target || !e.target.closest) return;
+    var editBtn = e.target.closest("[data-announce-edit]");
+    if (editBtn){
+      if (isReadOnly()) return;
+      if (!startEditAnnouncement(editBtn.getAttribute("data-announce-edit"))) return;
+      if (homeSub !== "announcements") applyHomeSub("announcements", true);
+      renderAnnouncements();
+      if (el.announceText){
+        try { el.announceText.focus(); } catch (err){ /* ignore */ }
       }
-      return '<div class="announce-row">' +
-        '<div class="announce-meta"><span><b>' + esc(a.author || "Supervisor") + '</b>' + (when ? " · " + esc(when) : "") + '</span>' +
-          (ro ? "" : '<button type="button" class="announce-del" data-announce-del="' + esc(a.id) + '" title="Delete announcement" aria-label="Delete announcement">✕</button>') +
-        '</div>' +
-        (a.text ? '<div class="announce-text">' + esc(a.text) + '</div>' : "") +
-        media +
-      '</div>';
-    }).join("");
+      return;
+    }
+    var btn = e.target.closest("[data-announce-del]");
+    if (!btn || isReadOnly()) return;
+    if (!(await askConfirm("Delete this announcement?\n\nThis cannot be undone.", { title:"Delete announcement?" }))) return;
+    var id = btn.getAttribute("data-announce-del");
+    var item = announcementById(id);
+    if (!item){ renderAnnouncementViews(); return; }
+    var paths = announcementAttachments(item).map(function(att){ return att.path; });
+    state.announcements = (state.announcements || []).filter(function(a){ return a.id !== id; });
+    if (announceEditId === id) resetAnnouncementComposer(true);
+    commit();
+    await removeAnnouncementStoragePaths(paths);
+    renderAnnouncementViews();
+    toast("Announcement deleted");
   }
 
   function loadHome(){
@@ -7372,7 +7632,7 @@
   }
   function applyHomeCardVisibility(){
     var hidden = getHiddenHomeCards();
-    ["homeSalesCard","homeProdCard","homeTeamLeaveCard","homeAlertsCard","homeLubeCard"].forEach(function(id){
+    ["homeAnnounceCard","homeSalesCard","homeProdCard","homeTeamLeaveCard","homeAlertsCard","homeLubeCard"].forEach(function(id){
       var card = document.getElementById(id);
       if (card) card.classList.toggle("home-user-hidden", hidden.indexOf(id) > -1);
     });
@@ -12402,80 +12662,101 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-home-sub]") : null;
     if (btn) applyHomeSub(btn.getAttribute("data-home-sub"), true);
   });
-  function showAnnounceAttachmentPreview(){
-    if (!el.announceFile) return;
-    var file = el.announceFile.files && el.announceFile.files[0];
-    if (!file){ clearAnnounceAttachment(); return; }
-    var kind = announceFileKind(file);
-    if (!kind.image && !kind.pdf){
-      toast("Only JPG, PNG or PDF files are allowed");
-      clearAnnounceAttachment();
-      return;
+  if (el.announceFile) el.announceFile.addEventListener("change", function(){
+    if (isReadOnly()){ if (el.announceFile) el.announceFile.value = ""; return; }
+    addAnnouncementFiles(el.announceFile.files);
+  });
+  if (el.announcePreview) el.announcePreview.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-announce-remove]") : null;
+    if (!btn) return;
+    removeAnnouncementDraftItem(btn.getAttribute("data-announce-remove"), Number(btn.getAttribute("data-index")));
+  });
+  if (el.announceCancelEdit) el.announceCancelEdit.addEventListener("click", function(){
+    if (isReadOnly()) return;
+    resetAnnouncementComposer(true);
+    renderAnnouncements();
+    if (el.announceText){
+      try { el.announceText.focus(); } catch (err){ /* ignore */ }
     }
-    if (file.size > 15 * 1024 * 1024){
-      toast("The file is too large — keep it under 15 MB");
-      clearAnnounceAttachment();
-      return;
-    }
-    if (announcePreviewUrl){ URL.revokeObjectURL(announcePreviewUrl); announcePreviewUrl = null; }
-    if (el.announceFileName) el.announceFileName.textContent = file.name + " · " + fmtBytes(file.size);
-    if (el.announcePreview){
-      if (kind.image){
-        announcePreviewUrl = URL.createObjectURL(file);
-        el.announcePreview.innerHTML = '<img src="' + announcePreviewUrl + '" alt="Attachment preview"/>';
-      } else {
-        el.announcePreview.innerHTML = '<p class="hint">PDF ready to attach.</p>';
-      }
-    }
-  }
-
-  if (el.announceFile) el.announceFile.addEventListener("change", showAnnounceAttachmentPreview);
+  });
+  if (el.announceList) el.announceList.addEventListener("click", handleAnnouncementListClick);
+  if (el.homeAnnounceList) el.homeAnnounceList.addEventListener("click", handleAnnouncementListClick);
+  if (el.homeAnnounceCard) el.homeAnnounceCard.addEventListener("click", function(e){
+    var open = e.target && e.target.closest ? e.target.closest("[data-announce-open]") : null;
+    if (open) applyHomeSub("announcements", true);
+  });
 
   if (el.announceForm) el.announceForm.addEventListener("submit", async function(e){
     e.preventDefault();
-    if (isReadOnly()) return;
+    if (isReadOnly() || announceBusy) return;
     var text = String(el.announceText ? el.announceText.value : "").replace(/\r\n?/g, "\n").trim().slice(0, 800);
-    var file = el.announceFile && el.announceFile.files ? el.announceFile.files[0] : null;
-    if (!text && !file){ toast("Write a message or attach a file first"); if (el.announceText) el.announceText.focus(); return; }
+    var editingItem = announceEditId ? announcementById(announceEditId) : null;
+    if (announceEditId && !editingItem){
+      resetAnnouncementComposer(true);
+      renderAnnouncementViews();
+      toast("That announcement is no longer available");
+      return;
+    }
+    if (!text && !announceDraftAttachments.length && !announceDraftFiles.length){
+      toast("Write a message or attach a file first");
+      if (el.announceText) el.announceText.focus();
+      return;
+    }
+    if (announceDraftAttachments.length + announceDraftFiles.length > ANNOUNCE_MAX_FILES){
+      toast("You can attach up to " + ANNOUNCE_MAX_FILES + " files per announcement");
+      return;
+    }
     var btn = el.announcePost;
-    var oldLabel = btn ? btn.textContent : "";
-    if (btn){ btn.disabled = true; btn.textContent = "Posting…"; }
+    announceBusy = true;
+    if (btn){ btn.disabled = true; btn.textContent = editingItem ? "Saving…" : "Posting…"; }
+    var uploaded = [];
+    var removedPaths = announceDraftRemoved.slice();
+    var wasEditing = !!editingItem;
     try {
-      var attachment = null;
-      if (file) attachment = await uploadAnnouncementFile(file);
-      if (!Array.isArray(state.announcements)) state.announcements = [];
-      state.announcements.push({
-        id: uid(),
-        text: text,
-        author: supaUser ? supaDisplayName(supaUser) : "Supervisor",
-        createdAt: new Date().toISOString(),
-        attachment: attachment
-      });
-      if (state.announcements.length > 50) state.announcements = state.announcements.slice(-50);
-      if (el.announceText) el.announceText.value = "";
-      clearAnnounceAttachment();
+      for (var i = 0; i < announceDraftFiles.length; i++){
+        var uploadedAtt = await uploadAnnouncementFile(announceDraftFiles[i].file);
+        uploaded.push(uploadedAtt);
+      }
+      var finalAttachments = announceDraftAttachments.map(cloneAnnouncementAttachment).concat(uploaded);
+      if (wasEditing){
+        editingItem.text = text;
+        editingItem.attachments = finalAttachments;
+        editingItem.attachment = finalAttachments[0] || null;
+        editingItem.updatedAt = new Date().toISOString();
+      } else {
+        if (!Array.isArray(state.announcements)) state.announcements = [];
+        state.announcements.push({
+          id: uid(),
+          text: text,
+          author: supaUser ? supaDisplayName(supaUser) : "Supervisor",
+          createdAt: new Date().toISOString(),
+          attachment: finalAttachments[0] || null,
+          attachments: finalAttachments
+        });
+        if (state.announcements.length > 50){
+          var dropped = state.announcements.slice(0, state.announcements.length - 50);
+          state.announcements = state.announcements.slice(-50);
+          dropped.forEach(function(old){
+            announcementAttachments(old).forEach(function(att){ if (att.path) removedPaths.push(att); });
+          });
+        }
+      }
+      resetAnnouncementComposer(true);
       commit();
-      renderAnnouncements();
-      toast("Announcement posted");
+      await removeAnnouncementStoragePaths(removedPaths);
+      renderAnnouncementViews();
+      toast(wasEditing ? "Announcement updated" : "Announcement posted");
     } catch (err){
-      toast("Could not post: " + (err && err.message ? err.message : err));
+      for (var u = 0; u < uploaded.length; u++){
+        if (announcementPathStillUsed(uploaded[u].path)) continue;
+        try { await supa.storage.from(DOCS_BUCKET).remove([uploaded[u].path]); } catch (cleanupErr){ /* ignore */ }
+      }
+      toast("Could not " + (wasEditing ? "save" : "post") + ": " + (err && err.message ? err.message : err));
     } finally {
-      if (btn){ btn.disabled = false; btn.textContent = oldLabel; }
+      announceBusy = false;
+      if (btn) btn.disabled = false;
+      renderAnnouncementComposerState();
     }
-  });
-  if (el.announceList) el.announceList.addEventListener("click", async function(e){
-    var btn = e.target && e.target.closest ? e.target.closest("[data-announce-del]") : null;
-    if (!btn || isReadOnly()) return;
-    if (!(await askConfirm("Delete this announcement?\n\nThis cannot be undone.", { title:"Delete announcement?" }))) return;
-    var id = btn.getAttribute("data-announce-del");
-    var item = (state.announcements || []).filter(function(a){ return a.id === id; })[0];
-    if (item && item.attachment && item.attachment.path && supa){
-      try { await supa.storage.from(DOCS_BUCKET).remove([item.attachment.path]); } catch (err){ /* ignore cleanup errors */ }
-    }
-    state.announcements = (state.announcements || []).filter(function(a){ return a.id !== id; });
-    commit();
-    renderAnnouncements();
-    toast("Announcement deleted");
   });
   if (el.homeLubeWeek) el.homeLubeWeek.addEventListener("click", jumpToLube);
   if (el.sfInput) el.sfInput.addEventListener("change", function(){
