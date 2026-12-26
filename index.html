@@ -9636,8 +9636,8 @@
       if (a.start !== b.start) return a.start < b.start ? -1 : 1;
       return a.mechId < b.mechId ? -1 : 1;
     });
+    /* Schedule sidebar shows only leave today and coming up; past leave lives on Leave Plan. */
     var upcoming = items.filter(function(l){ return l.end >= todayKey; });
-    var past = items.filter(function(l){ return l.end < todayKey; }).reverse();
 
     el.leaveCount.textContent = upcoming.length;
 
@@ -9661,9 +9661,6 @@
 
     var html = upcoming.map(function(l){ return rowHtml(l, false); }).join("");
     if (!upcoming.length) html += '<p class="leave-empty">No leave today or coming up.</p>';
-    if (past.length){
-      html += '<div class="leave-sep">Past leave</div>' + past.map(function(l){ return rowHtml(l, true); }).join("");
-    }
     el.leaveList.innerHTML = html;
   }
 
