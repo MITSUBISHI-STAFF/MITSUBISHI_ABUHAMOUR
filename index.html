@@ -336,6 +336,20 @@
   .leave-type-chips{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
   .leave-type-edit{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
   .leave-request-form{margin:8px 0 12px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+  #leaveRequestsPanel .leave-request-toggle{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+    margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;
+    letter-spacing:inherit;text-align:left;cursor:pointer;
+  }
+  #leaveRequestsPanel .leave-request-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+  #leaveRequestsPanel .leave-request-head-right{display:inline-flex;align-items:center;gap:7px}
+  #leaveRequestsPanel .leave-request-chevron{
+    width:6px;height:6px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;
+    transform:rotate(45deg);transition:transform .16s ease;margin-top:-2px;
+  }
+  #leaveRequestsPanel .leave-request-toggle[aria-expanded="true"] .leave-request-chevron{transform:rotate(-135deg);margin-top:3px}
+  #leaveRequestsPanel:not(.is-open) .leave-panel-head{margin-bottom:0}
+  #leaveRequestsPanel:not(.is-open) .leave-panel-head .hint{display:none}
   .req-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;background:#1c1c1f;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:12px}
   .req-row:last-child{margin-bottom:0}
   .req-row b{color:#f4f4f5}
@@ -2430,10 +2444,16 @@
       <section class="panel card" id="leaveRequestsPanel">
         <div class="leave-panel-head">
           <div>
-            <h2>Leave requests <span class="count-badge" id="leaveRequestCount">0</span></h2>
+            <h2>
+              <button type="button" class="leave-request-toggle" id="leaveRequestToggle" aria-expanded="false" aria-controls="leaveRequestBody" title="Show or hide leave requests">
+                <span>Leave requests</span>
+                <span class="leave-request-head-right"><span class="count-badge" id="leaveRequestCount">0</span><span class="leave-request-chevron" aria-hidden="true"></span></span>
+              </button>
+            </h2>
             <p class="hint">Staff can request leave here. Supervisors approve or reject pending requests; approved requests become normal leave records.</p>
           </div>
         </div>
+        <div id="leaveRequestBody" hidden>
         <form id="leaveRequestForm" class="leave-request-form">
           <div class="leave-grid">
             <div class="field"><label for="reqStaff">Staff member</label><select id="reqStaff"></select></div>
@@ -2452,6 +2472,7 @@
           <button class="btn primary" type="submit">Submit request</button>
         </form>
         <div id="leaveRequestList"></div>
+        </div>
       </section>
 
     </div>
@@ -3857,6 +3878,10 @@
       })
       .filter(Boolean);
   }
+  /* Schedule displays skip leave markers for dates before today; stored leave and Leave Plan stay intact. */
+  function scheduleLeavesOn(date){
+    return iso(date) < iso(TODAY) ? [] : leavesOn(date);
+  }
   function holidayOn(date){
     var key = iso(date);
     return (state.holidays || []).filter(function(h){ return h.start <= key && h.end >= key; })[0] || null;
@@ -4479,6 +4504,8 @@
     leaveAlert: document.getElementById("leaveAlert"),
     leaveRows: document.getElementById("leaveRows"),
     leaveRequestsPanel: document.getElementById("leaveRequestsPanel"),
+    leaveRequestToggle: document.getElementById("leaveRequestToggle"),
+    leaveRequestBody: document.getElementById("leaveRequestBody"),
     leaveRequestForm: document.getElementById("leaveRequestForm"),
     reqStaff: document.getElementById("reqStaff"),
     reqType: document.getElementById("reqType"),
@@ -7785,7 +7812,7 @@
     var qcList = qualityListFor(date);
     var qcByMech = {};
     qcList.forEach(function(x){ qcByMech[x.mechanic.id] = true; });
-    var leaves = leavesOn(date);
+    var leaves = scheduleLeavesOn(date);
     var closed = state.closedDays.indexOf(dow) > -1;
     var holiday = holidayOn(date);
     var isToday = key === iso(TODAY);
@@ -8584,7 +8611,7 @@
       var closed = state.closedDays.indexOf(date.getDay()) > -1;
       var holiday = holidayOn(date);
       /* Closed days and public holidays stay completely empty — no leave, lube, or testing content. */
-      var dayLeaves = (closed || holiday) ? [] : leavesOn(date);
+      var dayLeaves = (closed || holiday) ? [] : scheduleLeavesOn(date);
       var thursday = isThursday(date);
 
       var crewNames = function(list){
@@ -8788,6 +8815,7 @@
       var isLube = !!(lubeByMech[m.id] && lubeByMech[m.id].length);
       var isQc = !!qcByMech[m.id];
       var onLeave = leaveFor(m.id, date);
+      var showLeave = openDateKey < iso(TODAY) ? null : onLeave;
       var isTeam = isQcTeam(m.id);
       var segs = [["early"],["morning"],["mid"],["evening"],["off"]].map(function(pair){
         var label = pair[0] === "off" ? "Off" : shiftShort(pair[0], date);
@@ -8798,7 +8826,7 @@
       }).join("");
 
       var meta = onLeave
-        ? leaveTypeLabel(onLeave.type) + " · " + onLeave.start + " → " + onLeave.end
+        ? (showLeave ? leaveTypeLabel(showLeave.type) + " · " + showLeave.start + " → " + showLeave.end : "Not working this day")
         : "Default " + SHIFTS[m.shift].label + " · " + shiftTime(m.shift, date);
 
       return '<div class="edit-row">' +
@@ -8807,7 +8835,7 @@
               (isTeam ? '<span class="qc-tag">✅ QC team</span>' : "") +
               (isLube ? '<span class="lube-tag">🧴 ' + esc(lubeByMech[m.id].join(" + ")) + '</span>' : "") +
               (isQc && !isTeam ? '<span class="qc-tag">✅ QC</span>' : "") +
-              (onLeave ? leaveTypeBadges(onLeave.type) : "") + "</div>" +
+              (showLeave ? leaveTypeBadges(showLeave.type) : "") + "</div>" +
             '<div class="edit-meta">' + esc(meta) + "</div>" +
           "</div>" +
           '<div class="seg" role="group" aria-label="Shift for ' + esc(m.name) + '">' + segs + "</div>" +
@@ -8823,7 +8851,7 @@
 
     function groupHtml(key, list){
       var isOff = key === "off";
-      var label = isOff ? "Off / Leave" : SHIFTS[key].label;
+      var label = isOff ? (iso(date) < iso(TODAY) ? "Off" : "Off / Leave") : SHIFTS[key].label;
       var time = isOff ? "Not working this day" : shiftTime(key, date);
       return '<div class="edit-group" data-edit-group="' + key + '">' +
           '<div class="edit-group-head">' +
@@ -10224,7 +10252,7 @@
         var mech = qualityForSlot(date, slotKey);
         return mech ? mech.name : "";
       };
-      var leaveNames = leavesOn(date).map(function(x){
+      var leaveNames = scheduleLeavesOn(date).map(function(x){
         return x.mechanic.name + " (" + leaveShort(x.leave.type).toLowerCase() + ")";
       }).join("; ");
       if (state.closedDays.indexOf(date.getDay()) > -1) leaveNames = "";
@@ -12011,6 +12039,14 @@
   if (el.reqStart) el.reqStart.addEventListener("change", function(){
     if (el.reqEnd && (!el.reqEnd.value || el.reqEnd.value < el.reqStart.value)) el.reqEnd.value = el.reqStart.value;
   });
+  if (el.leaveRequestToggle && el.leaveRequestBody){
+    el.leaveRequestToggle.addEventListener("click", function(){
+      var open = el.leaveRequestBody.hidden;
+      el.leaveRequestBody.hidden = !open;
+      el.leaveRequestToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (el.leaveRequestsPanel) el.leaveRequestsPanel.classList.toggle("is-open", open);
+    });
+  }
   if (el.leaveRequestList) el.leaveRequestList.addEventListener("click", function(e){
     var approve = e.target.closest ? e.target.closest("[data-req-approve]") : null;
     var reject = e.target.closest ? e.target.closest("[data-req-reject]") : null;
