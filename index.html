@@ -336,20 +336,6 @@
   .leave-type-chips{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
   .leave-type-edit{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
   .leave-request-form{margin:8px 0 12px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
-  #leaveRequestsPanel .leave-request-toggle{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
-    margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;
-    letter-spacing:inherit;text-align:left;cursor:pointer;
-  }
-  #leaveRequestsPanel .leave-request-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
-  #leaveRequestsPanel .leave-request-head-right{display:inline-flex;align-items:center;gap:7px}
-  #leaveRequestsPanel .leave-request-chevron{
-    width:6px;height:6px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;
-    transform:rotate(45deg);transition:transform .16s ease;margin-top:-2px;
-  }
-  #leaveRequestsPanel .leave-request-toggle[aria-expanded="true"] .leave-request-chevron{transform:rotate(-135deg);margin-top:3px}
-  #leaveRequestsPanel:not(.is-open) .leave-panel-head{margin-bottom:0}
-  #leaveRequestsPanel:not(.is-open) .leave-panel-head .hint{display:none}
   .req-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;background:#1c1c1f;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:12px}
   .req-row:last-child{margin-bottom:0}
   .req-row b{color:#f4f4f5}
@@ -2444,16 +2430,10 @@
       <section class="panel card" id="leaveRequestsPanel">
         <div class="leave-panel-head">
           <div>
-            <h2>
-              <button type="button" class="leave-request-toggle" id="leaveRequestToggle" aria-expanded="false" aria-controls="leaveRequestBody" title="Show or hide leave requests">
-                <span>Leave requests</span>
-                <span class="leave-request-head-right"><span class="count-badge" id="leaveRequestCount">0</span><span class="leave-request-chevron" aria-hidden="true"></span></span>
-              </button>
-            </h2>
+            <h2>Leave requests <span class="count-badge" id="leaveRequestCount">0</span></h2>
             <p class="hint">Staff can request leave here. Supervisors approve or reject pending requests; approved requests become normal leave records.</p>
           </div>
         </div>
-        <div id="leaveRequestBody" hidden>
         <form id="leaveRequestForm" class="leave-request-form">
           <div class="leave-grid">
             <div class="field"><label for="reqStaff">Staff member</label><select id="reqStaff"></select></div>
@@ -2472,7 +2452,6 @@
           <button class="btn primary" type="submit">Submit request</button>
         </form>
         <div id="leaveRequestList"></div>
-        </div>
       </section>
 
     </div>
@@ -3878,7 +3857,7 @@
       })
       .filter(Boolean);
   }
-  /* Schedule displays skip leave markers for dates before today; stored leave and Leave Plan stay intact. */
+  /* Schedule displays skip leave markers for dates before today; stored leave records stay intact. */
   function scheduleLeavesOn(date){
     return iso(date) < iso(TODAY) ? [] : leavesOn(date);
   }
@@ -4504,8 +4483,6 @@
     leaveAlert: document.getElementById("leaveAlert"),
     leaveRows: document.getElementById("leaveRows"),
     leaveRequestsPanel: document.getElementById("leaveRequestsPanel"),
-    leaveRequestToggle: document.getElementById("leaveRequestToggle"),
-    leaveRequestBody: document.getElementById("leaveRequestBody"),
     leaveRequestForm: document.getElementById("leaveRequestForm"),
     reqStaff: document.getElementById("reqStaff"),
     reqType: document.getElementById("reqType"),
@@ -9301,9 +9278,10 @@
       ? activeItems.map(leaveRowHtml).join("")
       : '<tr><td class="lt-empty" colspan="7">' + (pastItems.length ? "No current or upcoming leave." : "No leave recorded.") + '</td></tr>';
 
-    if (el.leavePastPanel) el.leavePastPanel.hidden = !pastItems.length;
-    if (el.leavePastCount) el.leavePastCount.textContent = pastItems.length;
-    if (el.leavePastRows) el.leavePastRows.innerHTML = pastItems.map(leaveRowHtml).join("");
+    /* Past leave stays stored but is hidden from the leave plan. */
+    if (el.leavePastPanel) el.leavePastPanel.hidden = true;
+    if (el.leavePastCount) el.leavePastCount.textContent = "0";
+    if (el.leavePastRows) el.leavePastRows.innerHTML = "";
   }
 
 
@@ -12039,14 +12017,6 @@
   if (el.reqStart) el.reqStart.addEventListener("change", function(){
     if (el.reqEnd && (!el.reqEnd.value || el.reqEnd.value < el.reqStart.value)) el.reqEnd.value = el.reqStart.value;
   });
-  if (el.leaveRequestToggle && el.leaveRequestBody){
-    el.leaveRequestToggle.addEventListener("click", function(){
-      var open = el.leaveRequestBody.hidden;
-      el.leaveRequestBody.hidden = !open;
-      el.leaveRequestToggle.setAttribute("aria-expanded", open ? "true" : "false");
-      if (el.leaveRequestsPanel) el.leaveRequestsPanel.classList.toggle("is-open", open);
-    });
-  }
   if (el.leaveRequestList) el.leaveRequestList.addEventListener("click", function(e){
     var approve = e.target.closest ? e.target.closest("[data-req-approve]") : null;
     var reject = e.target.closest ? e.target.closest("[data-req-reject]") : null;
