@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Branch Fleet Master",
+  "short_name": "Fleet Master",
+  "description": "Abu Hamour service center schedules, leave and branch updates.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0a0a0b",
+  "background_color": "#0a0a0b",
+  "icons": [
+    {"src":"fleet-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"fleet-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"fleet-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

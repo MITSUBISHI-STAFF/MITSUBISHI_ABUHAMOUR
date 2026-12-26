@@ -8,6 +8,12 @@
 <meta name="referrer" content="strict-origin-when-cross-origin"/>
 <meta name="permissions-policy" content="geolocation=(), microphone=(), camera=(), payment=(), usb=()"/>
 <title>Branch Fleet Master</title>
+<link rel="manifest" href="./manifest.webmanifest"/>
+<meta name="theme-color" content="#0a0a0b"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Fleet Master"/>
+<script defer src="./install.js"></script>
 <link rel="icon" href="favicon.ico?v=2" sizes="any"/>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2"/>
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2"/>
@@ -852,6 +858,15 @@
     background:linear-gradient(160deg,#0f766e,#0ea5e9);
   }
   .auth-gate[hidden]{display:none}
+  .auth-gate{overflow:auto;box-sizing:border-box;grid-template-columns:minmax(0,1fr)}
+  .auth-gate .auth-card{max-width:100%;box-sizing:border-box}
+  @media(max-height:700px){.auth-gate .auth-brand{display:none}}
+  #fleetInstall{box-sizing:border-box;width:min(390px,92vw);background:#151517;color:#fafafa;border:1px solid #39393d;border-radius:18px;padding:24px}
+  #fleetInstall::backdrop{background:rgba(0,0,0,.72)}
+  #fleetInstall h2{font-size:20px;margin:12px 0 8px;color:white}
+  #fleetInstall p{font:15px/1.55 system-ui;color:#d4d4d8;margin:0 0 20px}
+  #fleetInstall button{width:100%;justify-content:center;min-height:44px}
+  .btn[data-install]{justify-content:center;gap:8px;min-height:44px}
   .auth-brand{
     position:absolute;top:26px;right:28px;width:150px;height:auto;pointer-events:none;
     filter:drop-shadow(0 8px 22px rgba(0,0,0,.6));
@@ -2057,6 +2072,12 @@
 </style>
 </head>
 <body>
+<dialog id="fleetInstall" aria-labelledby="fleetInstallTitle" aria-describedby="fleetInstallSteps">
+  <img src="favicon-180.png" width="48" height="48" alt=""/>
+  <h2 id="fleetInstallTitle">Install Fleet Master</h2>
+  <p id="fleetInstallSteps"></p>
+  <button class="btn primary" type="button" autofocus>Close</button>
+</dialog>
 
 <header class="appbar">
     <div class="brand" id="brandHome" role="button" tabindex="0" title="Go to Home">
@@ -2221,6 +2242,7 @@
     </section>
 <section class="panel card">
       <h2>Useful links</h2>
+      <button class="btn" type="button" data-install hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Install app</button>
       <a class="btn" id="homeSf" target="_blank" rel="noopener">Open SuccessFactors</a>
       <p class="hint" id="homeSfHint"></p>
       <a class="btn" id="homeFiori" target="_blank" rel="noopener">Open SAP Fiori</a>
@@ -2875,6 +2897,7 @@
     <button type="submit" class="btn primary" id="authSubmit">Sign in</button>
     <button type="button" class="auth-link" id="forgotBtn">Forgot password?</button>
     <p class="auth-error" id="authError" hidden></p>
+    <button class="btn" type="button" data-install hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Install app</button>
   </form>
 
   <form class="auth-card" id="resetForm" hidden>
