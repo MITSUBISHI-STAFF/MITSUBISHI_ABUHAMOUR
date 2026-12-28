@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <meta name="color-scheme" content="dark"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.sheetjs.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://biqghqmmwdaqfhwzeboq.supabase.co https://*.supabase.co wss://*.supabase.co https://api.github.com https://raw.githubusercontent.com https://mitsubishi-abuhamour.netlify.app; frame-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.sheetjs.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' http://127.0.0.1:49537 https://biqghqmmwdaqfhwzeboq.supabase.co https://*.supabase.co wss://*.supabase.co https://api.github.com https://raw.githubusercontent.com https://mitsubishi-abuhamour.netlify.app; frame-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests"/>
 <meta name="referrer" content="strict-origin-when-cross-origin"/>
 <meta name="permissions-policy" content="geolocation=(), microphone=(), camera=(), payment=(), usb=()"/>
 <title>Branch Fleet Master</title>
@@ -10496,6 +10496,48 @@
       .then(function(res){ salesSyncInFlight = false; return res; }, function(err){ salesSyncInFlight = false; throw err; });
   }
 
+  var salesOutlookBusy = false;
+  function triggerLocalOutlookSync(){
+    if (typeof fetch !== "function") return Promise.resolve(false);
+    var ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+    var timer = null;
+    if (ctrl) timer = setTimeout(function(){ try { ctrl.abort(); } catch (err) { /* ignore */ } }, 60000);
+    var opts = { method:"POST", mode:"cors", cache:"no-store", credentials:"omit" };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch("http://127.0.0.1:49537/sync", opts)
+      .then(function(res){ return !!(res && res.ok); })
+      .catch(function(){ return false; })
+      .then(function(ok){ if (timer) clearTimeout(timer); return ok; });
+  }
+  function syncSalesFromCloudWhenReady(force, tries){
+    tries = tries || 0;
+    if (!salesSyncInFlight) return syncSalesFromCloud(force);
+    if (tries >= 20) return Promise.resolve(false);
+    return new Promise(function(resolve){
+      setTimeout(function(){ resolve(syncSalesFromCloudWhenReady(force, tries + 1)); }, 300);
+    });
+  }
+  function syncOutlookNow(){
+    if (salesOutlookBusy) return Promise.resolve(false);
+    if (!supa || !supaUser || isReadOnly()){
+      toast("Sign in as a supervisor to sync the sales reports");
+      return Promise.resolve(false);
+    }
+    salesOutlookBusy = true;
+    toast("Checking Outlook for the latest sales report...");
+    return triggerLocalOutlookSync().then(function(handled){
+      return syncSalesFromCloudWhenReady(true).then(function(imported){
+        salesOutlookBusy = false;
+        if (!handled && !imported) toast("Outlook sync is not running on this PC");
+        return imported;
+      });
+    }).catch(function(err){
+      salesOutlookBusy = false;
+      toast("Could not sync sales reports: " + (err && err.message ? err.message : err));
+      return false;
+    });
+  }
+
   /* ============================== downloads ============================== */
   function download(filename, content, type){
     var blob = new Blob([content], { type: type || "text/plain;charset=utf-8" });
@@ -11994,7 +12036,7 @@
     el.tsImportInput.value = "";
   });
   if (el.salesImport) el.salesImport.addEventListener("click", function(){ if (el.salesImportInput) el.salesImportInput.click(); });
-  if (el.salesSync) el.salesSync.addEventListener("click", function(){ syncSalesFromCloud(true); });
+  if (el.salesSync) el.salesSync.addEventListener("click", function(){ syncOutlookNow(); });
   if (el.salesImportInput) el.salesImportInput.addEventListener("change", function(){
     var f = el.salesImportInput.files && el.salesImportInput.files[0];
     if (f) importSalesRevenue(f);
