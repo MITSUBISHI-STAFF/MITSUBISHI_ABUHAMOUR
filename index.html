@@ -1711,6 +1711,22 @@
   .sales-table .sales-down{color:#ff8a93}
   .sales-mtd{font-size:8.5px;font-weight:800;background:rgba(230,0,18,.18);color:#ff8a93;border-radius:999px;padding:1px 5px;margin-left:4px}
   .sales-note{font-size:11px;color:var(--muted);padding:10px 2px}
+  .sales-calc-card{margin-bottom:16px}
+  .sales-calc{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+  .sales-calc-input{display:flex;flex-direction:column;gap:5px;flex:0 0 190px}
+  .sales-calc-input label{font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .sales-calc-field{display:flex;align-items:center;gap:8px;border:1px solid #333338;border-radius:10px;background:#1c1c1f;padding:0 12px;height:42px}
+  .sales-calc-field:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.18)}
+  .sales-calc-field input{flex:1;min-width:0;width:100%;border:0;outline:none;background:transparent;color:#f4f4f5;font-size:18px;font-weight:800;font-family:inherit}
+  .sales-calc-field span{font-size:14px;font-weight:800;color:var(--muted)}
+  .sales-calc-results{display:flex;gap:10px;flex-wrap:wrap;flex:1;min-width:0;align-items:stretch}
+  .sales-calc-results .sales-note{padding:6px 0}
+  .sales-calc-result{background:#1c1c1f;border:1px solid #2a2a2e;border-radius:10px;padding:8px 12px;min-width:150px;flex:1}
+  .sales-calc-result b{display:block;font-size:17px;font-weight:800;color:#f4f4f5;line-height:1.25}
+  .sales-calc-result span{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .sales-calc-result.is-needed b{color:#93c5fd}
+  .sales-calc-result.is-short b{color:#ff8a93}
+  .sales-calc-result.is-met b{color:#6ee7b7}
   @media (max-width:900px){
     .sales-page{padding:14px}
     .sales-grid{grid-template-columns:1fr}
@@ -1718,6 +1734,10 @@
     .sales-stats{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;max-width:100%;min-width:0}
     .sales-stat{flex:0 0 130px;min-width:0}
     .sales-page .sales-table-wrap{max-width:100%}
+    .sales-calc{align-items:stretch}
+    .sales-calc-input{flex:1 1 100%}
+    .sales-calc-results{flex-direction:column}
+    .sales-calc-result{min-width:0}
   }
   /* ---------- mobile schedule ---------- */
   @media (max-width: 780px){
@@ -2844,6 +2864,17 @@
     <div class="home-card-head"><h2>2026 monthly target progress</h2><span class="sales-asof" id="salesChartNote"></span></div>
     <div class="sales-chart-summary" id="salesChartSummary"></div>
     <div class="sales-chart-wrap"><canvas id="salesChart"></canvas></div>
+  </section>
+  <section class="panel card sales-calc-card" aria-labelledby="salesCalcTitle">
+    <div class="home-card-head"><h2 id="salesCalcTitle">Labour + Subcon calculator</h2><span class="sales-asof" id="salesCalcTarget"></span></div>
+    <div class="sales-calc">
+      <div class="sales-calc-input">
+        <label for="salesCalcPct">Target percentage</label>
+        <div class="sales-calc-field"><input type="number" id="salesCalcPct" min="0" step="0.1" inputmode="decimal" placeholder="e.g. 80" autocomplete="off"/><span>%</span></div>
+      </div>
+      <div class="sales-calc-results" id="salesCalcResults" aria-live="polite"></div>
+    </div>
+    <p class="sales-note" id="salesCalcNote">Type a percentage to predict how much Labour + Subcon combined is needed.</p>
   </section>
   <div class="sales-grid">
     <section class="panel card">
@@ -4657,6 +4688,10 @@
     salesChart: document.getElementById("salesChart"),
     salesChartNote: document.getElementById("salesChartNote"),
     salesChartSummary: document.getElementById("salesChartSummary"),
+    salesCalcPct: document.getElementById("salesCalcPct"),
+    salesCalcResults: document.getElementById("salesCalcResults"),
+    salesCalcTarget: document.getElementById("salesCalcTarget"),
+    salesCalcNote: document.getElementById("salesCalcNote"),
     invBranchBadge: document.getElementById("invBranchBadge"),
     invStats: document.getElementById("invStats"),
     invSearch: document.getElementById("invSearch"),
@@ -10258,6 +10293,43 @@
       drawSalesChart(lastSalesChart.snaps, lastSalesChart.latest, lastSalesChart.y, lastSalesChart.m);
     }, 120);
   });
+  function updateSalesCalculator(){
+    if (!el.salesCalcPct || !el.salesCalcResults) return;
+    var y = cursor.getFullYear(), m = cursor.getMonth();
+    var snaps = salesMonthSnapshots(y, m);
+    var latest = snaps[snaps.length - 1] || null;
+    if (!latest){
+      el.salesCalcPct.disabled = true;
+      el.salesCalcPct.value = "";
+      if (el.salesCalcTarget) el.salesCalcTarget.textContent = "";
+      el.salesCalcResults.innerHTML = '<p class="sales-note">Import a sales report to use the calculator.</p>';
+      if (el.salesCalcNote) el.salesCalcNote.textContent = "The calculator uses the latest imported monthly Labour + Subcon target.";
+      return;
+    }
+    el.salesCalcPct.disabled = false;
+    var all = latest.all || {};
+    var target = Number(all.totalTarget) || ((Number(all.labourTarget) || 0) + (Number(all.subconTarget) || 0));
+    var combined = (Number(all.labour) || 0) + (Number(all.subcon) || 0);
+    var current = (isFinite(Number(all.total)) && Number(all.total) > 0) ? Number(all.total) : combined;
+    if (el.salesCalcTarget) el.salesCalcTarget.textContent = "Monthly target " + salesMoney(target);
+    var raw = String(el.salesCalcPct.value == null ? "" : el.salesCalcPct.value).trim();
+    var pct = Number(raw);
+    if (!raw || !isFinite(pct) || pct < 0){
+      el.salesCalcResults.innerHTML = '<p class="sales-note">Enter a target percentage to predict the Labour + Subcon combined needed.</p>';
+    } else {
+      var needed = target * pct / 100;
+      var remaining = needed - current;
+      var reached = remaining <= 0;
+      var excess = current - needed;
+      el.salesCalcResults.innerHTML =
+        '<div class="sales-calc-result is-needed"><b>' + salesMoney(needed) + '</b><span>Needed at ' + esc(String(Math.round(pct * 100) / 100)) + '%</span></div>' +
+        '<div class="sales-calc-result"><b>' + salesMoney(current) + '</b><span>Current Labour + Subcon</span></div>' +
+        '<div class="sales-calc-result ' + (reached ? 'is-met' : 'is-short') + '"><b>' + salesMoney(reached ? 0 : remaining) + '</b><span>' +
+          (reached ? (excess >= 0.5 ? 'Target reached · ' + salesMoney(excess) + ' above' : 'Target reached') : 'Still needed') +
+        '</span></div>';
+    }
+    if (el.salesCalcNote) el.salesCalcNote.textContent = "Needed = monthly Labour + Subcon target (" + salesMoney(target) + ") × percentage. Current Labour + Subcon = " + salesMoney(current) + ".";
+  }
   function renderSales(){
     if (!el.salesPage || el.salesPage.hidden) return;
     var y = cursor.getFullYear(), m = cursor.getMonth();
@@ -10275,6 +10347,7 @@
       if (el.salesChartNote) el.salesChartNote.textContent = "No data yet";
       if (el.salesChartSummary) el.salesChartSummary.innerHTML = "";
       lastSalesChart = null;
+      updateSalesCalculator();
       return;
     }
     var all = latest.all || {}, qac = latest.qac || {}, acc = latest.acc || {};
@@ -10328,6 +10401,7 @@
         '<p class="sales-note">Each row is the increase from the previous imported snapshot. The first row is month-to-date from the start of the month. Last year’s Service/Parts are shown only in the monthly summary.</p>';
     }
     drawSalesChart(snaps, latest, y, m);
+    updateSalesCalculator();
   }
   function parseSalesRevenueWorkbook(XLSX, wb, fileName){
     var sheet = wb.Sheets["Sheet1"] || (wb.SheetNames.length ? wb.Sheets[wb.SheetNames[0]] : null);
@@ -12037,6 +12111,7 @@
   });
   if (el.salesImport) el.salesImport.addEventListener("click", function(){ if (el.salesImportInput) el.salesImportInput.click(); });
   if (el.salesSync) el.salesSync.addEventListener("click", function(){ syncOutlookNow(); });
+  if (el.salesCalcPct) el.salesCalcPct.addEventListener("input", updateSalesCalculator);
   if (el.salesImportInput) el.salesImportInput.addEventListener("change", function(){
     var f = el.salesImportInput.files && el.salesImportInput.files[0];
     if (f) importSalesRevenue(f);
