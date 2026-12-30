@@ -1,3 +1,4 @@
+import {duty} from "./duty.js";
 import {createClient} from "npm:@supabase/supabase-js@2.120.0";
 import {generateVAPIDKeys,generateRequestDetails} from "npm:web-push@4.0.0";
 
@@ -30,7 +31,7 @@ async function deliver(device:Device,kind:string,pair:object){
   if(!allowed(device.endpoint)) return false;
   // Only a category is sent. Staff details stay behind sign-in.
   const details = generateRequestDetails(device,JSON.stringify({kind}),{
-    TTL:86400,urgency:"normal",vapidDetails:{...pair,subject:"https://mitsubishi-staff.github.io/MITSUBISHI_ABUHAMOUR/"}
+    TTL:kind.startsWith("lube")?14400:86400,urgency:"normal",vapidDetails:{...pair,subject:"https://mitsubishi-staff.github.io/MITSUBISHI_ABUHAMOUR/"}
   });
   const result = await fetch(device.endpoint,{
     method:"POST",headers:details.headers,body:details.body,redirect:"error",signal:AbortSignal.timeout(8000)
@@ -54,7 +55,16 @@ Deno.serve(async req=>{
       const pair=await keys();
       const {data:devices}=await db.from("fm_push_devices").select("*").throwOnError();
       const tasks=[];
-      for(const {owner,kind} of job.recipients){
+      let recipients=job.recipients;
+      const task=recipients[0];
+      if(task?.kind==="duty"){
+        const assignments=duty(task.schedule,task.date);
+        recipients=assignments.flatMap(({id,slot}:{id:string,slot:string})=>
+          task.users.filter((u:{id:string})=>u.id===id).map(({owner}:{owner:string})=>({
+            owner, kind:"lube-"+(task.tomorrow?"tomorrow":"today")+"-"+slot
+          })));
+      }
+      for(const {owner,kind} of recipients){
         for(const device of devices)if(device.owner_id===owner)tasks.push(deliver(device,kind,pair));
       }
       const results=await Promise.allSettled(tasks);

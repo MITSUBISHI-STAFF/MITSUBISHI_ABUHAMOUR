@@ -2230,9 +2230,94 @@
     .phone-ready :is(input,select,textarea):focus{font-size:16px}
     @media(max-height:500px){.phone-ready .appbar{position:static}}
   }
+  .branch{font-size:13px;line-height:1.45;color:#eeeef1;min-width:0}
+  .branch h2{font-size:17px;letter-spacing:-.3px}
+  .branch .panel,.branch.panel{padding:18px;min-width:0}
+  .br-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .br-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .br-wide{grid-column:1/-1}
+  .br-top{margin:18px 0 14px}
+  .br-top>div{min-width:0;flex:1 1 170px}
+  .br-top .hint{margin:4px 0}
+  .br-daily{display:flex;gap:5px;align-items:flex-end;height:126px;padding:8px 0 0;margin-top:10px}
+  .br-day{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;height:100%;flex:1;min-width:0;align-items:center;background:none;color:#aaaab5;cursor:pointer;font-size:10px;border:0}
+  .br-day i{width:100%;max-width:48px;min-height:2px;border-radius:4px 4px 0 0;background:#a33140}
+  .br-day:hover i,.br-day:focus-visible i,.br-day[aria-pressed=true] i{background:#ff5866}
+  .br-day[aria-pressed=true]{color:white}
+  .br-summary{margin-top:10px;color:#e8e8ec;font-weight:650;font-size:14px}
+  .br-daily-wrap{overflow-x:auto}
+  .br-daily{min-width:470px}
+  .br-daily-wrap:has(.br-day:nth-child(-n+12):last-child) .br-daily{min-width:0}
+  .role-mechanic #homeSubtabs [data-home-sub=online]{grid-column:1/-1}
+  .phone-ready .home-hero h2{overflow-wrap:anywhere}
+  #noticeOptions{margin-bottom:12px}
+  #noticeOptions label{font-weight:500;text-transform:none;letter-spacing:0}
+  #noticeOptions input[type=checkbox]{width:18px}
+  #noticeOptions select{width:100%}
+  #noticeOptions[hidden]{display:none}
+  .branch .br-check{min-width:180px}
+  .br-notice .announce-text{margin:8px 0}
+  .br-notice summary{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+  .br-notice details[open] summary{font-size:0}
+  .br-notice details[open] summary::before{content:"▾  Close message";font-size:12px;color:#b8b8c0}
+  .br-notice[hidden]{display:none}
+  .br-grid .card{align-self:start}
+  .br-row select{font-size:12px}
+  .br-tag{flex:none}
+  .branch label{display:grid;gap:6px;font-size:12px;color:#c5c5cc;margin:10px 0;flex:1;min-width:120px}
+  .branch .br-check{display:flex;align-items:center;gap:8px;cursor:pointer}
+  .branch input:not([type=checkbox]),.branch select,.branch textarea,.br-locale{max-width:100%;min-width:0;color-scheme:dark;border:1px solid #414149;background:#202024;color:white;border-radius:10px;padding:9px;font:inherit;min-height:40px}
+  .branch input[type=checkbox]{width:18px;height:18px;accent-color:#e60012;flex:none}
+  .branch .btn{min-height:40px;justify-content:center}
+  .branch .btn:disabled{opacity:.45;cursor:default}
+  .br-quick{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:16px}
+  .branch .hint{font-size:12px;margin:6px 0 12px}
+  .br-row{border-top:1px solid var(--line);padding:11px 0;overflow-wrap:anywhere}
+  .br-row small,.br-kpi small,.br-sub{display:block;font-size:11.5px;color:#aaaab5;line-height:1.5}
+  .br-row b{font-size:13px}
+  .br-row>div{min-width:0;flex:1}
+  .br-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .br-kpi{border:1px solid #333338;background:#19191d;border-radius:14px;padding:16px;min-width:0}
+  .br-kpi:first-child{background:linear-gradient(120deg,#39151d,#1c181b);border-color:#722531}
+  .br-kpi span,.br-tag{font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.09em;color:#c1c1cc}
+  .br-kpi b{display:block;font-size:clamp(18px,2vw,26px);letter-spacing:-.6px;line-height:1.2;margin:7px 0;overflow-wrap:anywhere}
+  .br-track{height:7px;background:#323238;border-radius:8px;overflow:hidden;margin:7px 0 4px}
+  .br-track i{display:block;height:100%;background:#ed4050;border-radius:8px}
+  .br-good{color:#6ee7b7}.br-low{color:#ffac74}
+  .br-tag{display:inline-block;border-radius:6px;background:#303037;padding:4px 7px;letter-spacing:.04em}
+  .br-tag.Urgent{background:#521824;color:#ffabb4}.br-tag.Important{background:#44301f;color:#ffd4a4}
+  .br-table{overflow:auto;max-height:420px}
+  .br-table table{width:100%;text-align:right;border-collapse:collapse;font-size:12px;white-space:nowrap}
+  .br-table :is(td,th){padding:10px 7px;border-bottom:1px solid var(--line)}
+  .br-table th{font-weight:600;color:#bbbcc5;background:#202024}
+  .br-table tr>:first-child{text-align:left}
+  #noticePeople{max-height:195px;overflow:auto}
+  #noticeMore summary,.br-notice summary{cursor:pointer;padding:9px 0;font-weight:650}
+  .br-notice .announce-text{white-space:pre-wrap;overflow-wrap:anywhere}
+  .br-notice .br-line{margin:8px 0}
+  .br-notice .btn{min-height:36px}
+  #receiptDialog{background:#17171a;border:1px solid #404045;color:white;width:min(92vw,470px);max-height:80dvh;overflow:auto;padding:18px;border-radius:18px;margin:auto}
+  #receiptDialog::backdrop{background:#000b}
+  #toolActivity{max-height:480px;overflow:auto}
+  #rotateCard{margin-bottom:14px}
+  #rotateRows select{max-width:50%}
+  @media(max-width:780px){
+    .br-grid{grid-template-columns:minmax(0,1fr)}
+    .br-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .br-kpi{padding:12px}
+    .branch .panel{padding:14px}
+    .branch .btn,.branch select,.br-notice .btn{min-height:44px}
+    .phone-ready .home-subtabs{grid-template-columns:1fr 1fr}
+    .home-subtab:last-child:nth-child(odd){grid-column:1/-1}
+    .branch input[type=datetime-local]{width:100%}
+  }
 </style>
 </head>
 <body>
+<dialog id="receiptDialog" class="branch" aria-labelledby="receiptTitle">
+  <div class="br-line"><h2 id="receiptTitle">Read receipts</h2><button type="button" id="receiptClose" class="btn">Close</button></div>
+  <div id="receiptRows"></div>
+</dialog>
 <dialog id="fleetInstall" aria-labelledby="fleetInstallTitle" aria-describedby="fleetInstallSteps">
   <img src="favicon-180.png" width="48" height="48" alt=""/>
   <h2 id="fleetInstallTitle">Install Fleet Master</h2>
@@ -2282,7 +2367,7 @@
   <button type="button" class="view-tab" id="tabProductivity" aria-pressed="false">Productivity</button>
   <button type="button" class="view-tab" id="tabInventory" aria-pressed="false">Inventory</button>
   <button type="button" class="view-tab" id="tabSales" aria-pressed="false">Daily Sales</button>
-  <button type="button" class="view-tab" id="tabDocs" aria-pressed="false">Important Docs</button>
+  <button type="button" class="view-tab" id="tabDocs" aria-pressed="false">Internal Library</button>
   <button type="button" class="view-tab" id="tabQuotation" aria-pressed="false">Quotation</button>
   <button type="button" class="view-tab" id="tabSettings" aria-pressed="false">Settings</button>
 </nav>
@@ -2304,7 +2389,7 @@
     <button type="button" data-target="tabProductivity" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15v-3m5 3V6m5 9V9"/></svg>Productivity</button>
     <button type="button" data-target="tabInventory" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M8 5l9 5"/></svg>Inventory</button>
     <button type="button" data-target="tabSales" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l7-7 4 4 7-8m-7 0h7v7"/></svg>Daily Sales</button>
-    <button type="button" data-target="tabDocs" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3Z"/></svg>Important Docs</button>
+    <button type="button" data-target="tabDocs" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3Z"/></svg>Internal Library</button>
     <button type="button" data-target="tabSettings" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4m4 0h10M7 5h4v4H7ZM3 17h10m4 0h4m-8-2h4v4h-4Z"/></svg>Settings</button>
   </div>
   <div class="phone-links phone-tools">
@@ -2331,6 +2416,8 @@
     <button type="button" class="home-subtab is-active" data-home-sub="dashboard" aria-selected="true">Dashboard</button>
     <button type="button" class="home-subtab" data-home-sub="profile" aria-selected="false">Profile &amp; links</button>
     <button type="button" class="home-subtab" data-home-sub="announcements" aria-selected="false">Announcements</button>
+    <button type="button" class="home-subtab" data-home-sub="tools" aria-selected="false">Tools &amp; supplies</button>
+    <button type="button" class="home-subtab" data-home-sub="insights" id="insightTab" aria-selected="false" hidden>Insights</button>
     <button type="button" class="home-subtab" data-home-sub="online" aria-selected="false">Online users</button>
   </div>
 
@@ -2441,14 +2528,52 @@
     </div>
   </div>
 
+  <div class="home-panel branch" id="insightPanel" hidden>
+    <div class="br-line br-top"><div><h2>Branch performance</h2><p class="hint" id="insightStamp"></p></div>
+    <input aria-label="Report month" type="month" id="insightMonth"/></div>
+    <div id="insightBody"></div>
+  </div>
+  <div class="home-panel branch" id="toolsPanel" hidden>
+    <div class="br-line br-top"><div><h2>Tools &amp; supplies</h2><p class="hint">Your name and the time are recorded automatically.</p></div><button class="btn" id="toolsRefresh">Refresh</button></div>
+    <div class="br-grid">
+      <section class="panel card"><h2>Take an item</h2>
+        <form id="takeForm">
+          <div class="br-line"><label>Item type<select id="takeKind"><option value="tool">Borrow a tool</option><option value="gloves">Gloves</option><option value="supply">Other supplies</option></select></label>
+          <label id="takeQtyWrap" hidden>Quantity<input id="takeQty" type="number" min="1" max="100" value="1" required/></label></div>
+          <label id="takeNameWrap">Tool or supply<input id="takeName" placeholder="e.g. Torque wrench #2" required maxlength="100"/></label>
+          <button class="btn primary" type="submit" id="takeSubmit">Check out tool</button>
+        </form>
+        <div class="br-line br-quick"><label class="br-check"><input id="glovesCheck" type="checkbox"/> I took one pair of gloves</label><button id="recordPair" class="btn" disabled>Record</button></div>
+        <p class="hint" role="status" id="takeStatus"></p>
+      </section>
+      <section class="panel card"><h2>Tools out <span class="count-badge" id="openToolsCount"></span></h2><div id="openTools"></div></section>
+      <section class="panel card br-wide"><div class="br-line"><h2>Activity · last 90 days</h2><input id="toolFilter" aria-label="Search activity" placeholder="Search name or item"/></div>
+      <p class="hint" id="toolTotals"></p><div id="toolActivity"></div></section>
+    </div>
+  </div>
   <div class="home-panel" id="homePanelAnnouncements" hidden>
     <div class="home-announce-wrap">
       <section class="panel card" id="announceComposerCard">
-        <div class="home-card-head"><h2 id="announceComposerTitle">New announcement</h2><span class="hint">Visible to all staff</span></div>
+        <div class="home-card-head"><h2 id="announceComposerTitle">New announcement</h2><span class="hint">Times in Qatar</span></div>
         <form id="announceForm">
           <div class="field">
             <label for="announceText">Message</label>
             <textarea id="announceText" maxlength="800" rows="4" placeholder="Write a message for the team…"></textarea>
+          </div>
+          <div class="branch" id="noticeOptions">
+            <div class="br-line">
+              <label>Priority<select id="noticeLevel"><option>Normal</option><option>Important</option><option>Urgent</option></select></label>
+              <label>Send to<select id="noticeGroup"><option value="all">All staff</option><option value="mechanic">Mechanics</option><option value="supervisor">Supervisors</option><option value="selected">Selected staff</option></select></label>
+            </div>
+            <div id="noticePeople" hidden></div>
+            <label class="br-check"><input type="checkbox" id="noticeAck"/> Require acknowledgement</label>
+            <details id="noticeMore"><summary>Schedule, expiry &amp; translations</summary>
+              <p class="hint">Qatar time. Leave dates blank to post immediately without expiry.</p>
+              <label>Publish<input type="datetime-local" id="noticeStart"/></label>
+              <label>Expire<input type="datetime-local" id="noticeEnd"/></label>
+              <p class="hint">Add optional translations for readers to choose from.</p>
+              <div id="noticeLanguages"></div>
+            </details>
           </div>
           <div class="announce-attach-row">
             <label class="btn" for="announceFile">Attach JPG, PNG or PDF files</label>
@@ -2464,6 +2589,7 @@
       </section>
       <section class="panel card">
         <div class="home-card-head"><h2>Notice board</h2><span class="hint" id="announceCount"></span></div>
+        <p class="hint" id="boardStatus" role="status"></p>
         <div id="announceList"></div>
       </section>
       <section class="panel card" id="notesCard">
@@ -2892,7 +3018,7 @@
   </div>
   <div class="settings-subtabs" id="settingsSubtabs" role="tablist" aria-label="Settings sections">
     <button type="button" class="settings-subtab is-active" data-settings-sub="account" aria-selected="true">Account &amp; password</button>
-    <button type="button" class="settings-subtab" data-settings-sub="temp" aria-selected="false">Temporary shifts</button>
+    <button type="button" class="settings-subtab" data-settings-sub="temp" aria-selected="false">Shift planning</button>
     <button type="button" class="settings-subtab" data-settings-sub="holiday" aria-selected="false">Holidays</button>
     <button type="button" class="settings-subtab" data-settings-sub="branch" aria-selected="false">Branch settings</button>
     <button type="button" class="settings-subtab" data-settings-sub="users" aria-selected="false">Users</button>
@@ -2942,6 +3068,16 @@
 
   <div class="settings-panel" id="setPanelTemp" hidden>
     <div class="settings-panel-single">
+<section id="rotateCard" class="branch panel card" hidden>
+  <div class="br-line"><h2>Monthly rotation</h2><input type="month" aria-label="Rotation month" id="rotateMonth"/></div>
+  <p class="hint">Morning and evening teams swap. Lal and Shukry alternate the early shift. You can change the proposed assignments before applying.</p>
+  <button class="btn" type="button" id="rotatePreview">Preview rotation</button>
+  <div id="rotateBody" hidden>
+    <label>Early shift<select id="earlyPick"></select></label>
+    <div id="rotateRows"></div><p class="hint" id="rotateInfo"></p>
+    <button class="btn primary" id="rotateApply" type="button">Apply to this month</button>
+  </div>
+</section>
 <section class="panel card" id="tempShiftCard">
         <h2>Temporary shift change</h2>
         <p class="hint">Emergency cover for specific dates only. The mechanic's default shift is not changed, and the schedule returns to normal after the last date.</p>
@@ -3119,7 +3255,7 @@
 <div class="docs-page" id="docsPage" hidden>
   <div class="docs-top">
     <div>
-      <h2>Important docs</h2>
+      <h2>Internal Library</h2>
       <p class="hint">Shared documents for supervisors — PDF, Excel and Word files used across the branch.</p>
     </div>
     <div class="docs-actions">
@@ -3128,7 +3264,7 @@
       <button type="button" class="btn" id="docsRefresh">Refresh</button>
     </div>
   </div>
-  <div class="docs-subtabs" id="docsSubtabs" role="tablist" aria-label="Important docs sections">
+  <div class="docs-subtabs" id="docsSubtabs" role="tablist" aria-label="Internal Library sections">
     <button type="button" class="docs-subtab is-active" data-docs-sub="files" aria-pressed="true">Documents</button>
     <button type="button" class="docs-subtab" data-docs-sub="renamer" aria-pressed="false">PDF Renamer</button>
   </div>
@@ -3654,6 +3790,11 @@
   function normalize(data){
     var s = defaultState();
     if (!data || typeof data !== "object") return s;
+    s.monthlyShifts={};
+    Object.entries(data.monthlyShifts||{}).forEach(([month,plan])=>{
+      if(!/^\d{4}-\d{2}$/.test(month)||!plan)return;
+      s.monthlyShifts[month]=Object.fromEntries(Object.entries(plan).filter(([id,shift])=>SHIFT_KEYS.includes(shift)));
+    });
     if (typeof data.branch === "string" && data.branch.trim()) s.branch = data.branch.trim();
     s.successfactorsUrl = cleanText(data.successfactorsUrl, 300);
     s.sapFioriUrl = cleanText(data.sapFioriUrl, 300);
@@ -4292,6 +4433,10 @@
     return out;
   }
 
+  function monthlyDefault(mech,date){
+    if(isQcTeam(mech.id))return mech.shift;
+    return state.monthlyShifts?.[iso(date).slice(0,7)]?.[mech.id] || mech.shift;
+  }
   function effectiveShift(mech, date){
     var key = iso(date);
     var ov = state.days[key] || {};
@@ -4300,7 +4445,7 @@
     if (isOnLeave(mech.id, date) || isHoliday(date)) return "off";
     if (ov.shifts && ov.shifts[mech.id]) return ov.shifts[mech.id];
     if (state.closedDays.indexOf(date.getDay()) > -1) return "off";
-    return mech.shift;
+    return monthlyDefault(mech,date);
   }
 
   /* Move redundant day overrides to the new default so names follow a shift change. */
@@ -4431,6 +4576,7 @@
       resetWeekly: state.resetWeekly,
       lubeSeed: state.lubeSeed,
       leaves: state.leaves.map(function(l){ return [l.mechId, l.start, l.end]; }),
+      monthlyShifts: state.monthlyShifts,
       shifts: dayShifts
     });
   }
@@ -5495,6 +5641,7 @@
     return !!(supa && supaUser);
   }
   function showAuthGate(message){
+    clearBranch();
     if (!el.authGate) return;
     el.authGate.hidden = false;
     if (el.authForm) el.authForm.hidden = false;
@@ -5527,6 +5674,7 @@
   function applyRoleUI(){
     var ro = isReadOnly();
     document.body.classList.toggle("role-mechanic", ro);
+    br("insightTab").hidden=br("rotateCard").hidden=ro;
     if (el.tabTimesheet) el.tabTimesheet.hidden = ro;
     if (el.tabInventory) el.tabInventory.hidden = ro;
     if (el.tabSales) el.tabSales.hidden = ro;
@@ -5552,7 +5700,7 @@
     var formCard = el.leaveForm ? el.leaveForm.closest(".lp-form-card") : null;
     if (formCard) formCard.hidden = ro;
     if (el.authWho) el.authWho.textContent = supaDisplayName(supaUser) + (ro ? " · Read-only" : " · Supervisor");
-    if (el.settingsWho && supaUser) el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (ro ? "Mechanic (read-only)" : "Supervisor");
+    if (el.settingsWho && supaUser) el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (ro ? "Mechanic · Schedule read-only" : "Supervisor");
     if (ro && (currentView === "timesheet" || currentView === "inventory" || currentView === "sales" || currentView === "productivity" || currentView === "docs")) setView("schedule");
     if (isAdminAccount() && currentView === "home") setView("schedule");
     renderLeaveSection();
@@ -5891,7 +6039,9 @@
   }
   function afterSupaLogin(user){
     if (localStorage.getItem(pushOwnerKey) && localStorage.getItem(pushOwnerKey)!==user.id) clearDevicePush();
+    clearBranch();
     supaUser = user;
+    refreshBoard(true);
     if (el.authRow) el.authRow.hidden = false;
     if (el.authPass) el.authPass.value = "";
     hideAuthGate();
@@ -6387,7 +6537,12 @@
 
   var homeSub = "dashboard";
   function applyHomeSub(sub, animate){
-    if (["dashboard","profile","announcements","online"].indexOf(sub) === -1) sub = "dashboard";
+    if (!["dashboard","profile","announcements","online","tools","insights"].includes(sub)||(sub==="insights"&&isReadOnly())) sub="dashboard";
+    br("toolsPanel").hidden=sub!=="tools";
+    br("insightPanel").hidden=sub!=="insights";
+    if(sub==="insights")renderInsights();
+    if(sub==="tools"&&supaUser)toolsRequest();
+    if(sub==="announcements")refreshBoard(animate);
     homeSub = sub;
     if (el.homePanelDashboard) el.homePanelDashboard.hidden = sub !== "dashboard";
     if (el.homePanelProfile) el.homePanelProfile.hidden = sub !== "profile";
@@ -6404,6 +6559,7 @@
     if (sub === "announcements") renderAnnouncements();
     if (animate){
       var panel = sub === "profile" ? el.homePanelProfile : (sub === "announcements" ? el.homePanelAnnouncements : (sub === "online" ? el.homePanelOnline : el.homePanelDashboard));
+      if(sub==="insights"||sub==="tools")panel=br(sub==="tools"?"toolsPanel":"insightPanel");
       if (panel) animateView(panel);
     }
   }
@@ -6727,10 +6883,12 @@
     return out;
   }
   function announcementById(id){
-    return (state.announcements || []).filter(function(a){ return a.id === id; })[0] || null;
+    return notices.find(a=>a.id===id)||(state.announcements||[]).find(a=>a.id===id)||null;
   }
   function sortedAnnouncements(){
-    return (state.announcements || []).slice().sort(function(a, b){
+    return notices.concat(state.announcements||[]).sort(function(a,b){
+      const rank=x=>noticeLive(x)?({Urgent:3,Important:2,Normal:1}[x.priority]||1):0;
+      if(rank(a)!==rank(b))return rank(b)-rank(a);
       return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
     });
   }
@@ -6758,6 +6916,7 @@
         '<button type="button" class="announce-del" data-announce-del="' + esc(a.id) + '" title="Delete announcement" aria-label="Delete announcement">✕</button>' +
       '</span>';
     }
+    if(a.version)return boardNotice(a,actions);
     return '<div class="announce-row">' +
       '<div class="announce-meta"><span><b>' + esc(a.author || "Supervisor") + '</b>' + (when ? " · " + esc(when) : "") + (a.updatedAt ? " · edited" : "") + '</span>' + actions + '</div>' +
       (a.text ? '<div class="announce-text">' + esc(a.text) + '</div>' : "") +
@@ -6817,6 +6976,7 @@
     el.announcePreview.innerHTML = rows.length ? '<div class="announce-draft-list">' + rows.join("") + '</div>' : "";
   }
   function resetAnnouncementComposer(clearText){
+    noticeForm(null);
     announceEditId = null;
     resetAnnouncementDraft();
     if (clearText && el.announceText) el.announceText.value = "";
@@ -6868,6 +7028,7 @@
     var item = announcementById(id);
     if (!item){ toast("That announcement is no longer available"); return false; }
     resetAnnouncementDraft();
+    noticeForm(item);
     announceEditId = item.id;
     announceDraftAttachments = announcementAttachments(item).map(cloneAnnouncementAttachment);
     if (el.announceText) el.announceText.value = item.text || "";
@@ -6878,7 +7039,7 @@
   }
   function announcementPathStillUsed(path){
     if (!path) return false;
-    return (state.announcements || []).some(function(a){
+    return notices.concat(state.announcements||[]).some(function(a){
       return announcementAttachments(a).some(function(att){ return att.path === path; });
     });
   }
@@ -6992,7 +7153,7 @@
     }
     renderAnnouncementComposerState();
     renderAnnouncementDraftPreview();
-    var items = sortedAnnouncements();
+    var items = sortedAnnouncements().filter(a=>!ro||noticeLive(a));
     if (el.announceCount) el.announceCount.textContent = items.length + " message" + (items.length === 1 ? "" : "s");
     if (!items.length){
       el.announceList.innerHTML = '<p class="hint">No announcements yet.' + (ro ? "" : " Post the first message above.") + '</p>';
@@ -7003,7 +7164,7 @@
   function renderHomeAnnouncements(){
     if (!el.homeAnnounceList) return;
     var ro = isReadOnly();
-    var items = sortedAnnouncements();
+    var items = sortedAnnouncements().filter(a=>noticeLive(a)&&a.addressed!==false);
     if (el.homeAnnounceCount) el.homeAnnounceCount.textContent = items.length ? "(" + items.length + ")" : "";
     if (!items.length){
       el.homeAnnounceList.innerHTML = '<p class="hint">No announcements yet.' + (ro ? "" : " Post one from the notice board.") + '</p>';
@@ -7035,6 +7196,15 @@
     var item = announcementById(id);
     if (!item){ renderAnnouncementViews(); return; }
     var paths = announcementAttachments(item).map(function(att){ return att.path; });
+    if(item.version){
+      try{
+        ++boardSeq;
+        setBoard(await branchCall("fm_board","delete",{id,version:item.version}));
+        await removeAnnouncementStoragePaths(paths);
+        toast("Announcement deleted");
+      }catch{toast("Could not delete. Refresh the notice board.");}
+      return;
+    }
     state.announcements = (state.announcements || []).filter(function(a){ return a.id !== id; });
     if (announceEditId === id) resetAnnouncementComposer(true);
     commit();
@@ -7047,7 +7217,7 @@
     if (!el.homePage) return;
     applyHomeSub(homeSub, false);
     if (el.homeWelcome) el.homeWelcome.textContent = homeGreeting();
-    if (el.homeRole) el.homeRole.textContent = (isReadOnly() ? "Mechanic (read-only)" : "Supervisor") + (state.branch ? " · " + state.branch : "");
+    if (el.homeRole) el.homeRole.textContent = (isReadOnly() ? "Mechanic · Schedule read-only" : "Supervisor") + (state.branch ? " · " + state.branch : "");
     if (el.homeDocsBtn) el.homeDocsBtn.hidden = isReadOnly();
     updateSfLink();
     renderHomeDashboard();
@@ -8142,7 +8312,7 @@
       { label:"Productivity", view:"productivity", kind:"Page" },
       { label:"Inventory", view:"inventory", kind:"Page" },
       { label:"Daily Sales", view:"sales", kind:"Page" },
-      { label:"Important Docs", view:"docs", kind:"Page" },
+      { label:"Internal Library", view:"docs", kind:"Page" },
       { label:"Settings", view:"settings", kind:"Page" }
     ];
     return pages.filter(function(p){
@@ -8185,7 +8355,7 @@
         out.push({ kind:"LEAVE", title:(staff ? staff.name : "Staff") + " · " + leaveShort(l.type), sub:l.start + " → " + l.end, action:"leave" });
       }
     });
-    (state.announcements || []).slice().reverse().forEach(function(a){
+    sortedAnnouncements().filter(noticeLive).forEach(function(a){
       if (out.length > 50) return;
       var hay = [a.text, a.author].join(" ").toLowerCase();
       if (hay.indexOf(q) > -1) out.push({ kind:"NEWS", title:(a.author || "Supervisor") + " · announcement", sub:(a.text || "Attachment").slice(0, 80), action:"announcement" });
@@ -8258,9 +8428,9 @@
     if (!supaUser) return [];
     var items = [], ro = isReadOnly();
     var todayKey = iso(TODAY);
-    (state.announcements || []).slice(-20).reverse().forEach(function(a){
+    sortedAnnouncements().filter(a=>noticeLive(a)&&a.addressed!==false).slice(0,20).forEach(function(a){
       items.push({
-        id: "ann:" + a.id,
+        id: "ann:" + a.id + (a.version?":"+a.version:""),
         ico: "A",
         title: "New announcement",
         text: (a.author || "Supervisor") + " · " + (a.text || a.attachment && a.attachment.name || "Attachment"),
@@ -8371,7 +8541,7 @@
       if (cfg.active) {
         localStorage.setItem(pushOwnerKey,userId);
         setPushUI("Push alerts stay on after sign-out. Turn them off before sharing this device.","Turn off");
-      } else setPushUI("Get announcements, leave approvals and shift changes even when the app is closed or you’re signed out.","Enable push");
+      } else setPushUI("Get announcements, approvals, shift changes and lube reminders at 6 PM the day before and 5 AM on duty day (Qatar), even when signed out.","Enable push");
     } catch {
       pushDevice = null;
       setPushUI("Push alerts are unavailable. Reopen Alerts to retry.");
@@ -8422,7 +8592,7 @@
       if (sub) await sub.unsubscribe();
     } catch {}
   }
-  var pendingAlert = location.hash.match(/^#fleet-(announcement|shift|leave|test)$/)?.[1];
+  var pendingAlert = location.hash.match(/^#fleet-(announcement|shift|leave|test|lube-(?:tomorrow|today)-(?:open|close))$/)?.[1];
   if (pendingAlert) history.replaceState(null,"",location.pathname+location.search);
   function visitAlert(){
     if (!supaUser || !pendingAlert || !el.authGate.hidden) return;
@@ -8432,6 +8602,11 @@
       if (isAdminAccount()) openNotify();
       else { setView("home"); applyHomeSub("announcements",true); }
     } else if (kind === "leave") setView("leave");
+    else if (kind.startsWith("lube-")){
+      setView("schedule");
+      if(isMobileLayout()&&kind.includes("tomorrow"))stepPhoneDay(1);
+      if(!isMobileLayout())jumpToLube();
+    }
     else if (kind === "shift") setView("schedule");
     else if (kind === "test") openNotify();
   }
@@ -8442,6 +8617,7 @@
   });
 
   function openNotify(){
+    refreshBoard();
     preparePush();
     if (!el.notifyPanel) return;
     var bar = document.querySelector(".appbar");
@@ -8712,7 +8888,7 @@
   function renderStats(){
     var active = state.mechanics.filter(function(m){ return m.active; });
     var counts = { early:0, morning:0, mid:0, evening:0 };
-    active.forEach(function(m){ counts[m.shift]++; });
+    active.forEach(function(m){ counts[monthlyDefault(m,TODAY)]++; });
 
     var todayWork = workingOn(TODAY);
     var todayLube = lubeListFor(TODAY);
@@ -9819,7 +9995,7 @@
 
       var meta = onLeave
         ? (showLeave ? leaveTypeLabel(showLeave.type) + " · " + showLeave.start + " → " + showLeave.end : "Not working this day")
-        : "Default " + SHIFTS[m.shift].label + " · " + shiftTime(m.shift, date);
+        : "Planned " + SHIFTS[monthlyDefault(m,date)].label + " · " + shiftTime(monthlyDefault(m,date), date);
 
       return '<div class="edit-row">' +
           '<div class="edit-who">' +
@@ -10773,6 +10949,7 @@
       renderActivity();
       applySettingsSub(settingsSub, false);
     } else if (currentView === "home"){
+      if(homeSub==="insights")renderInsights();
       renderHomeDashboard();
       renderAnnouncements();
       renderMyLeave();
@@ -12627,7 +12804,7 @@
     if (home) loadHome();
     if (settings) renderSettings();
     if (settings && el.settingsWho && supaUser){
-      el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (isReadOnly() ? "Mechanic (read-only)" : "Supervisor");
+      el.settingsWho.textContent = supaDisplayName(supaUser) + " · " + (isReadOnly() ? "Mechanic · Schedule read-only" : "Supervisor");
     }
     if (settings){
       if (!isReadOnly()) loadDirectory();
@@ -13709,31 +13886,22 @@
         uploaded.push(uploadedAtt);
       }
       var finalAttachments = announceDraftAttachments.map(cloneAnnouncementAttachment).concat(uploaded);
-      if (wasEditing){
-        editingItem.text = text;
-        editingItem.attachments = finalAttachments;
-        editingItem.attachment = finalAttachments[0] || null;
-        editingItem.updatedAt = new Date().toISOString();
-      } else {
-        if (!Array.isArray(state.announcements)) state.announcements = [];
-        state.announcements.push({
-          id: uid(),
-          text: text,
-          author: supaUser ? supaDisplayName(supaUser) : "Supervisor",
-          createdAt: new Date().toISOString(),
-          attachment: finalAttachments[0] || null,
-          attachments: finalAttachments
-        });
-        if (state.announcements.length > 50){
-          var dropped = state.announcements.slice(0, state.announcements.length - 50);
-          state.announcements = state.announcements.slice(-50);
-          dropped.forEach(function(old){
-            announcementAttachments(old).forEach(function(att){ if (att.path) removedPaths.push(att); });
-          });
-        }
+      if(!wasEditing||editingItem.version){
+        const payload={...noticePayload(editingItem),text,files:finalAttachments};
+        ++boardSeq;
+        const saved=await branchCall("fm_board","save",payload);
+        uploaded=[];
+        resetAnnouncementComposer(true);
+        setBoard(saved);
+      }else{
+        // Legacy all-staff notices keep their existing IDs and storage.
+        editingItem.text=text;
+        editingItem.attachments=finalAttachments;
+        editingItem.attachment=finalAttachments[0]||null;
+        editingItem.updatedAt=new Date().toISOString();
+        resetAnnouncementComposer(true);
+        commit();
       }
-      resetAnnouncementComposer(true);
-      commit();
       await removeAnnouncementStoragePaths(removedPaths);
       renderAnnouncementViews();
       toast(wasEditing ? "Announcement updated" : "Announcement posted");
@@ -13890,7 +14058,7 @@
     var del = e.target.closest("[data-doc-del]");
     if (del){
       var name = del.getAttribute("data-doc-del");
-      if (!(await askConfirm("Delete “" + name + "” from Important Docs?\n\nThis cannot be undone.",
+      if (!(await askConfirm("Delete “" + name + "” from Internal Library?\n\nThis cannot be undone.",
           { title:"Delete document?" }))) return;
       supa.storage.from(DOCS_BUCKET).remove([name]).then(function(res){
         if (res.error) throw res.error;
@@ -14008,6 +14176,353 @@
   ["mousemove","mousedown","keydown","touchstart","scroll","pointerdown"].forEach(function(evt){
     document.addEventListener(evt, noteActivity, { passive: true });
   });
+
+  // Branch reports use the existing cumulative sales imports. Never sum successive snapshots.
+  const br = id => document.getElementById(id);
+  const monthOf = d => iso(d).slice(0,7);
+  const brMoney = n => Number.isFinite(n) ? salesMoney(n) : "—";
+  const shortDate = d => (typeof d==="string"?parseISO(d):d).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+  const qTime = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Qatar"});
+  const brTable = (labels,rows) => '<div class="br-table"><table><thead><tr>'+labels.map(t=>'<th>'+esc(t)+'</th>').join('')+
+    '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(t=>'<td>'+esc(t)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  const brKpi = (label,value,note) => '<div class="br-kpi"><span>'+esc(label)+'</span><b>'+esc(value)+'</b><small>'+esc(note)+'</small></div>';
+  const brPanel = (title,content,wide=false) => '<section class="panel card'+(wide?' br-wide':'')+'"><h2>'+esc(title)+'</h2>'+content+'</section>';
+  const brRow = (label,value,note='') => '<div class="br-line br-row"><div>'+esc(label)+'<small>'+esc(note)+'</small></div><b>'+esc(value)+'</b></div>';
+  function brBar(label,value,total){
+    const pct=total>0?Math.max(0,Math.min(100,100*value/total)):0;
+    return '<div class="br-row"><div class="br-line"><span>'+esc(label)+'</span><b>'+brMoney(value)+'</b></div>'+
+      '<div class="br-track"><i style="width:'+pct+'%"></i></div><span class="br-sub">'+
+      (total>0?salesPct(value,total)+'% of '+brMoney(total):'No target recorded')+'</span></div>';
+  }
+  function renderInsights(){
+    if(!supaUser||isReadOnly())return;
+    const input=br("insightMonth");
+    if(!input.value)input.value=monthOf(TODAY);
+    const date=parseISO(input.value+"-01"), y=date.getFullYear(),m=date.getMonth();
+    const reports=salesMonthSnapshots(y,m).filter(r=>r.date<=iso(TODAY));
+    const latest=reports.at(-1),all=latest?.all||{},target=+all.totalTarget||0;
+    const {points,workDays}=salesChartProgress(reports,y,m);
+    const point=points.at(-1),value=point?+point.value:null;
+    const left=workDays.filter(d=>d>TODAY).length, gap=target&&point?Math.max(target-value,0):null;
+    const forecast=point?.elapsed?value*workDays.length/point.elapsed:null;
+    const prev=new Date(y,m-1,1);
+    const prevPoints=salesChartProgress(salesMonthSnapshots(prev.getFullYear(),prev.getMonth()),prev.getFullYear(),prev.getMonth()).points;
+    const prior=prevPoints.find(p=>p.elapsed===point?.elapsed)||prevPoints.at(-1);
+    const comparable=prior&&point&&prior.elapsed===point.elapsed;
+    const oldValue=Number(all.lastService);
+    const overtime=(state.overtime||[]).filter(o=>o.date.slice(0,7)===input.value);
+    const hours=rows=>prodRound(rows.reduce((s,o)=>s+Number(o.hours||0),0));
+    const prod=prodData(y,m,0), lastProd=prodData(prev.getFullYear(),prev.getMonth(),0);
+    const before=new Map(lastProd.rows.map(r=>[r.mech.id,r]));
+    const total=prod.totals;
+    const active=state.mechanics.filter(x=>x.active);
+    const duty=workingOn(TODAY).length;
+    br("insightStamp").textContent=latest?"Sales through "+fmtFullDate(latest.date)+" · Cumulative imports":"No sales report for this month";
+    const head=brKpi("Service sales",brMoney(value),target?salesPct(value,target)+"% of "+brMoney(target):"Target unavailable")+
+      brKpi("Month-end forecast",brMoney(forecast),point?.elapsed?"Based on "+point.elapsed+" working days":"Awaiting sales data")+
+      brKpi("Needed per day",brMoney(gap===0?0:left&&gap!==null?gap/left:null),left+" working days after today")+
+      brKpi("Productivity",total.attended?prodPct(total.productivity):"—",fmtHours(total.worked)+" of "+fmtHours(total.attended)+" hours");
+    const mix=point?brBar("Labour",+all.labour,+all.labourTarget)+brBar("Subcontract & consumables",+all.subcon,+all.subconTarget)+
+      brRow("Remaining to target",brMoney(gap))+brRow("Parts sales",brMoney(+all.parts),"Separate from service sales"):'<p class="hint">Import a report in Daily Sales.</p>';
+    const change=(p)=>p>0&&point?((value-p>=0?"+":"")+prodPct((value-p)/p*100)):"—";
+    const comps=brRow("Previous month",brMoney(prior?.value),prior?"Through "+fmtFullDate(prior.date)+(comparable?" · "+change(+prior.value):" · Different reporting period"):"No comparison available")+
+      brRow("Last year",brMoney(oldValue),oldValue>0?"Prior-year figure in report · "+change(oldValue):"No comparison available")+
+      brRow("Scheduled today",duty+" / "+active.length,"Active mechanics including QC · "+fmtFullDate(iso(TODAY)))+
+      brRow("Overtime",fmtHours(hours(overtime))+" h","Recorded for selected month");
+    const weekly=prod.weeks.map(w=>{
+      const dates=w.days.map(iso);
+      const p=points.filter(x=>dates.includes(x.date)).at(-1);
+      const base=points.filter(x=>x.date<dates[0]).at(-1);
+      const previous=points.filter(x=>x.date<p?.date).at(-1);
+      const delta=p?+p.value-(previous?.value||0):null;
+      const consecutive=p&&p.elapsed-(previous?.elapsed||0)===1;
+      return [shortDate(w.days[0])+" – "+shortDate(w.days.at(-1)),p?shortDate(p.date):"—",brMoney(p?+p.value-(base?.value||0):null),brMoney(consecutive?delta:null),brMoney(p?+p.value:null)];
+    });
+    const daily=points.map((p,i)=>{
+      const last=points[i-1];
+      return {date:p.date,sales:p.elapsed-(last?.elapsed||0)===1?p.value-(last?.value||0):null};
+    });
+    const maxDaily=Math.max(1,...daily.map(d=>Math.abs(d.sales||0)));
+    const detail=d=>shortDate(d.date)+" · "+(d.sales===null?"No consecutive report":brMoney(d.sales));
+    const graph=daily.length?'<div class="br-summary" id="dayValue" aria-live="polite">'+detail(daily.at(-1))+'</div><div class="br-daily-wrap"><div class="br-daily">'+daily.map((d,i)=>
+      '<button type="button" class="br-day" data-point="'+i+'" aria-pressed="'+(i===daily.length-1)+'" aria-label="'+esc(detail(d))+'" title="'+esc(detail(d))+'"><i style="height:'+Math.round(85*Math.abs(d.sales||0)/maxDaily)+'%;'+(d.sales===null?'background:#55555b':d.sales<0?'background:#ffb549':'')+'"></i>'+d.date.slice(-2)+'</button>').join("")+'</div></div><p class="hint">Select a report date for its daily change. Amber indicates a decrease. Grey marks gaps.</p>':'<p class="hint">No daily imports yet.</p>';
+    const tech=prod.rows.map(r=>{
+      const old=before.get(r.mech.id);
+      return [r.mech.name+(r.qc?" · QC":""),fmtHours(r.attended),r.attended?prodPct(r.productivity):"—",old?.attended?prodPct(old.productivity):"—",fmtHours(hours(overtime.filter(o=>o.mechId===r.mech.id)))];
+    });
+    br("insightBody").innerHTML='<div class="br-kpis">'+head+'</div><div class="br-grid">'+brPanel("Sales against target",mix)+brPanel("Branch comparison",comps)+
+      brPanel("Daily service sales",graph,true)+brPanel("Weekly sales",brTable(["Work week","Last report","Sales change","Last day","Month to date"],weekly)+
+      '<p class="hint">Sales change uses the last available report before each week. Daily change requires consecutive working days. A missing report can move sales into a later week.</p>',true)+
+      brPanel("Technician trends",brTable(["Technician","Attended (h)","Productivity","Previous month","Overtime (h)"],tech)+
+      '<p class="hint">Uses the Productivity page rules and cutoff of '+esc(prodCutoffValue())+'. QC uses standard hours. Enter an hourly rate below for a local estimate only.</p>'+
+      '<div class="br-line"><label>Estimated overtime rate (QAR/h)<input type="number" id="estimateRate" min="0" step="0.01" placeholder="Enter rate"/></label><b id="estimateCost">—</b></div>',true)+'</div>';
+    const wrap=br("insightBody").querySelector(".br-daily-wrap");
+    if(wrap){
+      wrap.scrollLeft=wrap.scrollWidth;
+      wrap.onclick=e=>{
+        const b=e.target.closest("[data-point]");if(!b)return;
+        wrap.querySelectorAll("button").forEach(btn=>btn.setAttribute("aria-pressed",String(btn===b)));
+        br("dayValue").textContent=detail(daily[+b.dataset.point]);
+      };
+    }
+    br("estimateRate").oninput=e=>{br("estimateCost").textContent=e.target.value&&e.target.validity.valid?brMoney(hours(overtime)*+e.target.value):"—";};
+  }
+  br("insightMonth").onchange=renderInsights;
+
+  // Tool records use the signed-in user on the server, never a typed staff name.
+  let toolRows=[], toolBusy=false;
+  async function branchCall(name,action,payload={}){
+    const owner=supaUser?.id;
+    if(!owner||!supa)throw Error("Sign in again to continue.");
+    const {data,error}=await supa.rpc(name,{action,payload});
+    if(owner!==supaUser?.id)throw Error("Account changed.");
+    if(error)throw error;
+    return data;
+  }
+  function drawTools(){
+    const open=toolRows.filter(i=>i.kind==="tool"&&!i.returned);
+    const q=br("toolFilter").value.trim().toLowerCase();
+    const history=toolRows.filter(i=>(!isReadOnly()||i.mine)&&new Date(i.taken)>Date.now()-90*86400000&&
+        (i.staff_name+" "+i.item).toLowerCase().includes(q));
+    br("openToolsCount").textContent=open.length;
+    br("openTools").innerHTML=open.map(i=>'<div class="br-row br-line"><div><b>'+esc(i.item)+'</b><small>'+esc(i.staff_name)+" · "+qTime(i.taken)+'</small></div>'+
+      (i.mine||!isReadOnly()?'<button class="btn" data-return="'+esc(i.id)+'">Return</button>':'')+'</div>').join("")||'<p class="hint">All tools returned.</p>';
+    const pairs=history.filter(i=>i.kind==="gloves").reduce((n,i)=>n+i.qty,0);
+    br("toolTotals").textContent=(isReadOnly()?"My activity":"Team activity")+" · "+history.length+(history.length===1?" record":" records")+" · "+pairs+(pairs===1?" pair":" pairs")+" of gloves";
+    br("toolActivity").innerHTML=history.map(i=>brRow(i.item+(i.kind==="tool"?"":" × "+i.qty),
+      i.returned?"Returned":i.kind==="tool"?"On loan":"Taken",i.staff_name+" · "+qTime(i.taken)+(i.returned?" · Returned by "+i.returned_by+" · "+qTime(i.returned):""))).join("")||'<p class="hint">No matching activity.</p>';
+  }
+  function itemMode(){
+    const k=br("takeKind").value;
+    br("takeNameWrap").hidden=br("takeName").disabled=k==="gloves";
+    br("takeQtyWrap").hidden=br("takeQty").disabled=k==="tool";
+    br("takeSubmit").textContent=k==="tool"?"Check out tool":"Record supplies";
+  }
+  async function toolsRequest(action="list",payload={}){
+    if(toolBusy)return;
+    toolBusy=true;
+    br("takeStatus").textContent=action==="list"?"Loading…":"Saving…";
+    br("takeSubmit").disabled=br("recordPair").disabled=true;
+    try{
+      toolRows=await branchCall("fm_workshop",action,payload);
+      if(action==="take"){br("takeForm").reset();itemMode();br("glovesCheck").checked=false;}
+      drawTools();
+      br("takeStatus").textContent=action==="list"?"Times shown in Qatar time.":"Saved · "+qTime(Date.now());
+    }catch(err){br("takeStatus").textContent=err.code==="23505"?"That tool is already out. Use its unique number if there are multiple tools.":"Could not sync. Refresh before trying again.";}
+    finally{toolBusy=false;br("takeSubmit").disabled=false;br("recordPair").disabled=!br("glovesCheck").checked;}
+  }
+  br("takeKind").onchange=itemMode;
+  br("toolsRefresh").onclick=()=>toolsRequest();
+  br("toolFilter").oninput=drawTools;
+  br("glovesCheck").onchange=e=>br("recordPair").disabled=toolBusy||!e.target.checked;
+  br("recordPair").onclick=()=>toolsRequest("take",{id:crypto.randomUUID(),kind:"gloves",qty:1});
+  br("takeForm").onsubmit=e=>{
+    e.preventDefault();
+    const kind=br("takeKind").value,item=br("takeName").value.trim();
+    if(!item&&kind!=="gloves")return toast("Enter an item name");
+    toolsRequest("take",{id:crypto.randomUUID(),kind,item,qty:+br("takeQty").value});
+  };
+  br("openTools").onclick=async e=>{
+    const id=e.target.closest("[data-return]")?.dataset.return;
+    if(id&&await askConfirm("Confirm the tool has been returned?",{title:"Return tool"}))toolsRequest("return",{id});
+  };
+  itemMode();
+
+  // Published monthly defaults sit below emergency day overrides and leave.
+  let rotation=null;
+  const rotationMonth=br("rotateMonth");
+  function resetRotation(){
+    rotation=null;
+    br("rotateBody").hidden=true;
+    rotationMonth.min=monthOf(new Date(TODAY.getFullYear(),TODAY.getMonth()+1,1));
+    if(!rotationMonth.value||rotationMonth.value<rotationMonth.min)rotationMonth.value=rotationMonth.min;
+  }
+  resetRotation();
+  rotationMonth.onchange=resetRotation;
+  function rotationPreview(){
+    if(isReadOnly()||!supaUser||!rotationMonth.validity.valid||!rotationMonth.value)return;
+    const key=rotationMonth.value, date=parseISO(key+"-01");
+    const team=state.mechanics.filter(m=>m.active&&!isQcTeam(m.id));
+    if(!team.length)return toast("No active mechanics");
+    // Walk forward from this month so previews are consistent even when planning ahead.
+    const preferred=team.filter(m=>/\b(lal|shukry)\b/i.test(m.name));
+    let plan=Object.fromEntries(team.map(m=>[m.id,monthlyDefault(m,TODAY)]));
+    let last;
+    for(let d=new Date(TODAY.getFullYear(),TODAY.getMonth()+1,1);d<=date;d.setMonth(d.getMonth()+1)){
+      last=plan;
+      const saved=state.monthlyShifts?.[monthOf(d)]||{};
+      const early=team.find(m=>saved[m.id]==="early")||preferred.find(m=>last[m.id]!=="early")||
+        preferred[0]||team.find(m=>last[m.id]==="early")||team[0];
+      plan=Object.fromEntries(team.map(m=>[m.id,m.id===early.id?"early":saved[m.id]||
+        ({morning:"evening",evening:"morning",mid:"mid",early:"evening"})[last[m.id]]]));
+    }
+    if(!last)return toast("Choose a future month");
+    const next=team.find(m=>plan[m.id]==="early");
+    rotation={key,team,last,version:dataVersion,plan};
+    br("earlyPick").innerHTML=team.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join("");
+    br("earlyPick").value=next.id;
+    br("rotateBody").hidden=false;
+    proposeRotation();
+  }
+  function proposeRotation(){
+    const {team,last,plan:base}=rotation;
+    const early=br("earlyPick").value;
+    const displaced=base[early]==="early"?"evening":base[early];
+    const choices=["morning","mid","evening"];
+    br("rotateRows").innerHTML=team.map(m=>{
+      const proposed=m.id===early?"early":base[m.id]==="early"?displaced:base[m.id];
+      return '<div class="br-line br-row"><div><b>'+esc(m.name)+'</b><small>Previous · '+esc(SHIFTS[last[m.id]].label)+'</small></div>'+
+        '<select data-rotate="'+esc(m.id)+'" aria-label="Shift for '+esc(m.name)+'" '+(m.id===early?'disabled':'')+'>'+
+        (m.id===early?["early"]:choices).map(k=>'<option value="'+k+'" '+(k===proposed?'selected':'')+'>'+esc(SHIFTS[k].label+" · "+SHIFTS[k].short)+'</option>').join("")+'</select></div>';
+    }).join("");
+    rotationInfo();
+  }
+  function plannedShifts(){
+    return Object.fromEntries(Array.from(br("rotateRows").querySelectorAll("select"),s=>[s.dataset.rotate,s.value]));
+  }
+  function rotationInfo(){
+    const {key,team}=rotation;
+    const plan=plannedShifts(), date=parseISO(key+'-01');
+    const uncovered=salesChartWorkingDays(date.getFullYear(),date.getMonth()).filter(d=>!team.some(m=>
+      !isOnLeave(m.id,d)&&(state.days[iso(d)]?.shifts?.[m.id]||plan[m.id])==="early"));
+    br("rotateInfo").textContent="QC, leave, holidays and daily overrides stay in place. "+
+      (uncovered.length?"No early cover on "+uncovered.map(d=>d.getDate()).join(", ")+". Check temporary shifts.":"Early shift covered on all working days.");
+  }
+  br("rotatePreview").onclick=rotationPreview;
+  br("earlyPick").onchange=proposeRotation;
+  br("rotateRows").onchange=rotationInfo;
+  br("rotateApply").onclick=async()=>{
+    const draft=rotation,plan=plannedShifts();
+    if(!draft||!supaUser||isReadOnly())return;
+    if(!await askConfirm("Apply "+draft.key+" only? This replaces the month's planned shifts. Assigned staff may receive alerts.",{title:"Publish rotation"}))return;
+    if(rotation!==draft||draft.version!==dataVersion||isReadOnly()||!supaUser||draft.key<=monthOf(new Date()))return toast("Schedule changed. Preview again.");
+    state.monthlyShifts=state.monthlyShifts||{};
+    state.monthlyShifts[draft.key]=plan;
+    addAudit("Published rotation",draft.key);
+    commit();resetRotation();toast("Monthly rotation applied");
+  };
+
+  // New notices and receipts are stored separately from the all-staff schedule.
+  let notices=[],people=[],boardSeq=0,boardLast=0;
+  const noticeLang={ar:"العربية",hi:"हिन्दी",ml:"മലയാളം",ur:"اردو",tl:"Filipino",bn:"বাংলা"};
+  br("noticeLanguages").innerHTML=Object.entries(noticeLang).map(([code,label])=>
+    '<label>'+label+'<textarea rows="2" maxlength="800" dir="auto" id="translation-'+code+'"></textarea></label>').join("");
+  function noticeLive(a){
+    return !a.version || (Date.parse(a.createdAt)<=Date.now() && (!a.expires||Date.parse(a.expires)>Date.now()));
+  }
+  function selectedPeople(){
+    return Array.from(br("noticePeople").querySelectorAll("input:checked"),x=>x.value);
+  }
+  function listPeople(selected){
+    br("noticePeople").innerHTML=people.map(p=>'<label class="br-check"><input type="checkbox" value="'+esc(p.id)+'" '+(selected.includes(p.id)?"checked":"")+'>'+esc(p.name)+" · "+esc(p.role)+'</label>').join("");
+    br("noticePeople").hidden=br("noticeGroup").value!=="selected";
+  }
+  br("noticeGroup").onchange=()=>listPeople(selectedPeople());
+  const localQatar=s=>s?new Date(Date.parse(s)+10800000).toISOString().slice(0,16):"";
+  function noticeForm(a){
+    br("noticeOptions").hidden=!!a&&!a.version;
+    br("noticeLevel").value=a?.priority||"Normal";
+    br("noticeGroup").value=a?.audience||"all";
+    br("noticeAck").checked=!!a?.required;
+    br("noticeStart").value=localQatar(a?.createdAt);
+    br("noticeEnd").value=localQatar(a?.expires);
+    Object.keys(noticeLang).forEach(k=>br("translation-"+k).value=a?.translations?.[k]||"");
+    br("noticeMore").open=!!a?.expires||Date.parse(a?.createdAt)>Date.now();
+    listPeople(a?.targets||[]);
+  }
+  function noticePayload(a){
+    const publish=br("noticeStart").value,expires=br("noticeEnd").value;
+    const audience=br("noticeGroup").value,targets=selectedPeople();
+    if(audience==="selected"&&!targets.length)throw Error("Choose at least one recipient.");
+    if(expires&&Date.parse(expires+"+03:00")<=(publish?Date.parse(publish+"+03:00"):Date.now()))throw Error("Expiry must follow publication.");
+    const translations={};
+    for(const k of Object.keys(noticeLang)){
+      const text=br("translation-"+k).value.trim();if(text)translations[k]=text;
+    }
+    return {id:a?.id,version:a?.version,priority:br("noticeLevel").value,required:br("noticeAck").checked,
+      audience,targets,publish:publish?publish+"+03:00":null,expires:expires?expires+"+03:00":null,translations};
+  }
+  function setBoard(data){
+    boardLast=Date.now();
+    notices=data.items; people=data.people||[];
+    listPeople(selectedPeople());
+    renderAnnouncementViews(); renderNotifications();
+    br("boardStatus").textContent="";
+  }
+  async function refreshBoard(force=false){
+    if(!supaUser||!supa||(!force&&Date.now()-boardLast<30000)||announceBusy)return;
+    const seq=++boardSeq;
+    try{
+      const data=await branchCall("fm_board","list");
+      if(seq!==boardSeq)return;
+      if(JSON.stringify(data.items)!==JSON.stringify(notices)||JSON.stringify(data.people||[])!==JSON.stringify(people))setBoard(data);
+      else {boardLast=Date.now();br("boardStatus").textContent="";}
+    }catch{if(seq===boardSeq)br("boardStatus").textContent="Unable to refresh announcements. Reopen the board to retry.";}
+  }
+  function clearBranch(){
+    ++boardSeq;notices=[];people=[];toolRows=[];boardLast=0;
+    ["openTools","toolActivity","insightBody","noticePeople","receiptRows","rotateRows","homeAnnounceList","announceList","notifyList","rotateInfo","toolTotals","takeStatus","openToolsCount"].forEach(id=>br(id).replaceChildren());
+    br("receiptDialog").close();br("takeForm").reset();br("toolFilter").value="";br("glovesCheck").checked=false;br("recordPair").disabled=true;
+    itemMode();resetRotation();resetAnnouncementComposer(true);homeSub="dashboard";
+  }
+  setInterval(()=>{
+    if(document.hidden||!supaUser)return;
+    if(notices.some(a=>a.expires&&Math.abs(Date.parse(a.expires)-Date.now())<31000||Math.abs(Date.parse(a.createdAt)-Date.now())<31000)){
+      renderAnnouncementViews();renderNotifications();
+    }
+    if(currentView==="home"||!el.notifyPanel.hidden)refreshBoard();
+  },30000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&supaUser){renderAnnouncementViews();refreshBoard(true);}});
+  function boardNotice(a,actions){
+    const live=noticeLive(a),scheduled=Date.parse(a.createdAt)>Date.now();
+    const status=live?"":scheduled?"Scheduled":"Expired";
+    const label=({mechanic:"Mechanics",supervisor:"Supervisors",all:"All staff",selected:"Selected staff"})[a.audience];
+    const langs=Object.keys(a.translations||{}).filter(k=>noticeLang[k]);
+    const preview=String(a.text||"View attachments").slice(0,90);
+    return '<article class="announce-row br-notice" data-board="'+esc(a.id)+'"><div class="br-line"><span class="br-tag '+esc(a.priority)+'">'+esc(status||a.priority)+'</span>'+
+      '<span class="hint">'+esc(label)+' · '+esc(a.author)+' · '+esc(qTime(a.createdAt))+(a.version>1?" · edited":"")+'</span>'+actions+'</div>'+
+      '<details data-read="'+esc(a.id)+'"><summary>'+esc(preview)+(a.text.length>90?"…":"")+'</summary>'+
+      (langs.length?'<select aria-label="Message language" class="br-locale"><option value="">Original</option>'+langs.map(k=>'<option value="'+k+'">'+noticeLang[k]+'</option>').join("")+'</select>':"")+
+      '<div class="announce-text" dir="auto">'+esc(a.text)+'</div>'+announcementAttachmentsHtml(a)+
+      (a.required&&a.addressed&&live&&!a.ack?'<button class="btn primary" data-ack="'+esc(a.id)+'">I acknowledge</button>':"")+'</details>'+
+      '<div class="br-line"><span class="hint" data-read-status>'+esc(boardLabel(a))+'</span>'+
+      (!isReadOnly()?'<button type="button" class="btn" data-report="'+esc(a.id)+'">Read receipts</button>':"")+'</div></article>';
+  }
+  function boardLabel(a){
+    return [a.required?(a.ack?"Acknowledged":"Acknowledgement required"):"",a.opened?"Opened "+qTime(a.opened):"",a.expires?"Expires "+qTime(a.expires):""].filter(Boolean).join(" · ");
+  }
+  async function markNotice(id,ack){
+    const a=notices.find(x=>x.id===id);
+    if(!a||!a.addressed||!noticeLive(a)||(ack?a.ack:a.opened))return;
+    try{
+      await branchCall("fm_board",ack?"ack":"open",{id,version:a.version});
+      a.opened=a.opened||new Date().toISOString();if(ack)a.ack=a.opened;
+      document.querySelectorAll('[data-board="'+id+'"]').forEach(row=>{
+        row.querySelector("[data-read-status]").textContent=boardLabel(a);
+        if(ack)row.querySelector("[data-ack]")?.remove();
+      });
+      if(ack)toast("Acknowledgement saved");
+    }catch{toast("Receipt not saved. Reopen the notice to retry.");}
+  }
+  document.addEventListener("toggle",e=>{if(e.target.open&&e.target.dataset?.read)markNotice(e.target.dataset.read,false);},true);
+  document.addEventListener("change",e=>{
+    if(!e.target.matches(".br-locale"))return;
+    const row=e.target.closest("[data-board]"), a=notices.find(n=>n.id===row.dataset.board);
+    if(a)row.querySelector(".announce-text").textContent=a.translations[e.target.value]||a.text;
+  });
+  document.addEventListener("click",async e=>{
+    const btn=e.target.closest("[data-ack],[data-report]");
+    if(!btn)return;
+    if(btn.dataset.ack)return markNotice(btn.dataset.ack,true);
+    try{
+      const rows=await branchCall("fm_board","report",{id:btn.dataset.report});
+      const ack=notices.find(n=>n.id===btn.dataset.report)?.required;
+      br("receiptRows").innerHTML='<p class="hint">'+rows.filter(r=>r.opened).length+' of '+rows.length+' opened'+(ack?' · '+rows.filter(r=>r.ack).length+' acknowledged':'')+'</p>'+
+        rows.map(r=>brRow(r.name,r.ack?"Acknowledged":r.opened?"Opened":"Not opened",r.ack?qTime(r.ack):r.opened?qTime(r.opened):"")).join("");
+      br("receiptDialog").showModal();
+    }catch{toast("Unable to load receipts");}
+  });
+  br("receiptClose").onclick=()=>br("receiptDialog").close();
 
   /* ============================== init ============================== */
   applySettingsSub(settingsSub, false);

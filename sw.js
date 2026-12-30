@@ -29,6 +29,10 @@ const alerts = {
   announcement: ['New announcement', 'Open Fleet Master to read the notice.'],
   leave: ['Leave approved', 'Open your leave plan to review the dates.'],
   shift: ['Shift changed', 'Check your updated schedule in Fleet Master.'],
+  'lube-tomorrow-open': ['Morning lube duty tomorrow', 'Check your assignment in Fleet Master.'],
+  'lube-tomorrow-close': ['Evening lube duty tomorrow', 'Check your assignment in Fleet Master.'],
+  'lube-today-open': ['Morning lube duty today', 'Open Fleet Master for your duty hours.'],
+  'lube-today-close': ['Evening lube duty today', 'Open Fleet Master for your duty hours.'],
   test: ['Notifications enabled', 'Fleet Master can now send alerts to this device.']
 };
 self.addEventListener('push', event => {
