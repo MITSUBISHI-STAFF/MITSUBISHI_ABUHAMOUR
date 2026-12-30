@@ -1868,6 +1868,22 @@
   .announce-file{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#26262a;color:#f4f4f5;text-decoration:none;font-size:11.5px;font-weight:700}
   .announce-file:hover{border-color:var(--brand);background:rgba(230,0,18,.1)}
   .announce-file-badge{font-size:8.5px;font-weight:900;background:#e60012;color:#fff;border-radius:4px;padding:2px 5px}
+  .note-form{margin:2px 0 12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+  .note-form textarea{
+    width:100%;box-sizing:border-box;resize:vertical;min-height:84px;
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    background:#0f0f11;color:var(--ink);font:inherit;font-size:13px;line-height:1.5;
+  }
+  .note-form textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,0,18,.15)}
+  .note-form-actions{display:flex;gap:8px;margin-top:8px}
+  .note-row{background:#1c1c1f;border:1px solid var(--line);border-left:3px solid #e60012;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .note-row:last-child{margin-bottom:0}
+  .note-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .note-head b{font-size:12.5px;color:#f4f4f5}
+  .note-meta{font-size:9.5px;color:var(--muted);font-weight:650}
+  .note-text{font-size:12.5px;line-height:1.55;color:#e4e4e7;margin-top:5px;white-space:pre-line;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+  .note-actions{display:flex;gap:6px;margin-top:8px}
+  .note-actions .btn{padding:4px 9px;font-size:10.5px}
   .home-team-leave #homeTeamLeave .home-leave-row{margin-bottom:6px}
   .home-team-leave #homeTeamLeave .home-leave-row:last-child{margin-bottom:0}
   .home-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
@@ -2297,6 +2313,18 @@
       <section class="panel card">
         <div class="home-card-head"><h2>Notice board</h2><span class="hint" id="announceCount"></span></div>
         <div id="announceList"></div>
+      </section>
+      <section class="panel card" id="notesCard">
+        <div class="home-card-head"><h2>Permanent notes</h2><span class="hint" id="noteCount"></span></div>
+        <form id="noteForm" class="note-form">
+          <div class="field"><label for="noteTitle">Title</label><input id="noteTitle" maxlength="80" placeholder="Note title"/></div>
+          <div class="field"><label for="noteText">Note</label><textarea id="noteText" rows="3" maxlength="2000" placeholder="Write an idea or something to save for later…"></textarea></div>
+          <div class="note-form-actions">
+            <button type="submit" class="btn primary" id="noteSave">Save note</button>
+            <button type="button" class="btn" id="noteCancel" hidden>Cancel</button>
+          </div>
+        </form>
+        <div id="noteList"></div>
       </section>
     </div>
   </div>
@@ -3261,8 +3289,7 @@
     return { jobs: jobs, hours: hours, days: days };
   }
 
-  /* ============================== inventory data ==============================
-     Abu Hamour branch only. The item list mirrors the monthly oil & lube sheet. */
+  /* ============================== inventory data =======================     Abu Hamour branch only. The item list mirrors the monthly oil & lube sheet. */
   var INV_MONTH_SEED = "2026-11";
   var INVENTORY_GROUPS = ["Engine Oil", "Brake Oil", "Grease", "Workshop / Other"];
   var INVENTORY_SEED = [
@@ -3389,6 +3416,7 @@
       /* Audit trail, soft-deleted items, leave requests and annual allowances. */
       audit: [],
       trash: [],
+      notes: [],
       leaveRequests: [],
       leaveSettings: { annual:30, casual:15, sick:15 },
       days: {},
@@ -3477,6 +3505,28 @@
         };
         if (typeof a.updatedAt === "string" && a.updatedAt) entry.updatedAt = a.updatedAt;
         s.announcements.push(entry);
+      });
+    }
+
+    /* Permanent notes on the Home → Announcements subtab. */
+    s.notes = [];
+    if (Array.isArray(data.notes)){
+      var seenNote = {};
+      data.notes.slice(-200).forEach(function(n){
+        if (!n || typeof n !== "object") return;
+        var text = String(n.text == null ? "" : n.text).replace(/\r\n?/g, "\n").trim().slice(0, 2000);
+        if (!text) return;
+        var nid = n.id ? String(n.id) : uid();
+        if (seenNote[nid]) nid = uid();
+        seenNote[nid] = true;
+        s.notes.push({
+          id: nid,
+          title: cleanText(n.title, 80) || "Note",
+          text: text,
+          author: cleanText(n.author, 60) || "Supervisor",
+          createdAt: typeof n.createdAt === "string" ? n.createdAt : new Date().toISOString(),
+          updatedAt: typeof n.updatedAt === "string" ? n.updatedAt : ""
+        });
       });
     }
 
@@ -4799,6 +4849,13 @@
     announceCancelEdit: document.getElementById("announceCancelEdit"),
     announceList: document.getElementById("announceList"),
     announceCount: document.getElementById("announceCount"),
+    noteForm: document.getElementById("noteForm"),
+    noteTitle: document.getElementById("noteTitle"),
+    noteText: document.getElementById("noteText"),
+    noteSave: document.getElementById("noteSave"),
+    noteCancel: document.getElementById("noteCancel"),
+    noteCount: document.getElementById("noteCount"),
+    noteList: document.getElementById("noteList"),
     homeDate: document.getElementById("homeDate"),
     homeDayStatus: document.getElementById("homeDayStatus"),
     homeTodayDate: document.getElementById("homeTodayDate"),
@@ -6561,7 +6618,42 @@
     if (!unique.length) return;
     try { await supa.storage.from(DOCS_BUCKET).remove(unique); } catch (err){ /* ignore cleanup errors */ }
   }
+  var editingNoteId = null;
+  function resetNoteForm(){
+    editingNoteId = null;
+    if (el.noteTitle) el.noteTitle.value = "";
+    if (el.noteText) el.noteText.value = "";
+    if (el.noteSave) el.noteSave.textContent = "Save note";
+    if (el.noteCancel) el.noteCancel.hidden = true;
+  }
+  function renderNotes(){
+    if (!el.noteList) return;
+    var ro = isReadOnly();
+    if (el.noteForm) el.noteForm.hidden = ro;
+    var notes = (state.notes || []).slice().sort(function(a, b){
+      var at = a.updatedAt || a.createdAt || "";
+      var bt = b.updatedAt || b.createdAt || "";
+      return String(bt).localeCompare(String(at));
+    });
+    if (el.noteCount) el.noteCount.textContent = notes.length + " note" + (notes.length === 1 ? "" : "s");
+    if (!notes.length){
+      el.noteList.innerHTML = '<p class="hint">No permanent notes yet.' + (ro ? "" : " Save an idea or reminder above.") + '</p>';
+      return;
+    }
+    el.noteList.innerHTML = notes.map(function(n){
+      var when = "";
+      try { when = new Date(n.updatedAt || n.createdAt).toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" }); } catch (err){}
+      return '<div class="note-row">' +
+        '<div class="note-head"><b>' + esc(n.title || "Note") + '</b><span class="note-meta">' + esc(n.author || "Supervisor") + ' · ' + esc(when) + '</span></div>' +
+        '<div class="note-text">' + esc(n.text) + '</div>' +
+        (ro ? "" : '<div class="note-actions"><button type="button" class="btn" data-note-edit="' + esc(n.id) + '">Edit</button>' +
+          '<button type="button" class="btn danger" data-note-del="' + esc(n.id) + '">Delete</button></div>') +
+      '</div>';
+    }).join("");
+  }
+
   function renderAnnouncements(){
+    renderNotes();
     if (!el.announceList) return;
     var ro = isReadOnly();
     if (announceEditId && (ro || !announcementById(announceEditId))){
@@ -8007,6 +8099,11 @@
       if (month.items.some(function(it){ return it.id === data.item.id; })) data.item.id = uid();
       month.items.push(data.item);
       addAudit("Restored inventory item", data.item.name + " · " + invMonthLabel(data.monthKey));
+    } else if (item.kind === "note"){
+      if (!data.text){ toast("The saved note is incomplete"); return; }
+      if (state.notes.some(function(n){ return n.id === data.id; })) data.id = uid();
+      state.notes.push(data);
+      addAudit("Restored note", data.title || "Note");
     } else if (item.kind === "holiday"){
       if (!data.start){ toast("The saved holiday is incomplete"); return; }
       if (state.holidays.some(function(h){ return h.id === data.id; })) data.id = uid();
@@ -12920,6 +13017,65 @@
       renderAnnouncementComposerState();
     }
   });
+  if (el.noteForm) el.noteForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (isReadOnly()) return;
+    var text = String(el.noteText ? el.noteText.value : "").replace(/\r\n?/g, "\n").trim().slice(0, 2000);
+    if (!text){ toast("Write the note first"); if (el.noteText) el.noteText.focus(); return; }
+    var title = cleanText(el.noteTitle ? el.noteTitle.value : "", 80) || "Note";
+    if (!Array.isArray(state.notes)) state.notes = [];
+    if (editingNoteId){
+      var note = state.notes.filter(function(n){ return n.id === editingNoteId; })[0];
+      if (note){
+        note.title = title;
+        note.text = text;
+        note.updatedAt = new Date().toISOString();
+        addAudit("Updated note", title);
+        toast("Note updated");
+      }
+    } else {
+      state.notes.push({
+        id: uid(), title: title, text: text, author: currentActorName(),
+        createdAt: new Date().toISOString(), updatedAt: ""
+      });
+      addAudit("Saved note", title);
+      toast("Note saved");
+    }
+    resetNoteForm();
+    commit();
+    renderNotes();
+  });
+  if (el.noteCancel) el.noteCancel.addEventListener("click", function(){ resetNoteForm(); });
+  if (el.noteList) el.noteList.addEventListener("click", async function(e){
+    var edit = e.target && e.target.closest ? e.target.closest("[data-note-edit]") : null;
+    var del = e.target && e.target.closest ? e.target.closest("[data-note-del]") : null;
+    if (edit){
+      if (isReadOnly()) return;
+      var note = (state.notes || []).filter(function(n){ return n.id === edit.getAttribute("data-note-edit"); })[0];
+      if (!note) return;
+      editingNoteId = note.id;
+      if (el.noteTitle) el.noteTitle.value = note.title || "";
+      if (el.noteText) el.noteText.value = note.text || "";
+      if (el.noteSave) el.noteSave.textContent = "Update note";
+      if (el.noteCancel) el.noteCancel.hidden = false;
+      if (el.noteForm && el.noteForm.scrollIntoView) el.noteForm.scrollIntoView({ behavior:"smooth", block:"center" });
+      if (el.noteText) el.noteText.focus();
+    } else if (del){
+      if (isReadOnly()) return;
+      var id = del.getAttribute("data-note-del");
+      var item = (state.notes || []).filter(function(n){ return n.id === id; })[0];
+      if (!item) return;
+      if (!(await askConfirm("Delete note “" + (item.title || "Note") + "”?\n\nYou can restore it from Settings → Activity.", { title:"Delete note?" }))) return;
+      addTrash("note", item.title || "Note", item);
+      addAudit("Deleted note", item.title || "Note");
+      state.notes = (state.notes || []).filter(function(n){ return n.id !== id; });
+      if (editingNoteId === id) resetNoteForm();
+      commit();
+      renderNotes();
+      toast("Note deleted");
+    }
+  });
+
   if (el.homeLubeWeek) el.homeLubeWeek.addEventListener("click", jumpToLube);
   if (el.sfInput) el.sfInput.addEventListener("change", function(){
     state.successfactorsUrl = cleanText(el.sfInput.value, 300);
