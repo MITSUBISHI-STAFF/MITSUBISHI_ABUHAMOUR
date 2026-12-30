@@ -342,19 +342,19 @@
   .leave-type-chips{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
   .leave-type-edit{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
   .leave-request-form{margin:8px 0 12px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
-  #leavePastPanel .leave-past-toggle{
+  #leavePastPanel .leave-past-toggle,#overtimePanel .leave-past-toggle{
     display:inline-flex;align-items:center;gap:8px;
     margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;
     letter-spacing:inherit;text-align:left;cursor:pointer;
   }
-  #leavePastPanel .leave-past-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
-  #leavePastPanel .leave-past-chevron{
+  #leavePastPanel .leave-past-toggle:focus-visible,#overtimePanel .leave-past-toggle:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
+  #leavePastPanel .leave-past-chevron,#overtimePanel .leave-past-chevron{
     width:6px;height:6px;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;
     transform:rotate(45deg);transition:transform .16s ease;margin-top:-2px;opacity:.85;
   }
-  #leavePastPanel .leave-past-toggle[aria-expanded="true"] .leave-past-chevron{transform:rotate(-135deg);margin-top:3px}
-  #leavePastPanel:not(.is-open) .leave-panel-head{margin-bottom:0}
-  #leavePastPanel:not(.is-open) .leave-panel-head .hint{display:none}
+  #leavePastPanel .leave-past-toggle[aria-expanded="true"] .leave-past-chevron,#overtimePanel .leave-past-toggle[aria-expanded="true"] .leave-past-chevron{transform:rotate(-135deg);margin-top:3px}
+  #leavePastPanel:not(.is-open) .leave-panel-head,#overtimePanel:not(.is-open) .leave-panel-head{margin-bottom:0}
+  #leavePastPanel:not(.is-open) .leave-panel-head .hint,#overtimePanel:not(.is-open) .leave-panel-head .hint{display:none}
   .req-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;background:#1c1c1f;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:12px}
   .req-row:last-child{margin-bottom:0}
   .req-row b{color:#f4f4f5}
@@ -363,6 +363,7 @@
   .req-status.approved{background:rgba(16,185,129,.16);color:#6ee7b7}
   .req-status.rejected{background:rgba(244,63,94,.16);color:#fda4af}
   .req-status.pending{background:rgba(245,158,11,.16);color:#fcd34d}
+  .ot-hours{font-size:10px;font-weight:800;color:#6ee7b7;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);border-radius:999px;padding:2px 7px;white-space:nowrap}
   .req-actions{display:flex;gap:5px;margin-left:auto}
   .req-actions .btn{padding:4px 8px;font-size:10px}
   .leave-allowance-row{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
@@ -2422,6 +2423,12 @@
         <form id="noteForm" class="note-form">
           <div class="field"><label for="noteTitle">Title</label><input id="noteTitle" maxlength="80" placeholder="Note title"/></div>
           <div class="field"><label for="noteText">Note</label><textarea id="noteText" rows="3" maxlength="2000" placeholder="Write an idea or something to save for later…"></textarea></div>
+          <div class="announce-attach-row">
+            <label class="btn" for="noteFile">Attach JPG, PNG or PDF</label>
+            <input type="file" id="noteFile" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple hidden/>
+            <span class="announce-file-name" id="noteFileName">No files attached</span>
+          </div>
+          <div class="announce-preview" id="notePreview"></div>
           <div class="note-form-actions">
             <button type="submit" class="btn primary" id="noteSave">Save note</button>
             <button type="button" class="btn" id="noteCancel" hidden>Cancel</button>
@@ -2705,7 +2712,7 @@
                 <span class="leave-past-chevron" aria-hidden="true"></span>
               </button>
             </h2>
-            <p class="hint">Finished leave is moved here automatically so the current list stays clear. Type changes and removals work the same as above.</p>
+            <p class="hint">Finished leave for <span id="leavePastMonth"></span> is moved here automatically so the current list stays clear. Type changes and removals work the same as above.</p>
           </div>
         </div>
         <div class="leave-table-wrap" id="leavePastBody" hidden>
@@ -2723,6 +2730,35 @@
             </thead>
             <tbody id="leavePastRows"></tbody>
           </table>
+        </div>
+      </section>
+
+      <section class="panel leave-panel" id="overtimePanel">
+        <div class="leave-panel-head">
+          <div>
+            <h2 id="overtimeTitle">
+              <button type="button" class="leave-past-toggle" id="overtimeToggle" aria-expanded="false" aria-controls="overtimeBody" title="Show or hide overtime">
+                <span>Overtime</span>
+                <span class="count-badge" id="overtimeCount">0</span>
+                <span class="leave-past-chevron" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <p class="hint">Mechanics staying overtime in <span id="overtimeMonth"></span>. <span id="overtimeTotal"></span></p>
+          </div>
+        </div>
+        <div id="overtimeBody" hidden>
+          <form id="overtimeForm" class="leave-request-form">
+            <div class="leave-grid">
+              <div class="field"><label for="otMech">Mechanic</label><select id="otMech"></select></div>
+              <div class="field"><label for="otHours">Overtime hours</label><input id="otHours" type="number" min="0.25" max="24" step="0.25" placeholder="e.g. 2" required/></div>
+            </div>
+            <div class="leave-grid">
+              <div class="field"><label for="otDate">Date</label><input type="date" id="otDate" required/></div>
+              <div class="field"><label for="otNote">Note (optional)</label><input id="otNote" maxlength="160" placeholder="Reason or job"/></div>
+            </div>
+            <button class="btn primary" type="submit">Add overtime</button>
+          </form>
+          <div id="overtimeList"></div>
         </div>
       </section>
 
@@ -3520,6 +3556,7 @@
       audit: [],
       trash: [],
       notes: [],
+      overtime: [],
       leaveRequests: [],
       leaveSettings: { annual:30, casual:15, sick:15 },
       days: {},
@@ -3618,7 +3655,8 @@
       data.notes.slice(-200).forEach(function(n){
         if (!n || typeof n !== "object") return;
         var text = String(n.text == null ? "" : n.text).replace(/\r\n?/g, "\n").trim().slice(0, 2000);
-        if (!text) return;
+        var noteAtts = announcementAttachments(n).map(cloneAnnouncementAttachment);
+        if (!text && !noteAtts.length) return;
         var nid = n.id ? String(n.id) : uid();
         if (seenNote[nid]) nid = uid();
         seenNote[nid] = true;
@@ -3628,7 +3666,9 @@
           text: text,
           author: cleanText(n.author, 60) || "Supervisor",
           createdAt: typeof n.createdAt === "string" ? n.createdAt : new Date().toISOString(),
-          updatedAt: typeof n.updatedAt === "string" ? n.updatedAt : ""
+          updatedAt: typeof n.updatedAt === "string" ? n.updatedAt : "",
+          attachments: noteAtts,
+          attachment: noteAtts[0] || null
         });
       });
     }
@@ -3753,6 +3793,29 @@
           requestedBy: cleanText(r.requestedBy, 60) || "Staff",
           decidedAt: typeof r.decidedAt === "string" ? r.decidedAt : "",
           decidedBy: cleanText(r.decidedBy, 60)
+        });
+      });
+    }
+
+    /* Mechanic overtime entries, filtered by month in the Leave Plan. */
+    s.overtime = [];
+    if (Array.isArray(data.overtime)){
+      data.overtime.slice(-500).forEach(function(o){
+        if (!o || typeof o !== "object") return;
+        var mechId = o.mechId != null ? String(o.mechId) : "";
+        if (!validIds[mechId]) return;
+        var date = typeof o.date === "string" ? o.date : "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+        var hours = Number(o.hours);
+        if (!isFinite(hours) || hours <= 0) return;
+        s.overtime.push({
+          id: o.id ? String(o.id) : uid(),
+          mechId: mechId,
+          date: date,
+          hours: Math.round(hours * 100) / 100,
+          note: cleanText(o.note, 160),
+          createdAt: typeof o.createdAt === "string" ? o.createdAt : new Date().toISOString(),
+          createdBy: cleanText(o.createdBy, 60) || "Supervisor"
         });
       });
     }
@@ -4763,6 +4826,19 @@
     allowCasual: document.getElementById("allowCasual"),
     allowSick: document.getElementById("allowSick"),
     leaveBalanceRows: document.getElementById("leaveBalanceRows"),
+    leavePastMonth: document.getElementById("leavePastMonth"),
+    overtimePanel: document.getElementById("overtimePanel"),
+    overtimeToggle: document.getElementById("overtimeToggle"),
+    overtimeBody: document.getElementById("overtimeBody"),
+    overtimeCount: document.getElementById("overtimeCount"),
+    overtimeMonth: document.getElementById("overtimeMonth"),
+    overtimeTotal: document.getElementById("overtimeTotal"),
+    overtimeForm: document.getElementById("overtimeForm"),
+    otMech: document.getElementById("otMech"),
+    otHours: document.getElementById("otHours"),
+    otDate: document.getElementById("otDate"),
+    otNote: document.getElementById("otNote"),
+    overtimeList: document.getElementById("overtimeList"),
     leavePastPanel: document.getElementById("leavePastPanel"),
     leavePastToggle: document.getElementById("leavePastToggle"),
     leavePastBody: document.getElementById("leavePastBody"),
@@ -4955,6 +5031,9 @@
     noteForm: document.getElementById("noteForm"),
     noteTitle: document.getElementById("noteTitle"),
     noteText: document.getElementById("noteText"),
+    noteFile: document.getElementById("noteFile"),
+    noteFileName: document.getElementById("noteFileName"),
+    notePreview: document.getElementById("notePreview"),
     noteSave: document.getElementById("noteSave"),
     noteCancel: document.getElementById("noteCancel"),
     noteCount: document.getElementById("noteCount"),
@@ -6722,8 +6801,64 @@
     try { await supa.storage.from(DOCS_BUCKET).remove(unique); } catch (err){ /* ignore cleanup errors */ }
   }
   var editingNoteId = null;
+  var noteDraftFiles = [];
+  var noteDraftAttachments = [];
+  var noteDraftRemoved = [];
+  function notePreviewRevoke(entry){
+    if (entry && entry.previewUrl){ try { URL.revokeObjectURL(entry.previewUrl); } catch (err){ /* ignore */ } }
+  }
+  function resetNoteDraft(){
+    noteDraftFiles.forEach(notePreviewRevoke);
+    noteDraftFiles = [];
+    noteDraftAttachments = [];
+    noteDraftRemoved = [];
+    if (el.noteFile) el.noteFile.value = "";
+  }
+  function renderNoteDraft(){
+    var count = noteDraftAttachments.length + noteDraftFiles.length;
+    if (el.noteFileName) el.noteFileName.textContent = count ? count + (count === 1 ? " file attached" : " files attached") : "No files attached";
+    if (!el.notePreview) return;
+    var rows = [];
+    noteDraftAttachments.forEach(function(att, idx){
+      var raw = safeUrl(att.url);
+      var thumb = raw && String(att.type || "").toLowerCase().indexOf("image/") === 0
+        ? '<img src="' + esc(raw) + '" alt=""/>' : '<span class="announce-draft-badge">PDF</span>';
+      rows.push('<div class="announce-draft-item">' + thumb +
+        '<span class="announce-draft-copy"><b>' + esc(att.name || "Attachment") + '</b><span>Attached' + (att.size ? " · " + esc(fmtBytes(att.size)) : "") + '</span></span>' +
+        '<button type="button" class="announce-draft-remove" data-note-remove="existing" data-index="' + idx + '">Remove</button></div>');
+    });
+    noteDraftFiles.forEach(function(entry, idx){
+      var file = entry.file, kind = announceFileKind(file);
+      var thumb = kind.image && entry.previewUrl
+        ? '<img src="' + esc(entry.previewUrl) + '" alt=""/>' : '<span class="announce-draft-badge">' + (kind.pdf ? "PDF" : "FILE") + '</span>';
+      rows.push('<div class="announce-draft-item">' + thumb +
+        '<span class="announce-draft-copy"><b>' + esc(file.name || "File") + '</b><span>' + (kind.image ? "Image" : "PDF") + ' · ' + esc(fmtBytes(file.size)) + ' · new</span></span>' +
+        '<button type="button" class="announce-draft-remove" data-note-remove="new" data-index="' + idx + '">Remove</button></div>');
+    });
+    el.notePreview.innerHTML = rows.length ? '<div class="announce-draft-list">' + rows.join("") + '</div>' : "";
+  }
+  function addNoteFiles(fileList){
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    var total = noteDraftAttachments.length + noteDraftFiles.length;
+    var skippedType = false, skippedSize = false, skippedMax = false;
+    files.forEach(function(file){
+      var kind = announceFileKind(file);
+      if (!kind.image && !kind.pdf){ skippedType = true; return; }
+      if (file.size > 15 * 1024 * 1024){ skippedSize = true; return; }
+      if (total >= ANNOUNCE_MAX_FILES){ skippedMax = true; return; }
+      noteDraftFiles.push({ file: file, previewUrl: kind.image ? URL.createObjectURL(file) : "" });
+      total++;
+    });
+    if (el.noteFile) el.noteFile.value = "";
+    if (skippedType) toast("Only JPG, PNG or PDF files are allowed");
+    else if (skippedSize) toast("Each file must be under 15 MB");
+    else if (skippedMax) toast("You can attach up to " + ANNOUNCE_MAX_FILES + " files");
+    renderNoteDraft();
+  }
   function resetNoteForm(){
     editingNoteId = null;
+    resetNoteDraft();
     if (el.noteTitle) el.noteTitle.value = "";
     if (el.noteText) el.noteText.value = "";
     if (el.noteSave) el.noteSave.textContent = "Save note";
@@ -6748,7 +6883,8 @@
       try { when = new Date(n.updatedAt || n.createdAt).toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" }); } catch (err){}
       return '<div class="note-row">' +
         '<div class="note-head"><b>' + esc(n.title || "Note") + '</b><span class="note-meta">' + esc(n.author || "Supervisor") + ' · ' + esc(when) + '</span></div>' +
-        '<div class="note-text">' + esc(n.text) + '</div>' +
+        (n.text ? '<div class="note-text">' + esc(n.text) + '</div>' : "") +
+        announcementAttachmentsHtml(n) +
         (ro ? "" : '<div class="note-actions"><button type="button" class="btn" data-note-edit="' + esc(n.id) + '">Edit</button>' +
           '<button type="button" class="btn danger" data-note-del="' + esc(n.id) + '">Delete</button></div>') +
       '</div>';
@@ -8202,6 +8338,12 @@
       if (month.items.some(function(it){ return it.id === data.item.id; })) data.item.id = uid();
       month.items.push(data.item);
       addAudit("Restored inventory item", data.item.name + " · " + invMonthLabel(data.monthKey));
+    } else if (item.kind === "overtime"){
+      if (!data.mechId || !mechById(data.mechId) || !data.date || !(Number(data.hours) > 0)){ toast("The saved overtime entry is incomplete"); return; }
+      if ((state.overtime || []).some(function(o){ return o.id === data.id; })) data.id = uid();
+      if (!Array.isArray(state.overtime)) state.overtime = [];
+      state.overtime.push(data);
+      addAudit("Restored overtime", (mechById(data.mechId) || {}).name + " · " + data.date);
     } else if (item.kind === "note"){
       if (!data.text){ toast("The saved note is incomplete"); return; }
       if (state.notes.some(function(n){ return n.id === data.id; })) data.id = uid();
@@ -9739,9 +9881,57 @@
     toast(approve ? "Leave request approved" : "Leave request rejected");
   }
 
+  function renderLeaveOvertime(){
+    if (!el.overtimeList) return;
+    var ro = isReadOnly();
+    var y = cursor.getFullYear(), m = cursor.getMonth();
+    var monthKey = y + "-" + pad(m + 1);
+    var monthLabel = shiftMonthLabel(cursor);
+    if (el.overtimeMonth) el.overtimeMonth.textContent = monthLabel;
+    if (el.leavePastMonth) el.leavePastMonth.textContent = monthLabel;
+    if (el.overtimeForm) el.overtimeForm.hidden = ro;
+
+    if (el.otMech){
+      var current = el.otMech.value;
+      var mechs = state.mechanics.filter(function(x){ return x.active; });
+      el.otMech.innerHTML = mechs.map(function(x){ return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join("");
+      if (current && mechs.some(function(x){ return x.id === current; })) el.otMech.value = current;
+    }
+    if (el.otDate){
+      var isCurrentMonth = y === TODAY.getFullYear() && m === TODAY.getMonth();
+      var defaultDate = isCurrentMonth ? iso(TODAY) : (y + "-" + pad(m + 1) + "-01");
+      if (!el.otDate.value || el.otDate.value.slice(0, 7) !== monthKey) el.otDate.value = defaultDate;
+    }
+
+    var entries = (state.overtime || []).filter(function(o){ return String(o.date || "").slice(0, 7) === monthKey; })
+      .sort(function(a, b){
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+      });
+    var total = entries.reduce(function(sum, o){ return sum + (Number(o.hours) || 0); }, 0);
+    if (el.overtimeCount) el.overtimeCount.textContent = String(entries.length);
+    if (el.overtimeTotal) el.overtimeTotal.textContent = entries.length ? "Total: " + fmtHours(total) + " h" : "";
+    if (!entries.length){
+      el.overtimeList.innerHTML = '<p class="hint">No overtime recorded for ' + esc(monthLabel) + '.</p>';
+      return;
+    }
+    el.overtimeList.innerHTML = entries.map(function(o){
+      var mech = mechById(o.mechId);
+      return '<div class="req-row">' +
+        '<span class="dot" style="background:' + (mech ? mech.color : "#e60012") + '"></span>' +
+        '<b>' + esc(mech ? mech.name : "Mechanic") + '</b>' +
+        '<span>' + esc(fmtFullDate(o.date)) + '</span>' +
+        '<span class="ot-hours">' + esc(fmtHours(o.hours)) + ' h</span>' +
+        (o.note ? '<span class="req-note">' + esc(o.note) + '</span>' : "") +
+        (ro ? "" : '<span class="req-actions"><button type="button" class="btn danger" data-ot-del="' + esc(o.id) + '">Remove</button></span>') +
+      '</div>';
+    }).join("");
+  }
+
   function renderLeaveSection(){
     if (!el.leaveRows) return;
-    var sig = dataVersion + "|" + iso(TODAY) + "|" + (isReadOnly() ? "read-only" : "edit");
+    var viewMonthKey = cursor.getFullYear() + "-" + pad(cursor.getMonth() + 1);
+    var sig = dataVersion + "|" + iso(TODAY) + "|" + viewMonthKey + "|" + (isReadOnly() ? "read-only" : "edit");
     if (sig === leaveRenderSig) return;
     leaveRenderSig = sig;
     var ro = isReadOnly();
@@ -9799,7 +9989,7 @@
     }
 
     var activeItems = items.filter(function(l){ return l.end >= todayKey; });
-    var pastItems = items.filter(function(l){ return l.end < todayKey; }).reverse();
+    var pastItems = items.filter(function(l){ return l.end < todayKey && l.end.slice(0, 7) === viewMonthKey; }).reverse();
     if (el.leavePanelCount) el.leavePanelCount.textContent = activeItems.length;
 
     function leaveRowHtml(l){
@@ -9842,6 +10032,7 @@
     if (el.leavePastPanel) el.leavePastPanel.hidden = !pastItems.length;
     if (el.leavePastCount) el.leavePastCount.textContent = pastItems.length;
     if (el.leavePastRows) el.leavePastRows.innerHTML = pastItems.map(leaveRowHtml).join("");
+    renderLeaveOvertime();
   }
 
 
@@ -10255,6 +10446,7 @@
       renderLeaveSection();
       renderLeaveRequests();
       renderLeaveBalances();
+      renderLeaveOvertime();
       renderCoverage();
     } else if (currentView === "productivity"){
       renderProductivity();
@@ -12052,7 +12244,7 @@
       renderScheduleBundle();
     }
     if (timesheet) renderTimesheet();
-    if (leave){ renderLeaveSection(); renderLeaveRequests(); renderLeaveBalances(); renderCoverage(); }
+    if (leave){ renderLeaveSection(); renderLeaveRequests(); renderLeaveBalances(); renderLeaveOvertime(); renderCoverage(); }
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
     if (sales){
@@ -12633,6 +12825,57 @@
   }
 
 
+  if (el.overtimeToggle && el.overtimeBody){
+    el.overtimeToggle.addEventListener("click", function(){
+      var open = el.overtimeBody.hidden;
+      el.overtimeBody.hidden = !open;
+      el.overtimeToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (el.overtimePanel) el.overtimePanel.classList.toggle("is-open", open);
+    });
+  }
+  if (el.overtimeForm) el.overtimeForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (isReadOnly()) return;
+    var mechId = el.otMech ? el.otMech.value : "";
+    var date = el.otDate ? el.otDate.value : "";
+    var hours = Number(el.otHours ? el.otHours.value : 0);
+    if (!mechId || !date){ toast("Pick a mechanic and a date"); return; }
+    if (!isFinite(hours) || hours <= 0 || hours > 24){ toast("Enter overtime hours between 0.25 and 24"); return; }
+    var monthKey = cursor.getFullYear() + "-" + pad(cursor.getMonth() + 1);
+    if (date.slice(0, 7) !== monthKey){
+      toast("Choose a date in " + shiftMonthLabel(cursor));
+      return;
+    }
+    if (!Array.isArray(state.overtime)) state.overtime = [];
+    state.overtime.push({
+      id: uid(), mechId: mechId, date: date, hours: Math.round(hours * 100) / 100,
+      note: el.otNote ? cleanText(el.otNote.value, 160) : "",
+      createdAt: new Date().toISOString(), createdBy: currentActorName()
+    });
+    addAudit("Added overtime", (mechById(mechId) || {}).name + " · " + date + " · " + fmtHours(hours) + " h");
+    if (el.otHours) el.otHours.value = "";
+    if (el.otNote) el.otNote.value = "";
+    commit();
+    renderLeaveOvertime();
+    toast("Overtime added");
+  });
+  if (el.overtimeList) el.overtimeList.addEventListener("click", async function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-ot-del]") : null;
+    if (!btn || isReadOnly()) return;
+    var id = btn.getAttribute("data-ot-del");
+    var item = (state.overtime || []).filter(function(o){ return o.id === id; })[0];
+    if (!item) return;
+    var mech = mechById(item.mechId);
+    if (!(await askConfirm("Remove overtime for " + (mech ? mech.name : "mechanic") + " on " + fmtFullDate(item.date) +
+        " (" + fmtHours(item.hours) + " h)?", { title:"Remove overtime?" }))) return;
+    addTrash("overtime", (mech ? mech.name : "Mechanic") + " · " + item.date + " · " + fmtHours(item.hours) + " h", item);
+    addAudit("Removed overtime", (mech ? mech.name : "Mechanic") + " · " + item.date);
+    state.overtime = (state.overtime || []).filter(function(o){ return o.id !== id; });
+    commit();
+    renderLeaveOvertime();
+    toast("Overtime removed — can be restored from Settings → Activity");
+  });
+
   if (el.leaveRequestForm) el.leaveRequestForm.addEventListener("submit", function(e){
     e.preventDefault();
     if (isReadOnly()) return;
@@ -13120,33 +13363,77 @@
       renderAnnouncementComposerState();
     }
   });
-  if (el.noteForm) el.noteForm.addEventListener("submit", function(e){
+  if (el.noteFile) el.noteFile.addEventListener("change", function(){ addNoteFiles(el.noteFile.files); });
+  if (el.notePreview) el.notePreview.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-note-remove]") : null;
+    if (!btn) return;
+    var kind = btn.getAttribute("data-note-remove");
+    var idx = Number(btn.getAttribute("data-index"));
+    if (!isFinite(idx) || idx < 0) return;
+    if (kind === "existing"){
+      var att = noteDraftAttachments[idx];
+      if (att){
+        noteDraftAttachments.splice(idx, 1);
+        noteDraftRemoved.push(cloneAnnouncementAttachment(att));
+      }
+    } else {
+      var entry = noteDraftFiles[idx];
+      if (entry){ noteDraftFiles.splice(idx, 1); notePreviewRevoke(entry); }
+    }
+    renderNoteDraft();
+  });
+  if (el.noteForm) el.noteForm.addEventListener("submit", async function(e){
     e.preventDefault();
     if (isReadOnly()) return;
     var text = String(el.noteText ? el.noteText.value : "").replace(/\r\n?/g, "\n").trim().slice(0, 2000);
-    if (!text){ toast("Write the note first"); if (el.noteText) el.noteText.focus(); return; }
+    if (!text && !noteDraftAttachments.length && !noteDraftFiles.length){
+      toast("Write the note or attach a file first");
+      if (el.noteText) el.noteText.focus();
+      return;
+    }
     var title = cleanText(el.noteTitle ? el.noteTitle.value : "", 80) || "Note";
     if (!Array.isArray(state.notes)) state.notes = [];
-    if (editingNoteId){
-      var note = state.notes.filter(function(n){ return n.id === editingNoteId; })[0];
-      if (note){
-        note.title = title;
-        note.text = text;
-        note.updatedAt = new Date().toISOString();
-        addAudit("Updated note", title);
-        toast("Note updated");
+    var btn = el.noteSave;
+    var oldLabel = btn ? btn.textContent : "";
+    if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
+    var uploaded = [];
+    try {
+      for (var i = 0; i < noteDraftFiles.length; i++){
+        uploaded.push(await uploadAnnouncementFile(noteDraftFiles[i].file));
       }
-    } else {
-      state.notes.push({
-        id: uid(), title: title, text: text, author: currentActorName(),
-        createdAt: new Date().toISOString(), updatedAt: ""
-      });
-      addAudit("Saved note", title);
-      toast("Note saved");
+      var finalAttachments = noteDraftAttachments.map(cloneAnnouncementAttachment).concat(uploaded);
+      if (editingNoteId){
+        var note = state.notes.filter(function(n){ return n.id === editingNoteId; })[0];
+        if (note){
+          note.title = title;
+          note.text = text;
+          note.updatedAt = new Date().toISOString();
+          note.attachments = finalAttachments;
+          note.attachment = finalAttachments[0] || null;
+          addAudit("Updated note", title);
+          toast("Note updated");
+        }
+      } else {
+        state.notes.push({
+          id: uid(), title: title, text: text, author: currentActorName(),
+          createdAt: new Date().toISOString(), updatedAt: "",
+          attachments: finalAttachments,
+          attachment: finalAttachments[0] || null
+        });
+        addAudit("Saved note", title);
+        toast("Note saved");
+      }
+      resetNoteForm();
+      commit();
+      renderNotes();
+    } catch (err){
+      for (var u = 0; u < uploaded.length; u++){
+        try { await supa.storage.from(DOCS_BUCKET).remove([uploaded[u].path]); } catch (cleanupErr){ /* ignore */ }
+      }
+      toast("Could not save note: " + (err && err.message ? err.message : err));
+    } finally {
+      if (btn){ btn.disabled = false; btn.textContent = editingNoteId ? "Update note" : "Save note"; }
     }
-    resetNoteForm();
-    commit();
-    renderNotes();
   });
   if (el.noteCancel) el.noteCancel.addEventListener("click", function(){ resetNoteForm(); });
   if (el.noteList) el.noteList.addEventListener("click", async function(e){
@@ -13157,9 +13444,12 @@
       var note = (state.notes || []).filter(function(n){ return n.id === edit.getAttribute("data-note-edit"); })[0];
       if (!note) return;
       editingNoteId = note.id;
+      resetNoteDraft();
+      noteDraftAttachments = announcementAttachments(note).map(cloneAnnouncementAttachment);
       if (el.noteTitle) el.noteTitle.value = note.title || "";
       if (el.noteText) el.noteText.value = note.text || "";
       if (el.noteSave) el.noteSave.textContent = "Update note";
+      renderNoteDraft();
       if (el.noteCancel) el.noteCancel.hidden = false;
       if (el.noteForm && el.noteForm.scrollIntoView) el.noteForm.scrollIntoView({ behavior:"smooth", block:"center" });
       if (el.noteText) el.noteText.focus();
