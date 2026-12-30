@@ -364,6 +364,11 @@
   .req-status.rejected{background:rgba(244,63,94,.16);color:#fda4af}
   .req-status.pending{background:rgba(245,158,11,.16);color:#fcd34d}
   .ot-hours{font-size:10px;font-weight:800;color:#6ee7b7;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);border-radius:999px;padding:2px 7px;white-space:nowrap}
+  .overtime-form{display:flex;flex-direction:column;gap:10px}
+  .overtime-form .field{margin:0}
+  .overtime-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .overtime-form > .btn{align-self:flex-start;margin-top:2px}
+  @media (max-width:520px){.overtime-row{grid-template-columns:1fr}}
   .req-actions{display:flex;gap:5px;margin-left:auto}
   .req-actions .btn{padding:4px 8px;font-size:10px}
   .leave-allowance-row{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
@@ -1592,6 +1597,19 @@
   .lp-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
   .lp-top h2{font-size:18px;font-weight:800;letter-spacing:-.02em}
   .lp-top .hint{max-width:820px;margin-top:4px}
+  .lp-top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .leave-balance-overlay{position:fixed;inset:0;z-index:170;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.62);backdrop-filter:blur(3px)}
+  .leave-balance-overlay[hidden]{display:none}
+  .leave-balance-modal{
+    width:min(900px,100%);max-height:86vh;overflow:auto;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;padding:16px 18px;
+    box-shadow:0 30px 80px -26px rgba(0,0,0,.85);
+  }
+  .leave-balance-modal .hint{margin:2px 0 10px}
+  @media (max-width:780px){
+    .leave-balance-overlay{padding:10px}
+    .leave-balance-modal{padding:14px;max-height:90vh}
+  }
   .lp-stats{display:flex;gap:8px;flex-wrap:wrap}
   .lp-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 12px;min-width:92px;box-shadow:var(--shadow)}
   .lp-stat b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#fff}
@@ -2631,7 +2649,10 @@
       <h2>Staff leave plan</h2>
       <p class="hint">Leave for every mechanic and office staff member. Mechanics on leave are automatically removed from shifts, lube duty and quality testing for those dates; office staff are recorded here for the branch record.</p>
     </div>
-    <div class="lp-stats" id="lpStats"></div>
+    <div class="lp-top-right">
+      <button type="button" class="btn" id="leaveBalanceBtn">Leave balances</button>
+      <div class="lp-stats" id="lpStats"></div>
+    </div>
   </div>
   <div class="lp-grid">
     <div class="lp-left">
@@ -2767,34 +2788,17 @@
           </div>
         </div>
         <div id="overtimeBody" hidden>
-          <form id="overtimeForm" class="leave-request-form">
-            <div class="leave-grid">
-              <div class="field"><label for="otMech">Mechanic</label><select id="otMech"></select></div>
+          <form id="overtimeForm" class="leave-request-form overtime-form">
+            <div class="field"><label for="otMech">Mechanic</label><select id="otMech"></select></div>
+            <div class="overtime-row">
+              <div class="field"><label for="otDate">Date</label><input type="date" id="otDate" required/></div>
               <div class="field"><label for="otHours">Overtime hours</label><input id="otHours" type="number" min="0.25" max="24" step="0.25" placeholder="e.g. 2" required/></div>
             </div>
-            <div class="leave-grid">
-              <div class="field"><label for="otDate">Date</label><input type="date" id="otDate" required/></div>
-              <div class="field"><label for="otNote">Note (optional)</label><input id="otNote" maxlength="160" placeholder="Reason or job"/></div>
-            </div>
+            <div class="field"><label for="otNote">Note (optional)</label><input id="otNote" maxlength="160" placeholder="Reason or job"/></div>
             <button class="btn primary" type="submit">Add overtime</button>
           </form>
           <div id="overtimeList"></div>
         </div>
-      </section>
-
-      <section class="panel card" id="leaveBalancesPanel">
-        <div class="leave-panel-head">
-          <div>
-            <h2>Leave balances <span class="count-badge" id="leaveBalanceYear">—</span></h2>
-            <p class="hint">Used and remaining days for the current year. Approved leave counts automatically.</p>
-          </div>
-        </div>
-        <div class="leave-allowance-row" id="leaveAllowanceRow">
-          <label>Annual <input type="number" min="0" max="365" step="1" id="allowAnnual"/></label>
-          <label>Casual <input type="number" min="0" max="365" step="1" id="allowCasual"/></label>
-          <label>Sick <input type="number" min="0" max="365" step="1" id="allowSick"/></label>
-        </div>
-        <div id="leaveBalanceRows"></div>
       </section>
 
       <section class="panel card cover-panel" id="coverPanel" aria-labelledby="coverPanelTitle" hidden>
@@ -3103,6 +3107,22 @@
 
 <div class="tool-page" id="quotationPage" hidden>
   <iframe class="tool-frame" id="quotationFrame" title="Mitsubishi / MG Quotation Maker"></iframe>
+</div>
+
+<div class="leave-balance-overlay" id="leaveBalanceOverlay" hidden>
+  <div class="leave-balance-modal" role="dialog" aria-modal="true" aria-labelledby="leaveBalanceTitle">
+    <div class="home-card-head">
+      <h2 id="leaveBalanceTitle">Leave balances <span class="count-badge" id="leaveBalanceYear">—</span></h2>
+      <button type="button" class="btn" id="leaveBalanceClose">Close</button>
+    </div>
+    <p class="hint">Used and remaining days for the current year. Approved leave counts automatically.</p>
+    <div class="leave-allowance-row" id="leaveAllowanceRow">
+      <label>Annual <input type="number" min="0" max="365" step="1" id="allowAnnual"/></label>
+      <label>Casual <input type="number" min="0" max="365" step="1" id="allowCasual"/></label>
+      <label>Sick <input type="number" min="0" max="365" step="1" id="allowSick"/></label>
+    </div>
+    <div id="leaveBalanceRows"></div>
+  </div>
 </div>
 
 <div class="auth-gate" id="authGate">
@@ -4843,7 +4863,9 @@
     reqNote: document.getElementById("reqNote"),
     leaveRequestCount: document.getElementById("leaveRequestCount"),
     leaveRequestList: document.getElementById("leaveRequestList"),
-    leaveBalancesPanel: document.getElementById("leaveBalancesPanel"),
+    leaveBalanceOverlay: document.getElementById("leaveBalanceOverlay"),
+    leaveBalanceBtn: document.getElementById("leaveBalanceBtn"),
+    leaveBalanceClose: document.getElementById("leaveBalanceClose"),
     leaveBalanceYear: document.getElementById("leaveBalanceYear"),
     leaveAllowanceRow: document.getElementById("leaveAllowanceRow"),
     allowAnnual: document.getElementById("allowAnnual"),
@@ -13055,6 +13077,19 @@
     commit();
     renderLeaveOvertime();
     toast("Overtime removed — can be restored from Settings → Activity");
+  });
+
+  if (el.leaveBalanceBtn){
+    el.leaveBalanceBtn.addEventListener("click", function(){
+      renderLeaveBalances();
+      if (el.leaveBalanceOverlay) el.leaveBalanceOverlay.hidden = false;
+      if (el.leaveBalanceClose) el.leaveBalanceClose.focus();
+    });
+  }
+  if (el.leaveBalanceClose) el.leaveBalanceClose.addEventListener("click", function(){ if (el.leaveBalanceOverlay) el.leaveBalanceOverlay.hidden = true; });
+  if (el.leaveBalanceOverlay) el.leaveBalanceOverlay.addEventListener("click", function(e){ if (e.target === el.leaveBalanceOverlay) el.leaveBalanceOverlay.hidden = true; });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && el.leaveBalanceOverlay && !el.leaveBalanceOverlay.hidden) el.leaveBalanceOverlay.hidden = true;
   });
 
   if (el.leaveRequestForm) el.leaveRequestForm.addEventListener("submit", function(e){
