@@ -23,3 +23,33 @@ self.addEventListener('fetch', event => {
     (await caches.match(notice, {cacheName})) || Response.error()
   ));
 });
+
+// Messages never contain staff names, dates or announcement text.
+const alerts = {
+  announcement: ['New announcement', 'Open Fleet Master to read the notice.'],
+  leave: ['Leave approved', 'Open your leave plan to review the dates.'],
+  shift: ['Shift changed', 'Check your updated schedule in Fleet Master.'],
+  test: ['Notifications enabled', 'Fleet Master can now send alerts to this device.']
+};
+self.addEventListener('push', event => {
+  let kind;
+  try { kind = event.data.json().kind; } catch {}
+  if (!Object.hasOwn(alerts,kind)) return;
+  const [title,body] = alerts[kind];
+  event.waitUntil(self.registration.showNotification(title,{
+    body,icon:new URL('fleet-192.png',root).href,tag:'fleet-'+kind,data:{kind}
+  }));
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  const kind = event.notification.data?.kind;
+  if (!Object.hasOwn(alerts,kind)) return;
+  event.waitUntil((async()=>{
+    const windows = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const app = windows.find(w=>[root.href,new URL('index.html',root).href].includes(w.url.split(/[?#]/)[0]));
+    if (app) {
+      await app.focus();
+      app.postMessage({fleetAlert:kind});
+    } else await self.clients.openWindow(root.href+'#fleet-'+kind);
+  })());
+});

@@ -1,0 +1,11 @@
+# Fleet Master Web Push
+
+Apply fleet-push.sql in the Fleet Master project, then deploy the fleet-push Edge Function with the configuration in config.toml. Deploy only that function. No Netlify or scheduled polling is needed. Never commit credentials or export the generated signing keys.
+
+The SQL trigger uses pg_net after a saved update of the main scheduler row. The Edge Function accepts either a one-use job ID created by the trigger or a staff access token verified with Supabase Auth. The database generates no job when no subscribed user matches. Signing keys are created once on the first authenticated configuration request and are kept in a server-only table. Keep these keys across releases.
+
+New announcements go to subscribed staff. New approvals, directly entered current or future leave, default shift changes and current or future daily shift overrides go to the affected staff account. For personal alerts the normalized roster name must uniquely match the account email at abuh.local. For exceptions an administrator can set fleet_staff_id in the account's app_metadata to the exact roster ID. Never use display names for authorization.
+
+On each device open Alerts and choose Enable push. Approve notifications and check the confirmation alert. On an iPhone or iPad first launch the app from the Home Screen. Use Turn off to unregister a device. An explicit sign-out also unsubscribes locally. Expired push endpoints are removed when delivery returns 404 or 410. Delivery is best effort. A failed job does not block schedule saves. Review Edge Function logs for delivery failures and check Supabase usage limits.
+
+To pause dispatch without deleting subscriptions or changing schedules, disable the fm_push_on_save trigger on public.scheduler_state. To resume, enable that trigger.

@@ -2107,6 +2107,22 @@
     #tabQuotation,#quotationPage,.docs-subtabs,#docsRenamerView{display:none!important}
   }
 
+  #phoneRange{display:none}
+  @media screen and (max-width:780px), screen and (pointer:coarse) and (max-width:1024px){
+    .phone-ready #phoneRange{display:flex;gap:4px;margin:12px 14px 0;padding:4px;background:#1b1b1e;border:1px solid #303034;border-radius:15px}
+    #phoneRange button{flex:1;min-height:44px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:0;border-radius:11px;background:transparent;color:#c8c8ce}
+    #phoneRange [aria-pressed=true]{background:#cd0012;color:white}
+    .phone-ready:has(#schedulePage.today-only:not([hidden])) .month-nav,
+    .today-only .weekdays,.today-only .day:not(.today),.today-only .cal-head .hint,.today-only .legend{display:none}
+    .today-only .cal-grid{grid-template-columns:1fr;min-width:0}
+    .today-only .day{min-height:0;padding:12px}
+    .today-only .day-body{gap:10px}
+    .today-only .g-time,.today-only .g-time small{font-size:12px}
+    .today-only .chip{font-size:13px;padding:5px 8px}
+    .today-only .cal-head{margin:0 0 12px}
+    .today-only .layout{padding-top:12px}
+  }
+
   /* Compact navigation follows the existing mobile tools breakpoint. */
   #phoneNav,#phoneMore:not([open]){display:none}
   @media screen and (max-width:780px), screen and (pointer:coarse) and (max-width:1024px){
@@ -2454,6 +2470,10 @@
 </div>
 
 <main id="schedulePage">
+  <div id="phoneRange" role="group" aria-label="Schedule range">
+    <button type="button" id="onlyToday" aria-pressed="true">Today</button>
+    <button type="button" id="wholeMonth" aria-pressed="false">Full month</button>
+  </div>
   <section class="stats" id="stats" aria-label="Schedule summary"></section>
 
   <div class="layout">
@@ -3168,6 +3188,10 @@
 
 <div class="notify-panel" id="notifyPanel" hidden role="dialog" aria-label="Notifications">
   <div class="notify-head"><b>Notifications</b><button type="button" class="notify-close" id="notifyClose" aria-label="Close notifications">✕</button></div>
+  <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)">
+    <span class="hint" id="pushStatus" role="status" style="flex:1">Device notifications</span>
+    <button class="btn" type="button" id="pushToggle" style="min-height:44px" hidden></button>
+  </div>
   <div id="notifyList"></div>
 </div>
 
@@ -5790,6 +5814,7 @@
     clearIdleTimer();
     leavePresence();
     if (el.authRow) el.authRow.classList.remove("is-online");
+    if (!message) clearDevicePush();
     supa.auth.signOut().then(function(){
       supaUser = null;
       stopSyncLoop();
@@ -5801,6 +5826,7 @@
     });
   }
   function afterSupaLogin(user){
+    if (localStorage.getItem(pushOwnerKey) && localStorage.getItem(pushOwnerKey)!==user.id) clearDevicePush();
     supaUser = user;
     if (el.authRow) el.authRow.hidden = false;
     if (el.authPass) el.authPass.value = "";
@@ -5811,6 +5837,7 @@
     initPresence();
     renderNotifications();
     if (isAdminAccount()) setView("schedule"); else setView("home");
+    visitAlert();
     setSyncState("busy", "Loading shared data…");
     supaPull().then(function(){ startSyncLoop(); if (currentView === "home") loadHome(); });
   }
@@ -8241,7 +8268,116 @@
         : '<div class="notify-empty">You are all caught up.</div>';
     }
   }
+  // Ask for permission only after a staff member explicitly opts in.
+  var pushToggle = document.getElementById("pushToggle");
+  var pushStatus = document.getElementById("pushStatus");
+  var pushDevice = null;
+  var pushBusy = false;
+  var pushOwnerKey = "fleet-push-owner";
+  async function pushApi(action, sub){
+    var result = await supa.functions.invoke("fleet-push",{body:{action:action,subscription:sub}});
+    if (result.error || !result.data) throw new Error("Push service unavailable");
+    return result.data;
+  }
+  function setPushUI(message,label){
+    pushStatus.textContent = message;
+    pushToggle.hidden = !label;
+    pushToggle.disabled = false;
+    pushToggle.textContent = label || "";
+  }
+  async function preparePush(){
+    if (!supa || !supaUser || pushBusy) return;
+    var userId = supaUser.id;
+    var apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+    if (apple && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches)
+      return setPushUI("For push alerts, add Fleet Master to your Home Screen from Safari, then open it there.");
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
+      return setPushUI("This browser does not support push notifications.");
+    if (Notification.permission === "denied") return setPushUI("Allow notifications in your browser or device settings to receive alerts.");
+    pushBusy = true;
+    setPushUI("Checking device notifications…");
+    try {
+      var reg = await navigator.serviceWorker.getRegistration();
+      if (!reg || !reg.active) throw new Error();
+      var sub = await reg.pushManager.getSubscription();
+      var cfg = await pushApi("config",sub);
+      if (supaUser?.id !== userId) return;
+      pushDevice = {reg:reg, sub:sub, cfg:cfg, owner:userId};
+      if (cfg.active) {
+        localStorage.setItem(pushOwnerKey,userId);
+        setPushUI("Push alerts are on for this device.","Turn off");
+      } else setPushUI("Get announcements, leave approvals and shift changes even when the app is closed.","Enable push");
+    } catch {
+      pushDevice = null;
+      setPushUI("Push alerts are unavailable. Reopen Alerts to retry.");
+    } finally { pushBusy = false; }
+  }
+  pushToggle.addEventListener("click",async function(){
+    var d = pushDevice;
+    if (!d || pushBusy || supaUser?.id !== d.owner) return;
+    pushBusy = true;
+    pushToggle.disabled = true;
+    try {
+      if (d.cfg.active){
+        await pushApi("disable",d.sub);
+        await d.sub.unsubscribe();
+        localStorage.removeItem(pushOwnerKey);
+        d.sub = null;
+        d.cfg.active = false;
+        setPushUI("Push alerts are off on this device.","Enable push");
+      } else {
+        if ((await Notification.requestPermission()) !== "granted"){
+          setPushUI("Notifications not allowed. Check your device settings.");
+          return;
+        }
+        var raw = d.cfg.publicKey.replace(/-/g,"+").replace(/_/g,"/");
+        var key = Uint8Array.from(atob(raw),function(c){return c.charCodeAt(0);});
+        if (d.sub && (localStorage.getItem(pushOwnerKey)!==d.owner ||
+          String(new Uint8Array(d.sub.options.applicationServerKey))!==String(key))){
+          await d.sub.unsubscribe();
+          d.sub = null;
+        }
+        d.sub = d.sub || await d.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+        if (supaUser?.id !== d.owner){ await d.sub.unsubscribe(); return; }
+        await pushApi("enable",d.sub);
+        localStorage.setItem(pushOwnerKey,d.owner);
+        d.cfg.active = true;
+        setPushUI("Push alerts are on. A test notification was sent.","Turn off");
+      }
+    } catch {
+      setPushUI("Could not update notifications. Check your connection and try again.","Retry");
+    } finally { pushBusy = false; }
+  });
+  async function clearDevicePush(){
+    pushDevice = null;
+    localStorage.removeItem(pushOwnerKey);
+    try {
+      var reg = await navigator.serviceWorker.getRegistration();
+      var sub = await reg?.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe();
+    } catch {}
+  }
+  var pendingAlert = location.hash.match(/^#fleet-(announcement|shift|leave|test)$/)?.[1];
+  if (pendingAlert) history.replaceState(null,"",location.pathname+location.search);
+  function visitAlert(){
+    if (!supaUser || !pendingAlert || !el.authGate.hidden) return;
+    var kind = pendingAlert;
+    pendingAlert = null;
+    if (kind === "announcement"){
+      if (isAdminAccount()) openNotify();
+      else { setView("home"); applyHomeSub("announcements",true); }
+    } else if (kind === "leave") setView("leave");
+    else if (kind === "shift") setView("schedule");
+    else if (kind === "test") openNotify();
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",function(event){
+    if (!event.data?.fleetAlert) return;
+    pendingAlert = event.data.fleetAlert;
+    visitAlert();
+  });
+
   function openNotify(){
+    preparePush();
     if (!el.notifyPanel) return;
     var bar = document.querySelector(".appbar");
     if (bar) el.notifyPanel.style.top = Math.max(62, bar.getBoundingClientRect().bottom + 8) + "px";
@@ -8281,7 +8417,7 @@
     var activeMonth = cursor;
     var label = shiftMonthLabel(activeMonth);
     el.monthLabel.textContent = label;
-    el.calTitle.textContent = shiftMonthLabel(cursor);
+    updateScheduleRange();
     document.title = state.branch + " — " + label;
     if (el.searchBtn) el.searchBtn.hidden = !supaUser;
     updateSavedChip();
@@ -12138,6 +12274,46 @@
   }, true);
 
   /* ============================== month / week nav ============================== */
+  var phoneFullMonth = false;
+  var onlyToday = document.getElementById("onlyToday");
+  var wholeMonth = document.getElementById("wholeMonth");
+  function updateScheduleRange(){
+    var single = isMobileLayout() && !phoneFullMonth &&
+      cursor.getMonth() === TODAY.getMonth() && cursor.getFullYear() === TODAY.getFullYear();
+    el.schedulePage.classList.toggle("today-only", single);
+    onlyToday.setAttribute("aria-pressed", String(single));
+    wholeMonth.setAttribute("aria-pressed", String(!single));
+    el.calTitle.textContent = single ? TODAY.toLocaleDateString("en-GB",
+      {weekday:"long", day:"numeric", month:"long", year:"numeric"}) : shiftMonthLabel(cursor);
+  }
+  function resetPhoneDay(){
+    var now = new Date();
+    now.setHours(0,0,0,0);
+    TODAY = now;
+    phoneFullMonth = false;
+    cursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+    weekCursor = startOfWeek(TODAY);
+    scheduleDirty = true;
+  }
+  onlyToday.addEventListener("click", function(){
+    resetPhoneDay();
+    renderActiveView();
+    window.scrollTo(0,0);
+  });
+  wholeMonth.addEventListener("click", function(){
+    phoneFullMonth = true;
+    updateScheduleRange();
+    window.scrollTo(0,0);
+  });
+  function checkPhoneDay(){
+    if (document.hidden || !isMobileLayout() || currentView !== "schedule" || openDateKey ||
+        iso(new Date()) === iso(TODAY)) return;
+    if (!phoneFullMonth) resetPhoneDay();
+    else { TODAY = new Date(); TODAY.setHours(0,0,0,0); }
+    renderActiveView();
+  }
+  document.addEventListener("visibilitychange", checkPhoneDay);
+  setInterval(checkPhoneDay,60000);
   function goMonth(delta){
     cursor = new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1);
     weekCursor = (cursor.getFullYear() === TODAY.getFullYear() && cursor.getMonth() === TODAY.getMonth())
@@ -12148,6 +12324,10 @@
   }
 
   function goToday(){
+    if (isMobileLayout() && currentView === "schedule"){
+      onlyToday.click();
+      return;
+    }
     cursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
     weekCursor = startOfWeek(TODAY);
     scheduleDirty = true;
@@ -12192,6 +12372,7 @@
     if (isMobileLayout() && view === "quotation") view = "docs";
     if (isReadOnly() && (view === "timesheet" || view === "inventory" || view === "sales" || view === "productivity" || view === "docs" || view === "quotation")) view = "schedule";
     if (isAdminAccount() && view === "home") view = "schedule";
+    if (view === "schedule" && isMobileLayout()) resetPhoneDay();
     currentView = view;
     var schedule = view === "schedule";
     var timesheet = view === "timesheet";
@@ -13609,6 +13790,9 @@
   })();
 
   function enforceMobileTools(){
+    if (mobileLayoutQuery.matches && currentView === "schedule") resetPhoneDay();
+    updateScheduleRange();
+    if (currentView === "schedule" && el.calGrid.childElementCount) renderCalendar();
     if (!mobileLayoutQuery.matches) return;
     if (currentView === "quotation") setView("docs");
     if (docsSub === "renamer") applyDocsSub("files", false);

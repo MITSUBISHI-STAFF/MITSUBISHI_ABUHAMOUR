@@ -1,0 +1,4 @@
+project_id = "fleet-master"
+# The handler validates staff access with Auth or atomically consumes a one-time database ticket.
+[functions.fleet-push]
+verify_jwt = false
