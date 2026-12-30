@@ -941,6 +941,9 @@
   .activity-meta{font-size:9.5px;color:var(--muted);white-space:nowrap;text-align:right}
   .trash-row .btn{padding:5px 10px;font-size:11px}
   .role-mechanic .side{grid-template-columns:1fr!important}
+  .user-role-pill{display:inline-block;font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:1px 6px;margin-left:5px;vertical-align:1px}
+  .user-role-pill.is-supervisor{background:rgba(230,0,18,.16);color:#ff7a84;border:1px solid rgba(230,0,18,.35)}
+  .user-role-pill.is-mechanic{background:rgba(16,185,185,.14);color:#5eead4;border:1px solid rgba(16,185,185,.3)}
 
   /* ---------- page tabs ---------- */
   .view-tabs{
@@ -2892,6 +2895,7 @@
     <button type="button" class="settings-subtab" data-settings-sub="temp" aria-selected="false">Temporary shifts</button>
     <button type="button" class="settings-subtab" data-settings-sub="holiday" aria-selected="false">Holidays</button>
     <button type="button" class="settings-subtab" data-settings-sub="branch" aria-selected="false">Branch settings</button>
+    <button type="button" class="settings-subtab" data-settings-sub="users" aria-selected="false">Users</button>
     <button type="button" class="settings-subtab" id="settingsActivityTab" data-settings-sub="activity" aria-selected="false">Activity</button>
   </div>
 
@@ -3037,6 +3041,21 @@
         </div>
         <input type="file" id="restoreInput" accept="application/json,.json" hidden/>
         <button type="button" class="btn danger" id="resetAllBtn" style="width:100%;justify-content:center">Reset all data</button>
+      </section>
+    </div>
+  </div>
+
+  <div class="settings-panel" id="setPanelUsers" hidden>
+    <div class="settings-panel-single">
+      <section class="panel card" id="usersCard">
+        <div class="home-card-head">
+          <div>
+            <h2>Users</h2>
+            <p class="hint" id="usersSummary">All accounts created in Supabase Auth.</p>
+          </div>
+          <button type="button" class="btn" id="usersRefresh">Refresh</button>
+        </div>
+        <div id="usersList"><p class="hint">Open this tab to load users.</p></div>
       </section>
     </div>
   </div>
@@ -5022,6 +5041,10 @@
     settingsBranchName: document.getElementById("settingsBranchName"),
     settingsSubtabs: document.getElementById("settingsSubtabs"),
     settingsActivityTab: document.getElementById("settingsActivityTab"),
+    setPanelUsers: document.getElementById("setPanelUsers"),
+    usersSummary: document.getElementById("usersSummary"),
+    usersList: document.getElementById("usersList"),
+    usersRefresh: document.getElementById("usersRefresh"),
     setPanelActivity: document.getElementById("setPanelActivity"),
     activityList: document.getElementById("activityList"),
     trashList: document.getElementById("trashList"),
@@ -5919,6 +5942,7 @@
     });
   }
   var RESET_API = "https://mitsubishi-abuhamour.netlify.app/.netlify/functions/reset-password";
+  var USERS_API = "https://mitsubishi-abuhamour.netlify.app/.netlify/functions/list-users";
 
   function showResetForm(show){
     if (!el.authForm || !el.resetForm) return;
@@ -8469,6 +8493,88 @@
     try { return new Date(value).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }); }
     catch (err){ return ""; }
   }
+  var usersCache = null;
+  var usersLoading = false;
+  var usersError = "";
+  function fmtUserDate(value){
+    if (!value) return "Never";
+    try { return new Date(value).toLocaleString("en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" }); }
+    catch (err){ return "—"; }
+  }
+  function renderUsers(){
+    if (!el.usersList) return;
+    if (isReadOnly()){
+      usersCache = null;
+      el.usersList.innerHTML = '<p class="hint">Only supervisors can view user accounts.</p>';
+      return;
+    }
+    if (usersLoading){
+      el.usersList.innerHTML = '<p class="hint">Loading users…</p>';
+      return;
+    }
+    if (usersError){
+      el.usersList.innerHTML = '<p class="hint">' + esc(usersError) + '</p><p><button type="button" class="btn" id="usersRetry">Try again</button></p>';
+      return;
+    }
+    if (!usersCache){
+      loadUsers();
+      return;
+    }
+    if (el.usersSummary){
+      var supCount = usersCache.filter(function(u){ return u.role === "supervisor"; }).length;
+      el.usersSummary.textContent = usersCache.length + " account" + (usersCache.length === 1 ? "" : "s") +
+        " · " + supCount + " supervisor" + (supCount === 1 ? "" : "s") + " · " + (usersCache.length - supCount) + " mechanic" + ((usersCache.length - supCount) === 1 ? "" : "s");
+    }
+    if (!usersCache.length){
+      el.usersList.innerHTML = '<p class="hint">No user accounts found.</p>';
+      return;
+    }
+    var myEmail = supaUser && supaUser.email ? String(supaUser.email).toLowerCase() : "";
+    el.usersList.innerHTML = usersCache.map(function(u){
+      var isSup = u.role === "supervisor";
+      var isMe = myEmail && String(u.email || "").toLowerCase() === myEmail;
+      var extra = [];
+      if (u.jobTitle) extra.push(esc(u.jobTitle));
+      if (u.employeeNo) extra.push("#" + esc(u.employeeNo));
+      return '<div class="activity-row">' +
+        '<span class="online-dot" style="background:' + (isSup ? "#fca5a5" : "#5eead4") + ';box-shadow:0 0 0 3px ' + (isSup ? "rgba(230,0,18,.12)" : "rgba(16,185,185,.12)") + '"></span>' +
+        '<div class="activity-main">' +
+          '<b>' + esc(u.username || u.email || "User") +
+            '<span class="user-role-pill ' + (isSup ? "is-supervisor" : "is-mechanic") + '">' + (isSup ? "Supervisor" : "Mechanic") + '</span>' +
+            (isMe ? '<span class="user-role-pill is-mechanic">You</span>' : '') +
+          '</b>' +
+          '<span>' + esc(u.email || "—") + (extra.length ? " · " + extra.join(" · ") : "") + '</span>' +
+          '<span>Created ' + esc(fmtUserDate(u.createdAt)) + ' · Last sign-in ' + esc(fmtUserDate(u.lastSignInAt)) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+  function loadUsers(force){
+    if (usersLoading) return;
+    if (force) { usersCache = null; usersError = ""; }
+    if (!supa || !supaUser){ usersError = "Sign in to load users."; renderUsers(); return; }
+    usersLoading = true;
+    usersError = "";
+    if (el.usersList) el.usersList.innerHTML = '<p class="hint">Loading users…</p>';
+    supa.auth.getSession().then(function(res){
+      var token = res && res.data && res.data.session ? res.data.session.access_token : "";
+      if (!token) throw new Error("Session expired — sign in again.");
+      return fetch(USERS_API, { headers: { Authorization: "Bearer " + token } });
+    }).then(function(r){
+      return r.json().then(function(data){
+        if (!r.ok) throw new Error((data && data.error) || "Could not load users.");
+        return data;
+      });
+    }).then(function(data){
+      usersCache = Array.isArray(data.users) ? data.users : [];
+      usersLoading = false;
+      renderUsers();
+    }).catch(function(err){
+      usersLoading = false;
+      usersError = (err && err.message) || "Could not load users. Check the connection and try again.";
+      renderUsers();
+    });
+  }
   function renderActivity(){
     if (!el.activityList || !el.trashList) return;
     var audit = (state.audit || []).slice().reverse().slice(0, 80);
@@ -8542,7 +8648,7 @@
 
   var settingsSub = "account";
   function applySettingsSub(sub, animate){
-    var valid = { account:1, temp:1, holiday:1, branch:1, activity:1 };
+    var valid = { account:1, temp:1, holiday:1, branch:1, users:1, activity:1 };
     if (!valid[sub]) sub = "account";
     settingsSub = sub;
     var panels = {
@@ -8550,6 +8656,7 @@
       temp: el.setPanelTemp,
       holiday: el.setPanelHoliday,
       branch: el.setPanelBranch,
+      users: el.setPanelUsers,
       activity: el.setPanelActivity
     };
     Object.keys(panels).forEach(function(key){
@@ -8563,6 +8670,7 @@
       });
     }
     if (sub === "online") renderOnlineUsers();
+    if (sub === "users") renderUsers();
     if (sub === "activity") renderActivity();
     if (animate && panels[sub]) animateView(panels[sub]);
   }
@@ -13335,6 +13443,10 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-settings-sub]") : null;
     if (!btn) return;
     applySettingsSub(btn.getAttribute("data-settings-sub"), true);
+  });
+  if (el.usersRefresh) el.usersRefresh.addEventListener("click", function(){ loadUsers(true); });
+  if (el.usersList) el.usersList.addEventListener("click", function(e){
+    if (e.target && e.target.id === "usersRetry") loadUsers(true);
   });
 
   el.branchInput.addEventListener("keydown", function(e){
