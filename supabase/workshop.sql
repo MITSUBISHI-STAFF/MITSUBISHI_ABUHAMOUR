@@ -16,9 +16,16 @@ create table if not exists fm_branch.items(
  taken timestamptz not null default now(), returned timestamptz, returned_by text
 );
 create unique index if not exists one_open_tool on fm_branch.items(lower(item)) where kind='tool' and returned is null;
+alter table fm_branch.items add column if not exists revision integer not null default 1;
+create table if not exists fm_branch.item_history(
+ item_id uuid not null, revision integer not null, actor uuid not null, changed_at timestamptz not null default now(),
+ action text not null, previous jsonb not null
+);
+revoke all on fm_branch.item_history from public,anon,authenticated;
 create or replace function public.fm_workshop(action text default 'list', payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare person fm_branch.staff; result jsonb;
+declare person fm_branch.staff; result jsonb; prior fm_branch.items; assigned fm_branch.staff;
+ issued timestamptz; back timestamptz; new_kind text;
 begin
  select * into strict person from fm_branch.staff where id=auth.uid();
  if action='take' then
@@ -28,12 +35,41 @@ begin
      case when payload->>'kind'='tool' then 1 else (payload->>'qty')::int end)
    on conflict(id) do nothing;
  elsif action='return' then
-   update fm_branch.items set returned=now(), returned_by=person.name
+   update fm_branch.items set returned=now(), returned_by=person.name, revision=revision+1
     where id=(payload->>'id')::uuid and kind='tool' and returned is null
       and (owner_id=person.id or person.role='supervisor');
    if not found then raise exception 'Unable to return this tool'; end if;
+ elsif action in ('edit','delete','staff') then
+   if person.role<>'supervisor' then raise exception 'Supervisor access required'; end if;
+   if action='staff' then
+     return (select jsonb_agg(jsonb_build_object('id',s.id,'name',s.name) order by s.name) from fm_branch.staff s);
+   end if;
+   select * into prior from fm_branch.items where id=(payload->>'id')::uuid for update;
+   if not found or prior.revision is distinct from (payload->>'revision')::int then
+     raise exception 'Activity changed. Refresh and try again.';
+   end if;
+   insert into fm_branch.item_history(item_id,revision,actor,action,previous)
+     values(prior.id,prior.revision,person.id,action,to_jsonb(prior));
+   if action='delete' then
+     delete from fm_branch.items where id=prior.id;
+   else
+     if (payload->>'owner_id')::uuid=prior.owner_id then
+       assigned.id:=prior.owner_id; assigned.name:=prior.staff_name;
+     else
+       select * into strict assigned from fm_branch.staff where id=(payload->>'owner_id')::uuid;
+     end if;
+     new_kind:=payload->>'kind';
+     issued:=(payload->>'taken')::timestamptz;
+     back:=case when new_kind='tool' then (payload->>'returned')::timestamptz end;
+     if issued>now() or back>now() or back<issued then raise exception 'Check the issue and return times.'; end if;
+     update fm_branch.items set owner_id=assigned.id,staff_name=assigned.name,kind=new_kind,
+       item=case when new_kind='gloves' then 'Gloves' else trim(payload->>'item') end,
+       qty=case when new_kind='tool' then 1 else (payload->>'qty')::int end,
+       taken=issued,returned=back,returned_by=case when back is not null then coalesce(prior.returned_by,person.name) end,
+       revision=prior.revision+1 where id=prior.id;
+   end if;
  elsif action<>'list' then raise exception 'Invalid action'; end if;
- select coalesce(jsonb_agg(to_jsonb(i)-'owner_id'||jsonb_build_object('mine',i.owner_id=person.id)
+ select coalesce(jsonb_agg((case when person.role='supervisor' then to_jsonb(i) else to_jsonb(i)-'owner_id' end)||jsonb_build_object('mine',i.owner_id=person.id)
     order by i.taken desc),'[]') into result from fm_branch.items i
  where (i.kind='tool' and i.returned is null) or
    ((i.owner_id=person.id or person.role='supervisor') and i.taken>now()-interval '90 days');

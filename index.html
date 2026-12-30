@@ -2296,8 +2296,13 @@
   .br-notice .announce-text{white-space:pre-wrap;overflow-wrap:anywhere}
   .br-notice .br-line{margin:8px 0}
   .br-notice .btn{min-height:36px}
-  #receiptDialog{background:#17171a;border:1px solid #404045;color:white;width:min(92vw,470px);max-height:80dvh;overflow:auto;padding:18px;border-radius:18px;margin:auto}
-  #receiptDialog::backdrop{background:#000b}
+  #receiptDialog,#toolDialog{background:#17171a;border:1px solid #404045;color:white;width:min(92vw,470px);max-height:80dvh;overflow:auto;padding:18px;border-radius:18px;margin:auto}
+  #receiptDialog::backdrop,#toolDialog::backdrop{background:#000b}
+  #toolDialog{max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+  #toolEditError{color:#ff9fa8}
+  .tool-actions{display:flex;gap:6px;flex-wrap:wrap}
+  #toolsPanel .br-row>div{min-width:130px}
+  @media(max-width:520px){.tool-actions{width:100%}.tool-actions .btn{flex:1}}
   #toolActivity{max-height:480px;overflow:auto}
   #rotateCard{margin-bottom:14px}
   #rotateRows select{max-width:50%}
@@ -2314,6 +2319,21 @@
 </style>
 </head>
 <body>
+<dialog id="toolDialog" class="branch" aria-labelledby="toolTitle">
+  <form id="toolEditForm">
+    <h2 id="toolTitle">Edit activity</h2>
+    <p class="hint">Times are in Qatar time. Corrections are recorded.</p>
+    <label>Staff member<select id="editOwner" required></select></label>
+    <label>Item type<select id="editKind"><option value="tool">Tool</option><option value="gloves">Gloves</option><option value="supply">Other supplies</option></select></label>
+    <label>Item name<input id="editItem" required maxlength="100"/></label>
+    <label>Quantity<input id="editQty" type="number" min="1" max="100" required/></label>
+    <label>Taken<input id="editTaken" type="datetime-local" required/></label>
+    <label class="br-check"><input type="checkbox" id="editBack"/> Tool returned</label>
+    <label>Returned<input type="datetime-local" id="editReturned" required/></label>
+    <p class="hint" id="toolEditError" role="alert"></p>
+    <div class="br-line"><button class="btn" type="button" id="toolCancel">Cancel</button><button class="btn primary" id="toolSave">Save changes</button></div>
+  </form>
+</dialog>
 <dialog id="receiptDialog" class="branch" aria-labelledby="receiptTitle">
   <div class="br-line"><h2 id="receiptTitle">Read receipts</h2><button type="button" id="receiptClose" class="btn">Close</button></div>
   <div id="receiptRows"></div>
@@ -14279,6 +14299,90 @@
     if(error)throw error;
     return data;
   }
+  const toolDialog=br("toolDialog");
+  let editingTool=null;
+  function correctionButtons(row){
+    if(currentRole()!=="supervisor")return "";
+    return '<span class="tool-actions"><button type="button" class="btn" data-tool-edit="'+esc(row.id)+'">Edit</button>'+
+      '<button type="button" class="btn danger" data-tool-delete="'+esc(row.id)+'">Delete</button></span>';
+  }
+  function editMode(){
+    const tool=br("editKind").value==="tool";
+    br("editItem").disabled=br("editItem").parentElement.hidden=br("editKind").value==="gloves";
+    br("editQty").disabled=br("editQty").parentElement.hidden=tool;
+    br("editBack").parentElement.hidden=!tool;
+    br("editReturned").disabled=br("editReturned").parentElement.hidden=!tool||!br("editBack").checked;
+    if(!br("editReturned").disabled&&!br("editReturned").value)br("editReturned").value=localQatar(new Date().toISOString());
+  }
+  br("editKind").onchange=br("editBack").onchange=editMode;
+  br("toolCancel").onclick=()=>toolDialog.close();
+  toolDialog.onclose=()=>{editingTool=null;br("toolEditForm").reset();br("editOwner").replaceChildren();};
+  function correctionError(err){
+    if(err.code==="23505")return "That tool is already checked out. Check the item name or number.";
+    if(err.code==="P0001")return err.message;
+    return "Could not save. Refresh activity and try again.";
+  }
+  async function correctTool(action,payload){
+    if(toolBusy||currentRole()!=="supervisor")return;
+    toolBusy=true;
+    br("toolSave").disabled=br("toolCancel").disabled=true;
+    try{
+      toolRows=await branchCall("fm_workshop",action,payload);
+      drawTools();
+      if(toolDialog.open)toolDialog.close();
+      toast(action==="delete"?"Activity deleted":"Activity updated");
+    }catch(err){
+      if(toolDialog.open)br("toolEditError").textContent=correctionError(err);
+      else toast(correctionError(err));
+    }finally{
+      toolBusy=false;
+      br("toolSave").disabled=br("toolCancel").disabled=false;
+    }
+  }
+  br("toolsPanel").addEventListener("click",async e=>{
+    const button=e.target.closest("[data-tool-edit],[data-tool-delete]");
+    if(!button||toolBusy||currentRole()!=="supervisor")return;
+    const row=toolRows.find(i=>i.id===(button.dataset.toolEdit||button.dataset.toolDelete));
+    if(!row)return;
+    if(button.dataset.toolDelete){
+      const warning=row.kind==="tool"&&!row.returned?" This also removes the outstanding loan.":"";
+      if(await askConfirm("Remove "+row.item+" × "+row.qty+" for "+row.staff_name+" ("+qTime(row.taken)+") from activity?"+warning,
+        {title:"Delete activity?",yes:"Delete",no:"Cancel"}))await correctTool("delete",{id:row.id,revision:row.revision});
+      return;
+    }
+    button.disabled=true;
+    try{
+      const staff=await branchCall("fm_workshop","staff");
+      if(!staff.some(p=>p.id===row.owner_id))staff.push({id:row.owner_id,name:row.staff_name});
+      br("editOwner").replaceChildren(...staff.map(p=>new Option(p.name,p.id)));
+      br("editOwner").value=row.owner_id;
+      br("editKind").value=row.kind;
+      br("editItem").value=row.kind==="gloves"?"":row.item;
+      br("editQty").value=row.qty;
+      br("editTaken").value=localQatar(row.taken);
+      br("editBack").checked=!!row.returned;
+      br("editReturned").value=localQatar(row.returned);
+      br("toolEditError").textContent="";
+      editingTool=row;
+      editMode();toolDialog.showModal();
+    }catch{toast("Could not load staff. Refresh and try again.");}
+    finally{button.disabled=false;}
+  });
+  br("toolEditForm").onsubmit=e=>{
+    e.preventDefault();
+    const row=editingTool;
+    if(!row||toolBusy)return;
+    const kind=br("editKind").value,item=br("editItem").value.trim();
+    if(kind!=="gloves"&&!item){br("toolEditError").textContent="Enter an item name.";return;}
+    const timestamp=(id,was)=>br(id).value===localQatar(was)?was:br(id).value+"+03:00";
+    const taken=timestamp("editTaken",row.taken);
+    const returned=kind==="tool"&&br("editBack").checked?timestamp("editReturned",row.returned):null;
+    if(returned&&Date.parse(returned)<Date.parse(taken)){
+      br("toolEditError").textContent="Return time cannot be before checkout.";return;
+    }
+    correctTool("edit",{id:row.id,revision:row.revision,owner_id:br("editOwner").value,
+      kind,item,qty:+br("editQty").value,taken,returned});
+  };
   function drawTools(){
     const open=toolRows.filter(i=>i.kind==="tool"&&!i.returned);
     const q=br("toolFilter").value.trim().toLowerCase();
@@ -14286,11 +14390,15 @@
         (i.staff_name+" "+i.item).toLowerCase().includes(q));
     br("openToolsCount").textContent=open.length;
     br("openTools").innerHTML=open.map(i=>'<div class="br-row br-line"><div><b>'+esc(i.item)+'</b><small>'+esc(i.staff_name)+" · "+qTime(i.taken)+'</small></div>'+
-      (i.mine||!isReadOnly()?'<button class="btn" data-return="'+esc(i.id)+'">Return</button>':'')+'</div>').join("")||'<p class="hint">All tools returned.</p>';
+      (i.mine||!isReadOnly()?'<button class="btn" data-return="'+esc(i.id)+'">Return</button>':'')+correctionButtons(i)+'</div>').join("")||'<p class="hint">All tools returned.</p>';
     const pairs=history.filter(i=>i.kind==="gloves").reduce((n,i)=>n+i.qty,0);
     br("toolTotals").textContent=(isReadOnly()?"My activity":"Team activity")+" · "+history.length+(history.length===1?" record":" records")+" · "+pairs+(pairs===1?" pair":" pairs")+" of gloves";
-    br("toolActivity").innerHTML=history.map(i=>brRow(i.item+(i.kind==="tool"?"":" × "+i.qty),
-      i.returned?"Returned":i.kind==="tool"?"On loan":"Taken",i.staff_name+" · "+qTime(i.taken)+(i.returned?" · Returned by "+i.returned_by+" · "+qTime(i.returned):""))).join("")||'<p class="hint">No matching activity.</p>';
+    br("toolActivity").innerHTML=history.map(i=>{
+      const note=i.staff_name+" · "+qTime(i.taken)+(i.returned?" · Returned by "+i.returned_by+" · "+qTime(i.returned):"");
+      const status=i.returned?"Returned":i.kind==="tool"?"On loan":"Taken";
+      return '<div class="br-line br-row"><div><b>'+esc(i.item+(i.kind==="tool"?"":" × "+i.qty))+'</b><small>'+
+        esc(note)+'</small></div><span>'+status+'</span>'+correctionButtons(i)+'</div>';
+    }).join("")||'<p class="hint">No matching activity.</p>';
   }
   function itemMode(){
     const k=br("takeKind").value;
@@ -14462,6 +14570,7 @@
   function clearBranch(){
     ++boardSeq;notices=[];people=[];toolRows=[];boardLast=0;
     ["openTools","toolActivity","insightBody","noticePeople","receiptRows","rotateRows","homeAnnounceList","announceList","notifyList","rotateInfo","toolTotals","takeStatus","openToolsCount"].forEach(id=>br(id).replaceChildren());
+    toolDialog.close();
     br("receiptDialog").close();br("takeForm").reset();br("toolFilter").value="";br("glovesCheck").checked=false;br("recordPair").disabled=true;
     itemMode();resetRotation();resetAnnouncementComposer(true);homeSub="dashboard";
   }
