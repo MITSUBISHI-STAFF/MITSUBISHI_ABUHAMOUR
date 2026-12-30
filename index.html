@@ -2125,19 +2125,23 @@
     #tabQuotation,#quotationPage,.docs-subtabs,#docsRenamerView{display:none!important}
   }
 
-  #phoneRange,#phoneLube{display:none}
+  #phoneRange,#phoneLube,.phone-day-arrow{display:none}
   @media screen and (max-width:780px), screen and (pointer:coarse) and (max-width:1024px){
     .phone-ready #phoneRange{display:flex;gap:4px;margin:12px 14px 0;padding:4px;background:#1b1b1e;border:1px solid #303034;border-radius:15px}
     #phoneRange button{flex:1;min-height:44px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:0;border-radius:11px;background:transparent;color:#c8c8ce}
     #phoneRange [aria-pressed=true]{background:#cd0012;color:white}
     .phone-ready:has(#schedulePage.today-only:not([hidden])) .month-nav,
-    .today-only .weekdays,.today-only .day:not(.today),.today-only .cal-head .hint,.today-only .legend{display:none}
+    .today-only .weekdays,.today-only .cal-head .hint,.today-only .legend{display:none}
     .today-only .cal-grid{grid-template-columns:1fr;min-width:0}
     .today-only .day{min-height:0;padding:12px}
     .today-only .day-body{gap:10px}
     .today-only .g-time,.today-only .g-time small{font-size:12px}
     .today-only .chip{font-size:13px;padding:5px 8px}
     .today-only .cal-head{margin:0 0 12px}
+    .today-only .cal-head>div:first-child{width:100%;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px}
+    .today-only #calTitle{text-align:center;line-height:1.35}
+    .today-only .phone-day-arrow{display:grid;place-items:center;height:44px;border:1px solid #39393e;border-radius:12px;background:#232326;color:white;cursor:pointer;touch-action:manipulation}
+    .today-only .phone-day-arrow:active{background:#aa0010}
     .today-only .layout{padding-top:12px;gap:12px}
     .today-only #stats,.today-only .layout>.side{display:none}
     .today-only #phoneLube{display:block;padding:14px}
@@ -2505,7 +2509,9 @@
     <section class="panel calendar-panel">
       <div class="cal-head">
         <div>
-          <h2 id="calTitle"></h2>
+          <button type="button" class="phone-day-arrow" id="prevPhoneDay" aria-label="Previous day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <h2 id="calTitle" aria-live="polite"></h2>
+          <button type="button" class="phone-day-arrow" id="nextPhoneDay" aria-label="Next day"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
           <p class="hint">Work week: Saturday to Thursday, Friday closed. Every day is grouped by timeslot in start-time order — Early, Morning, Mid, then Evening — followed by the quality testers. Click any day to edit shifts, lube duty or quality testing. Use Print / PDF to send the monthly timeslot sheet to the team.</p>
         </div>
         <div class="legend" aria-label="Shift legend">
@@ -8645,7 +8651,7 @@
     // The dashboard shortcut explicitly requests the weekly schedule.
     if (el.schedulePage.classList.contains("today-only")){
       phoneFullMonth = true;
-      updateScheduleRange();
+      renderActiveView();
     }
     var card = document.getElementById("lubeCard");
     if (!card) return;
@@ -8757,14 +8763,16 @@
       "</div>";
   }
 
-  function renderPhoneLube(){
+  function renderPhoneLube(date){
+    document.getElementById("phoneLubeTitle").textContent = iso(date) === iso(TODAY)
+      ? "Lube duty today" : "Lube duty · " + date.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
     var slots = document.getElementById("phoneLubeSlots");
-    var assignments = lubeListFor(TODAY);
-    if (!assignments.length && (isHoliday(TODAY) || state.closedDays.includes(TODAY.getDay()))){
-      slots.innerHTML = '<p class="hint">Closed today · No lube duty</p>';
+    var assignments = lubeListFor(date);
+    if (!assignments.length && (isHoliday(date) || state.closedDays.includes(date.getDay()))){
+      slots.innerHTML = '<p class="hint">Closed · No lube duty</p>';
       return;
     }
-    slots.innerHTML = lubeSlotWindows(TODAY).map(function(slot){
+    slots.innerHTML = lubeSlotWindows(date).map(function(slot){
       var assignment = assignments.find(function(item){ return item.slot.key === slot.key; });
       return '<div class="home-lube-row"><div><span class="home-lube-slot">' +
         esc(slot.label) + '</span><small>' + esc(slot.time) + '</small></div><b>' +
@@ -8773,7 +8781,12 @@
   }
 
   function renderCalendar(){
-    if (el.schedulePage.classList.contains("today-only")) renderPhoneLube();
+    if (el.schedulePage.classList.contains("today-only")){
+      calRenderSig = "";
+      el.calGrid.innerHTML = dayCellHtml(phoneDay);
+      renderPhoneLube(phoneDay);
+      return;
+    }
     var sig = dataVersion + "|" + cursor.getFullYear() + "-" + cursor.getMonth() + "|" + iso(TODAY);
     if (sig === calRenderSig){ renderStats(); return; }
     calRenderSig = sig;
@@ -12330,27 +12343,38 @@
   }, true);
 
   /* ============================== month / week nav ============================== */
+  var phoneDay = new Date(TODAY);
   var phoneFullMonth = false;
   var onlyToday = document.getElementById("onlyToday");
   var wholeMonth = document.getElementById("wholeMonth");
   function updateScheduleRange(){
-    var single = isMobileLayout() && !phoneFullMonth &&
-      cursor.getMonth() === TODAY.getMonth() && cursor.getFullYear() === TODAY.getFullYear();
+    var single = currentView === "schedule" && isMobileLayout() && !phoneFullMonth;
     el.schedulePage.classList.toggle("today-only", single);
-    onlyToday.setAttribute("aria-pressed", String(single));
+    onlyToday.setAttribute("aria-pressed", String(single && iso(phoneDay) === iso(TODAY)));
     wholeMonth.setAttribute("aria-pressed", String(!single));
-    el.calTitle.textContent = single ? TODAY.toLocaleDateString("en-GB",
-      {weekday:"long", day:"numeric", month:"long", year:"numeric"}) : shiftMonthLabel(cursor);
+    el.calTitle.textContent = single ? phoneDay.toLocaleDateString("en-GB",
+      {weekday:"long", day:"numeric", month:"short", year:"numeric"}) : shiftMonthLabel(cursor);
   }
   function resetPhoneDay(){
     var now = new Date();
     now.setHours(0,0,0,0);
     TODAY = now;
+    phoneDay = new Date(now);
     phoneFullMonth = false;
     cursor = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
     weekCursor = startOfWeek(TODAY);
     scheduleDirty = true;
   }
+  function stepPhoneDay(delta){
+    // Use local calendar dates so month, year and daylight-saving changes roll over naturally.
+    phoneDay = new Date(phoneDay.getFullYear(), phoneDay.getMonth(), phoneDay.getDate() + delta);
+    cursor = new Date(phoneDay.getFullYear(), phoneDay.getMonth(), 1);
+    weekCursor = startOfWeek(phoneDay);
+    updateScheduleRange();
+    renderCalendar();
+  }
+  document.getElementById("prevPhoneDay").addEventListener("click",function(){ stepPhoneDay(-1); });
+  document.getElementById("nextPhoneDay").addEventListener("click",function(){ stepPhoneDay(1); });
   onlyToday.addEventListener("click", function(){
     resetPhoneDay();
     renderActiveView();
@@ -12358,7 +12382,7 @@
   });
   wholeMonth.addEventListener("click", function(){
     phoneFullMonth = true;
-    updateScheduleRange();
+    renderActiveView();
     window.scrollTo(0,0);
   });
   function checkPhoneDay(){
@@ -12476,7 +12500,7 @@
     }
     if (docs) applyDocsSub(docsSub, false);
     renderHeader();
-    if (schedule && scheduleDirty){
+    if (schedule && (scheduleDirty || !calRenderSig)){
       scheduleDirty = false;
       renderScheduleBundle();
     }
@@ -13860,8 +13884,8 @@
 
   function enforceMobileTools(){
     if (mobileLayoutQuery.matches && currentView === "schedule") resetPhoneDay();
-    updateScheduleRange();
-    if (currentView === "schedule" && el.calGrid.childElementCount) renderCalendar();
+    if (currentView === "schedule" && el.calGrid.childElementCount) renderActiveView();
+    else updateScheduleRange();
     if (!mobileLayoutQuery.matches) return;
     if (currentView === "quotation") setView("docs");
     if (docsSub === "renamer") applyDocsSub("files", false);
