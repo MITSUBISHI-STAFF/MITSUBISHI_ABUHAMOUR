@@ -2105,6 +2105,82 @@
   @media (max-width:780px), (pointer:coarse) and (max-width:1024px){
     #tabQuotation,#quotationPage,.docs-subtabs,#docsRenamerView{display:none!important}
   }
+
+  /* Compact navigation follows the existing mobile tools breakpoint. */
+  #phoneNav,#phoneMore:not([open]){display:none}
+  @media screen and (max-width:780px), screen and (pointer:coarse) and (max-width:1024px){
+    html{--dock:calc(68px + env(safe-area-inset-bottom,0px));scroll-padding-block:120px calc(var(--dock) + 12px)}
+    body.phone-ready{padding-bottom:calc(var(--dock) + 12px)}
+    .phone-ready .view-tabs,.phone-ready .appbar :is(#authRow,#csvBtn,#printBtn,#notifyBtn){display:none}
+    .phone-ready .appbar{padding:8px 14px;gap:6px;background:#101012!important}
+    .phone-ready .brand{flex:1;min-width:0;gap:10px}
+    .phone-ready .brand>div:last-child{min-width:0}
+    .phone-ready .brand h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .phone-ready .brand p{display:block;font-size:9px;font-weight:700;letter-spacing:1.5px;margin-top:4px}
+    .phone-ready #searchBtn{height:44px;width:44px;border-radius:14px}
+    .phone-ready .month-nav{order:3;width:100%;padding:2px;justify-content:center}
+    .phone-ready .month-label{min-width:0;flex:1}
+    .phone-ready .month-nav button{height:44px;min-width:44px}
+    .phone-ready .month-nav .today-btn{width:auto}
+    .phone-ready:is(:has(#homePage:not([hidden])),:has(#settingsPage:not([hidden])),:has(#docsPage:not([hidden]))) .month-nav{display:none}
+    .phone-ready #phoneNav{
+      display:flex;position:fixed;inset:auto 0 0;z-index:45;background:#121214;
+      border-top:1px solid #343438;box-shadow:0 -8px 24px #0004;
+      padding:5px 6px calc(6px + env(safe-area-inset-bottom,0px));
+    }
+    #phoneNav button,#phoneMore button{
+      display:flex;align-items:center;gap:5px;position:relative;cursor:pointer;
+      border:none;background:transparent;color:#bcbcc4;line-height:1.2;
+      font-family:inherit;font-size:11px;font-weight:650;border-radius:12px;touch-action:manipulation;
+    }
+    #phoneNav button{flex:1;min-width:0;flex-direction:column;justify-content:center;height:56px}
+    #phoneNav svg,#phoneMore svg{height:22px;width:22px;flex:none}
+    #phoneNav button[aria-current],#phoneNav button[aria-expanded=true],#phoneMore button[aria-current]{background:#37171d;color:#ff808a}
+    #phoneNav button:active,#phoneMore button:active{background:#39393e}
+    #phoneCount{position:absolute;top:1px;left:calc(50% + 5px);padding:2px 4px;min-width:17px;border-radius:12px;font-size:10px;background:#df0015;color:white}
+    .phone-ready .toast{bottom:calc(var(--dock) + 12px)}
+    .phone-ready #notifyPanel{top:auto!important;right:8px;bottom:calc(var(--dock) + 6px);width:min(430px,100vw - 16px);max-height:calc(90dvh - var(--dock));overscroll-behavior:contain}
+    .phone-ready .notify-close{width:44px;height:44px}
+    .phone-ready .notify-head{padding:4px 8px 4px 16px}
+    .phone-ready .notify-item{padding:14px}
+    body:has(#phoneMore[open]){overflow:hidden}
+    #phoneMore{position:fixed;margin:auto auto 0;width:min(100%,540px);max-width:100%;max-height:88dvh;overflow:auto;overscroll-behavior:contain;
+      background:#161618;color:white;border:1px solid #333338;border-radius:22px 22px 0 0;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+    #phoneMore::backdrop{background:#000a}
+    #phoneMore header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    #phoneMore h2{font-size:20px}
+    #phoneWho{color:#bcbcc4;font-size:12px;overflow-wrap:anywhere;margin-top:3px}
+    #phoneMore button{min-height:50px;gap:10px;color:#eeeef1;font-size:13px;background:#242427;padding:10px;text-align:left}
+    #phoneMore header button{min-height:44px;width:44px;justify-content:center}
+    #phoneMore .phone-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #phoneMore .phone-tools{margin-top:14px;padding-top:14px;border-top:1px solid #343438}
+    #phoneMore [data-target=authOut]{grid-column:1/-1;justify-content:center;color:#ff8891}
+    .phone-ready .home-hero{min-height:0;padding:16px;margin-bottom:12px}
+    .phone-ready .home-logo{display:none}
+    .phone-ready .home-hero-copy{max-width:100%;width:100%;overflow-wrap:anywhere}
+    .phone-ready .home-hero h2{font-size:21px;letter-spacing:-.5px}
+    .phone-ready .home-hero h2,.phone-ready #homeRole{max-width:63%}
+    .phone-ready .home-hero>.home-hero-car{width:36%;top:12px;right:8px;transform:none;height:auto;max-width:145px}
+    .phone-ready .home-hero-car img{width:100%;height:auto}
+    .phone-ready .home-hero-meta{margin-top:18px;gap:6px}
+    .phone-ready .home-subtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+    .phone-ready .home-subtab{min-height:44px;padding:6px;border-radius:12px}
+    .phone-ready .home-grid{gap:12px}
+    .phone-ready .home-page .btn,.phone-ready .leave-page .btn{min-height:44px}
+    .phone-ready .home-card-head{gap:6px}
+    .phone-ready .layout{grid-template-columns:minmax(0,1fr)}
+    .phone-ready .calendar-panel{min-width:0}
+    .phone-ready .lp-stats{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .phone-ready .lp-stat{display:flex;align-items:center;gap:8px;min-height:44px}
+    .phone-ready #homeTodayDate{display:none}
+    .phone-ready .stats{scroll-padding-inline:14px}
+    @media(min-width:560px){
+      .phone-ready .lp-stats,.phone-ready .home-subtabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+    }
+    .phone-ready .home-today-line{flex-wrap:wrap}
+    .phone-ready :is(input,select,textarea):focus{font-size:16px}
+    @media(max-height:500px){.phone-ready .appbar{position:static}}
+  }
 </style>
 </head>
 <body>
@@ -2161,6 +2237,33 @@
   <button type="button" class="view-tab" id="tabQuotation" aria-pressed="false">Quotation</button>
   <button type="button" class="view-tab" id="tabSettings" aria-pressed="false">Settings</button>
 </nav>
+
+<nav id="phoneNav" aria-label="Main navigation">
+    <button type="button" data-target="tabHome" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>Home</button>
+    <button type="button" data-target="tabSchedule" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4ZM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2"/></svg>Schedule</button>
+    <button type="button" data-target="tabLeave" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 18 6M8 16C3 5 14 6 21 3c0 10-2 18-13 13Z"/></svg>Leave</button>
+    <button type="button" data-target="notifyBtn" aria-controls="notifyPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3Zm5 10q2 3 4 0"/></svg>Alerts<span id="phoneCount" hidden></span></button>
+    <button type="button" data-target="phoneMore" aria-haspopup="dialog" aria-controls="phoneMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4Zm10 0h6v6h-6ZM4 14h6v6H4Zm10 0h6v6h-6Z"/></svg>More</button>
+</nav>
+<dialog id="phoneMore" aria-labelledby="phoneTitle">
+  <header>
+    <div><h2 id="phoneTitle">More</h2><p id="phoneWho"></p></div>
+    <button type="button" aria-label="Close menu" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </header>
+  <div class="phone-links">
+    <button type="button" data-target="tabTimesheet" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l4 2"/></svg>Timesheet</button>
+    <button type="button" data-target="tabProductivity" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15v-3m5 3V6m5 9V9"/></svg>Productivity</button>
+    <button type="button" data-target="tabInventory" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5m-9 5v10M8 5l9 5"/></svg>Inventory</button>
+    <button type="button" data-target="tabSales" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l7-7 4 4 7-8m-7 0h7v7"/></svg>Daily Sales</button>
+    <button type="button" data-target="tabDocs" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3Z"/></svg>Important Docs</button>
+    <button type="button" data-target="tabSettings" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4m4 0h10M7 5h4v4H7ZM3 17h10m4 0h4m-8-2h4v4h-4Z"/></svg>Settings</button>
+  </div>
+  <div class="phone-links phone-tools">
+    <button type="button" data-target="csvBtn" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button>
+    <button type="button" data-target="printBtn" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6Z"/></svg>Print / PDF</button>
+    <button type="button" data-target="authOut" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>Sign out</button>
+  </div>
+</dialog>
 
 <div class="home-page" id="homePage" hidden>
   <div class="home-hero">
@@ -13147,6 +13250,74 @@
   /* Quotation and PDF Renamer stay on desktop. If the window becomes a phone
      layout, move away from them automatically. */
   var mobileLayoutQuery = window.matchMedia("(max-width: 780px), (pointer: coarse) and (max-width: 1024px)");
+  // Mirror the original controls so mobile navigation follows the same role and view rules.
+  (function setupPhoneNavigation(){
+    var nav = document.getElementById("phoneNav");
+    var more = document.getElementById("phoneMore");
+    var count = document.getElementById("phoneCount");
+    var buttons = document.querySelectorAll("#phoneNav [data-target],#phoneMore [data-target]");
+    var alerts = nav.querySelector('[data-target="notifyBtn"]');
+    var menu = nav.querySelector('[data-target="phoneMore"]');
+    function syncPhone(){
+      var ready = mobileLayoutQuery.matches && !!supaUser && el.authGate.hidden;
+      document.body.classList.toggle("phone-ready", ready);
+      if (!ready){
+        if (more.open) more.close();
+        return;
+      }
+      var inMore = false;
+      buttons.forEach(function(button){
+        var target = document.getElementById(button.dataset.target);
+        if (target === more) return;
+        button.hidden = target.hidden || (target === el.authOut && el.authRow.hidden);
+        button.disabled = target.disabled;
+        var active = target.classList.contains("is-active");
+        if (active && more.contains(button)) inMore = true;
+        if (active && el.notifyPanel.hidden) button.setAttribute("aria-current","page");
+        else button.removeAttribute("aria-current");
+      });
+      if (inMore && el.notifyPanel.hidden) menu.setAttribute("aria-current","page");
+      else menu.removeAttribute("aria-current");
+      menu.setAttribute("aria-expanded", String(more.open));
+      alerts.setAttribute("aria-expanded", String(!el.notifyPanel.hidden));
+      count.hidden = el.notifyBadge.hidden;
+      count.textContent = el.notifyBadge.textContent;
+      alerts.setAttribute("aria-label", count.hidden ? "Alerts" : "Alerts, " + count.textContent + " unread");
+      document.getElementById("phoneWho").textContent = el.authWho.textContent;
+    }
+    function activate(event){
+      var button = event.target.closest("[data-target]");
+      if (!button || button.hidden || button.disabled) return;
+      var target = document.getElementById(button.dataset.target);
+      if (target === el.notifyBtn){
+        event.stopPropagation();
+        target.click();
+        return;
+      }
+      closeNotify();
+      if (target === more){
+        more.showModal();
+        syncPhone();
+      } else if (!target.hidden){
+        if (more.open) more.close();
+        target.click();
+      }
+    }
+    nav.addEventListener("click", activate);
+    more.addEventListener("click", function(event){
+      if (event.target === more || event.target.closest("header button")) more.close();
+      else activate(event);
+    });
+    more.addEventListener("close", syncPhone);
+    var observer = new MutationObserver(syncPhone);
+    [document.querySelector(".view-tabs"),document.querySelector(".appbar"),el.authGate,el.notifyPanel].forEach(function(node){
+      observer.observe(node,{attributes:true,attributeFilter:["hidden","aria-pressed","disabled"],subtree:true,childList:true});
+    });
+    if (mobileLayoutQuery.addEventListener) mobileLayoutQuery.addEventListener("change", syncPhone);
+    else mobileLayoutQuery.addListener(syncPhone);
+    syncPhone();
+  })();
+
   function enforceMobileTools(){
     if (!mobileLayoutQuery.matches) return;
     if (currentView === "quotation") setView("docs");
