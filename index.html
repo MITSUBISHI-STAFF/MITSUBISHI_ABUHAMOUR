@@ -1704,6 +1704,15 @@
   .sales-top h2{font-size:18px;font-weight:800;letter-spacing:-.02em}
   .sales-top .hint{max-width:760px;margin-top:4px}
   .sales-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .sales-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .sales-subtab{
+    border:1px solid var(--line);background:var(--card);color:var(--muted);
+    border-radius:999px;padding:7px 15px;font-size:12px;font-weight:750;
+    font-family:inherit;cursor:pointer;
+  }
+  .sales-subtab:hover{border-color:rgba(230,0,18,.4);color:var(--ink)}
+  .sales-subtab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .sales-insights .br-top{margin-top:6px}
   .sales-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
   .sales-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-width:120px;box-shadow:var(--shadow)}
   .sales-stat b{display:block;font-size:18px;font-weight:800;color:#f4f4f5;line-height:1.25}
@@ -2437,7 +2446,6 @@
     <button type="button" class="home-subtab" data-home-sub="profile" aria-selected="false">Profile &amp; links</button>
     <button type="button" class="home-subtab" data-home-sub="announcements" aria-selected="false">Announcements</button>
     <button type="button" class="home-subtab" data-home-sub="tools" aria-selected="false">Tools &amp; supplies</button>
-    <button type="button" class="home-subtab" data-home-sub="insights" id="insightTab" aria-selected="false" hidden>Insights</button>
     <button type="button" class="home-subtab" data-home-sub="online" aria-selected="false">Online users</button>
   </div>
 
@@ -2548,11 +2556,6 @@
     </div>
   </div>
 
-  <div class="home-panel branch" id="insightPanel" hidden>
-    <div class="br-line br-top"><div><h2>Branch performance</h2><p class="hint" id="insightStamp"></p></div>
-    <input aria-label="Report month" type="month" id="insightMonth"/></div>
-    <div id="insightBody"></div>
-  </div>
   <div class="home-panel branch" id="toolsPanel" hidden>
     <div class="br-line br-top"><div><h2>Tools &amp; supplies</h2><p class="hint">Your name and the time are recorded automatically.</p></div><button class="btn" id="toolsRefresh">Refresh</button></div>
     <div class="br-grid">
@@ -3243,6 +3246,11 @@
       <input type="file" id="salesImportInput" accept=".xlsx,.xls" hidden/>
     </div>
   </div>
+  <div class="sales-subtabs" id="salesSubtabs" role="tablist" aria-label="Daily Sales sections">
+    <button type="button" class="sales-subtab is-active" data-sales-sub="overview" aria-selected="true">Daily Sales</button>
+    <button type="button" class="sales-subtab" data-sales-sub="insights" aria-selected="false">Insights</button>
+  </div>
+  <div id="salesOverviewView">
   <div class="sales-stats" id="salesStats"></div>
   <section class="panel card sales-chart-card">
     <div class="home-card-head"><h2>2026 monthly target progress</h2><span class="sales-asof" id="salesChartNote"></span></div>
@@ -3269,6 +3277,12 @@
       <div class="home-card-head"><h2>Daily sales</h2></div>
       <div id="salesDaily"></div>
     </section>
+  </div>
+  </div>
+  <div class="branch sales-insights" id="salesInsightsView" hidden>
+    <div class="br-line br-top"><div><h2>Branch performance</h2><p class="hint" id="insightStamp"></p></div>
+    <input aria-label="Report month" type="month" id="insightMonth"/></div>
+    <div id="insightBody"></div>
   </div>
 </div>
 
@@ -5157,6 +5171,9 @@
     inventoryPage: document.getElementById("inventoryPage"),
     tabSales: document.getElementById("tabSales"),
     salesPage: document.getElementById("salesPage"),
+    salesSubtabs: document.getElementById("salesSubtabs"),
+    salesOverviewView: document.getElementById("salesOverviewView"),
+    salesInsightsView: document.getElementById("salesInsightsView"),
     salesStats: document.getElementById("salesStats"),
     salesSummary: document.getElementById("salesSummary"),
     salesDaily: document.getElementById("salesDaily"),
@@ -5694,7 +5711,7 @@
   function applyRoleUI(){
     var ro = isReadOnly();
     document.body.classList.toggle("role-mechanic", ro);
-    br("insightTab").hidden=br("rotateCard").hidden=ro;
+    br("rotateCard").hidden=ro;
     if (el.tabTimesheet) el.tabTimesheet.hidden = ro;
     if (el.tabInventory) el.tabInventory.hidden = ro;
     if (el.tabSales) el.tabSales.hidden = ro;
@@ -6557,10 +6574,8 @@
 
   var homeSub = "dashboard";
   function applyHomeSub(sub, animate){
-    if (!["dashboard","profile","announcements","online","tools","insights"].includes(sub)||(sub==="insights"&&isReadOnly())) sub="dashboard";
+    if (!["dashboard","profile","announcements","online","tools"].includes(sub)) sub="dashboard";
     br("toolsPanel").hidden=sub!=="tools";
-    br("insightPanel").hidden=sub!=="insights";
-    if(sub==="insights")renderInsights();
     if(sub==="tools"&&supaUser)toolsRequest();
     if(sub==="announcements")refreshBoard(animate);
     homeSub = sub;
@@ -6579,7 +6594,7 @@
     if (sub === "announcements") renderAnnouncements();
     if (animate){
       var panel = sub === "profile" ? el.homePanelProfile : (sub === "announcements" ? el.homePanelAnnouncements : (sub === "online" ? el.homePanelOnline : el.homePanelDashboard));
-      if(sub==="insights"||sub==="tools")panel=br(sub==="tools"?"toolsPanel":"insightPanel");
+      if(sub==="tools")panel=br("toolsPanel");
       if (panel) animateView(panel);
     }
   }
@@ -10963,13 +10978,13 @@
       renderInventory();
     } else if (currentView === "sales"){
       renderSales();
+      if (salesSub === "insights") renderInsights();
     } else if (currentView === "settings"){
       renderSettings();
       renderTempShift();
       renderActivity();
       applySettingsSub(settingsSub, false);
     } else if (currentView === "home"){
-      if(homeSub==="insights")renderInsights();
       renderHomeDashboard();
       renderAnnouncements();
       renderMyLeave();
@@ -11252,6 +11267,30 @@
         '</span></div>';
     }
     if (el.salesCalcNote) el.salesCalcNote.textContent = "Needed = monthly Labour + Subcon target (" + salesMoney(target) + ") × percentage. Current Labour + Subcon = " + salesMoney(current) + ".";
+  }
+  var salesSub = "overview";
+  function applySalesSub(sub, animate){
+    if (sub !== "insights" || isReadOnly()) sub = "overview";
+    salesSub = sub;
+    if (el.salesOverviewView) el.salesOverviewView.hidden = sub !== "overview";
+    if (el.salesInsightsView) el.salesInsightsView.hidden = sub !== "insights";
+    if (el.salesSubtabs){
+      Array.prototype.forEach.call(el.salesSubtabs.querySelectorAll("[data-sales-sub]"), function(btn){
+        var on = btn.getAttribute("data-sales-sub") === sub;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
+    if (sub === "insights"){
+      renderInsights();
+    } else if (currentView === "sales" && el.salesPage && !el.salesPage.hidden){
+      salesRenderSig = "";
+      renderSales();
+    }
+    if (animate){
+      var panel = sub === "insights" ? el.salesInsightsView : el.salesOverviewView;
+      if (panel) animateView(panel);
+    }
   }
   function renderSales(){
     if (!el.salesPage || el.salesPage.hidden) return;
@@ -12814,6 +12853,7 @@
     if (productivity) renderProductivity();
     if (inventory) renderInventory();
     if (sales){
+      applySalesSub(salesSub, false);
       renderSales();
       if (supaUser && !isReadOnly() && Date.now() - lastSalesCloudCheck > 60000){
         lastSalesCloudCheck = Date.now();
@@ -12850,6 +12890,11 @@
   el.tabProductivity.addEventListener("click", function(){ setView("productivity"); });
   el.tabInventory.addEventListener("click", function(){ setView("inventory"); });
   if (el.tabSales) el.tabSales.addEventListener("click", function(){ setView("sales"); });
+  if (el.salesSubtabs) el.salesSubtabs.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-sales-sub]") : null;
+    if (!btn) return;
+    applySalesSub(btn.getAttribute("data-sales-sub"), true);
+  });
   el.tabSettings.addEventListener("click", function(){ setView("settings"); });
   if (el.tabDocs) el.tabDocs.addEventListener("click", function(){ setView("docs"); });
   if (el.tabQuotation) el.tabQuotation.addEventListener("click", function(){ setView("quotation"); });
