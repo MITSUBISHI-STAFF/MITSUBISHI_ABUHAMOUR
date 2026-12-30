@@ -1097,6 +1097,15 @@
 
   /* ---------- inventory page ---------- */
   .inv-page{max-width:1640px;margin:0 auto;padding:18px 22px 48px}
+  .inv-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .inv-subtab{
+    border:1px solid var(--line);background:var(--card);color:var(--muted);
+    border-radius:999px;padding:7px 15px;font-size:12px;font-weight:750;
+    font-family:inherit;cursor:pointer;
+  }
+  .inv-subtab:hover{border-color:rgba(230,0,18,.4);color:var(--ink)}
+  .inv-subtab.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+  .inv-tools .br-top{margin-top:6px}
   .inv-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
   .inv-top h2{font-size:18px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
   .inv-top .hint{max-width:820px;margin-top:4px}
@@ -2445,7 +2454,7 @@
     <button type="button" class="home-subtab is-active" data-home-sub="dashboard" aria-selected="true">Dashboard</button>
     <button type="button" class="home-subtab" data-home-sub="profile" aria-selected="false">Profile &amp; links</button>
     <button type="button" class="home-subtab" data-home-sub="announcements" aria-selected="false">Announcements</button>
-    <button type="button" class="home-subtab" data-home-sub="tools" aria-selected="false">Tools &amp; supplies</button>
+    <button type="button" class="home-subtab" id="homeToolsTab" data-home-sub="tools" aria-selected="false">Tools &amp; supplies</button>
     <button type="button" class="home-subtab" data-home-sub="online" aria-selected="false">Online users</button>
   </div>
 
@@ -2556,6 +2565,7 @@
     </div>
   </div>
 
+  <div id="homeToolsSlot">
   <div class="home-panel branch" id="toolsPanel" hidden>
     <div class="br-line br-top"><div><h2>Tools &amp; supplies</h2><p class="hint">Your name and the time are recorded automatically.</p></div><button class="btn" id="toolsRefresh">Refresh</button></div>
     <div class="br-grid">
@@ -2573,6 +2583,7 @@
       <section class="panel card br-wide"><div class="br-line"><h2>Activity · last 90 days</h2><input id="toolFilter" aria-label="Search activity" placeholder="Search name or item"/></div>
       <p class="hint" id="toolTotals"></p><div id="toolActivity"></div></section>
     </div>
+  </div>
   </div>
   <div class="home-panel" id="homePanelAnnouncements" hidden>
     <div class="home-announce-wrap">
@@ -3018,6 +3029,11 @@
     </div>
     <div class="inv-stats" id="invStats"></div>
   </div>
+  <div class="inv-subtabs" id="invSubtabs" role="tablist" aria-label="Inventory sections">
+    <button type="button" class="inv-subtab is-active" data-inv-sub="stock" aria-selected="true">Inventory</button>
+    <button type="button" class="inv-subtab" data-inv-sub="tools" aria-selected="false">Tools &amp; supplies</button>
+  </div>
+  <div id="invStockView">
   <div class="inv-toolbar">
     <input id="invSearch" class="inv-search" placeholder="Search items…" autocomplete="off"/>
     <input id="invNote" class="inv-search" placeholder="Month comment…" maxlength="300" autocomplete="off"/>
@@ -3029,6 +3045,10 @@
   <div class="inv-cmp-wrap" id="invCompareTable" hidden></div>
   <div class="inv-table-wrap">
     <div class="inv-table" id="invTable"></div>
+  </div>
+  </div>
+  <div class="branch inv-tools" id="invToolsView" hidden>
+    <div id="invToolsSlot"></div>
   </div>
 </div>
 
@@ -5169,6 +5189,12 @@
     ghSave: document.getElementById("ghSave"),
     tabInventory: document.getElementById("tabInventory"),
     inventoryPage: document.getElementById("inventoryPage"),
+    homeToolsTab: document.getElementById("homeToolsTab"),
+    homeToolsSlot: document.getElementById("homeToolsSlot"),
+    invSubtabs: document.getElementById("invSubtabs"),
+    invStockView: document.getElementById("invStockView"),
+    invToolsView: document.getElementById("invToolsView"),
+    invToolsSlot: document.getElementById("invToolsSlot"),
     tabSales: document.getElementById("tabSales"),
     salesPage: document.getElementById("salesPage"),
     salesSubtabs: document.getElementById("salesSubtabs"),
@@ -5711,6 +5737,9 @@
   function applyRoleUI(){
     var ro = isReadOnly();
     document.body.classList.toggle("role-mechanic", ro);
+    if (el.homeToolsTab) el.homeToolsTab.hidden = !ro;
+    placeToolsPanel();
+    if (!ro && homeSub === "tools") applyHomeSub("dashboard", false);
     br("rotateCard").hidden=ro;
     if (el.tabTimesheet) el.tabTimesheet.hidden = ro;
     if (el.tabInventory) el.tabInventory.hidden = ro;
@@ -6574,8 +6603,8 @@
 
   var homeSub = "dashboard";
   function applyHomeSub(sub, animate){
-    if (!["dashboard","profile","announcements","online","tools"].includes(sub)) sub="dashboard";
-    br("toolsPanel").hidden=sub!=="tools";
+    if (!["dashboard","profile","announcements","online","tools"].includes(sub) || (sub === "tools" && !isReadOnly())) sub="dashboard";
+    if (isReadOnly()) br("toolsPanel").hidden = sub !== "tools";
     if(sub==="tools"&&supaUser)toolsRequest();
     if(sub==="announcements")refreshBoard(animate);
     homeSub = sub;
@@ -11268,6 +11297,35 @@
     }
     if (el.salesCalcNote) el.salesCalcNote.textContent = "Needed = monthly Labour + Subcon target (" + salesMoney(target) + ") × percentage. Current Labour + Subcon = " + salesMoney(current) + ".";
   }
+  function placeToolsPanel(){
+    var panel = document.getElementById("toolsPanel");
+    if (!panel) return;
+    var target = isReadOnly() ? document.getElementById("homeToolsSlot") : document.getElementById("invToolsSlot");
+    if (target && panel.parentNode !== target){
+      target.appendChild(panel);
+      panel.hidden = true;
+    }
+  }
+  var invSub = "stock";
+  function applyInvSub(sub, animate){
+    if (sub !== "tools" || isReadOnly()) sub = "stock";
+    invSub = sub;
+    if (el.invStockView) el.invStockView.hidden = sub !== "stock";
+    if (el.invToolsView) el.invToolsView.hidden = sub !== "tools";
+    if (!isReadOnly()) br("toolsPanel").hidden = sub !== "tools";
+    if (el.invSubtabs){
+      Array.prototype.forEach.call(el.invSubtabs.querySelectorAll("[data-inv-sub]"), function(btn){
+        var on = btn.getAttribute("data-inv-sub") === sub;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
+    if (sub === "tools" && supaUser) toolsRequest();
+    if (animate){
+      var panel = sub === "tools" ? el.invToolsView : el.invStockView;
+      if (panel) animateView(panel);
+    }
+  }
   var salesSub = "overview";
   function applySalesSub(sub, animate){
     if (sub !== "insights" || isReadOnly()) sub = "overview";
@@ -12851,7 +12909,10 @@
     if (timesheet) renderTimesheet();
     if (leave){ renderLeaveSection(); renderLeaveRequests(); renderLeaveBalances(); renderLeaveOvertime(); renderCoverage(); }
     if (productivity) renderProductivity();
-    if (inventory) renderInventory();
+    if (inventory){
+      applyInvSub(invSub, false);
+      renderInventory();
+    }
     if (sales){
       applySalesSub(salesSub, false);
       renderSales();
@@ -12894,6 +12955,11 @@
     var btn = e.target && e.target.closest ? e.target.closest("[data-sales-sub]") : null;
     if (!btn) return;
     applySalesSub(btn.getAttribute("data-sales-sub"), true);
+  });
+  if (el.invSubtabs) el.invSubtabs.addEventListener("click", function(e){
+    var btn = e.target && e.target.closest ? e.target.closest("[data-inv-sub]") : null;
+    if (!btn) return;
+    applyInvSub(btn.getAttribute("data-inv-sub"), true);
   });
   el.tabSettings.addEventListener("click", function(){ setView("settings"); });
   if (el.tabDocs) el.tabDocs.addEventListener("click", function(){ setView("docs"); });
