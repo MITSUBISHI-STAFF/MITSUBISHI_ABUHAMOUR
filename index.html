@@ -5836,7 +5836,9 @@
     clearIdleTimer();
     leavePresence();
     if (el.authRow) el.authRow.classList.remove("is-online");
-    if (!message) clearDevicePush();
+    // Signing out ends the session. The device stays subscribed until opt-out or account change.
+    closeNotify();
+    pushDevice = null;
     supa.auth.signOut().then(function(){
       supaUser = null;
       stopSyncLoop();
@@ -8327,8 +8329,8 @@
       pushDevice = {reg:reg, sub:sub, cfg:cfg, owner:userId};
       if (cfg.active) {
         localStorage.setItem(pushOwnerKey,userId);
-        setPushUI("Push alerts are on for this device.","Turn off");
-      } else setPushUI("Get announcements, leave approvals and shift changes even when the app is closed.","Enable push");
+        setPushUI("Push alerts stay on after sign-out. Turn them off before sharing this device.","Turn off");
+      } else setPushUI("Get announcements, leave approvals and shift changes even when the app is closed or you’re signed out.","Enable push");
     } catch {
       pushDevice = null;
       setPushUI("Push alerts are unavailable. Reopen Alerts to retry.");
