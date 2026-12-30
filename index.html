@@ -2125,7 +2125,7 @@
     #tabQuotation,#quotationPage,.docs-subtabs,#docsRenamerView{display:none!important}
   }
 
-  #phoneRange{display:none}
+  #phoneRange,#phoneLube{display:none}
   @media screen and (max-width:780px), screen and (pointer:coarse) and (max-width:1024px){
     .phone-ready #phoneRange{display:flex;gap:4px;margin:12px 14px 0;padding:4px;background:#1b1b1e;border:1px solid #303034;border-radius:15px}
     #phoneRange button{flex:1;min-height:44px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:0;border-radius:11px;background:transparent;color:#c8c8ce}
@@ -2138,7 +2138,14 @@
     .today-only .g-time,.today-only .g-time small{font-size:12px}
     .today-only .chip{font-size:13px;padding:5px 8px}
     .today-only .cal-head{margin:0 0 12px}
-    .today-only .layout{padding-top:12px}
+    .today-only .layout{padding-top:12px;gap:12px}
+    .today-only #stats,.today-only .layout>.side{display:none}
+    .today-only #phoneLube{display:block;padding:14px}
+    #phoneLube h2{font-size:15px;margin-bottom:10px}
+    #phoneLube .home-lube-row{justify-content:space-between;padding:10px 12px}
+    #phoneLube .home-lube-row:last-child{margin-bottom:0}
+    #phoneLube .home-lube-row b{overflow-wrap:anywhere;text-align:right;font-size:13px}
+    #phoneLube .home-lube-row small{display:block;margin-top:6px;font-size:11px;color:#c7c7cd;white-space:nowrap}
   }
 
   /* Compact navigation follows the existing mobile tools breakpoint. */
@@ -2517,6 +2524,10 @@
       </div>
     </section>
 
+    <section class="panel" id="phoneLube" aria-labelledby="phoneLubeTitle">
+      <h2 id="phoneLubeTitle">Lube duty today</h2>
+      <div id="phoneLubeSlots"></div>
+    </section>
     <aside class="side">
       <section class="panel card" id="rosterCard">
         <h2>Mechanics <span class="count-badge" id="mechCount">0</span></h2>
@@ -8631,6 +8642,11 @@
 
   function jumpToLube(){
     if (currentView !== "schedule") setView("schedule");
+    // The dashboard shortcut explicitly requests the weekly schedule.
+    if (el.schedulePage.classList.contains("today-only")){
+      phoneFullMonth = true;
+      updateScheduleRange();
+    }
     var card = document.getElementById("lubeCard");
     if (!card) return;
     card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -8741,7 +8757,23 @@
       "</div>";
   }
 
+  function renderPhoneLube(){
+    var slots = document.getElementById("phoneLubeSlots");
+    var assignments = lubeListFor(TODAY);
+    if (!assignments.length && (isHoliday(TODAY) || state.closedDays.includes(TODAY.getDay()))){
+      slots.innerHTML = '<p class="hint">Closed today · No lube duty</p>';
+      return;
+    }
+    slots.innerHTML = lubeSlotWindows(TODAY).map(function(slot){
+      var assignment = assignments.find(function(item){ return item.slot.key === slot.key; });
+      return '<div class="home-lube-row"><div><span class="home-lube-slot">' +
+        esc(slot.label) + '</span><small>' + esc(slot.time) + '</small></div><b>' +
+        (assignment ? esc(assignment.mechanic.name) : "Unassigned") + '</b></div>';
+    }).join("");
+  }
+
   function renderCalendar(){
+    if (el.schedulePage.classList.contains("today-only")) renderPhoneLube();
     var sig = dataVersion + "|" + cursor.getFullYear() + "-" + cursor.getMonth() + "|" + iso(TODAY);
     if (sig === calRenderSig){ renderStats(); return; }
     calRenderSig = sig;
